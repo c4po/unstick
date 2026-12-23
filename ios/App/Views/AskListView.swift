@@ -2,11 +2,9 @@ import SwiftUI
 
 struct AskListView: View {
     @EnvironmentObject var model: AppModel
-    @State private var path: [String] = []
-    @State private var showSettings = false
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $model.navPath) {
             List {
                 if let e = model.error {
                     Section { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
@@ -35,15 +33,10 @@ struct AskListView: View {
             .refreshable { await model.sync() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                    Button { model.showSettings = true } label: { Image(systemName: "gearshape") }
                 }
             }
-            .sheet(isPresented: $showSettings) { SettingsView() }
-            .onChange(of: model.openAskId) { _, id in
-                guard let id else { return }
-                if path.last != id { path.append(id) }
-                model.openAskId = nil
-            }
+            .sheet(isPresented: $model.showSettings) { SettingsView() }
         }
     }
 }

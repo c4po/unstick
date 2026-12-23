@@ -40,21 +40,23 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let push = HubPush(userInfo: notification.request.content.userInfo)
+        Log.event("willPresent ask=\(push?.askId ?? "-") resolved=\(push?.resolved ?? false)")
         await MainActor.run { Task { await AppModel.shared.refresh() } }
         if push?.resolved == true { return [.list] }   // the quiet "handled elsewhere" replacement
         return [.banner, .list, .sound]
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let push = HubPush(userInfo: response.notification.request.content.userInfo) else { return }
-        switch response.actionIdentifier {
-        case UNNotificationDefaultActionIdentifier:
-            await MainActor.run { AppModel.shared.openAsk(push.askId) }
-        case UNNotificationDismissActionIdentifier:
-            break
-        default:
+        let route = NotificationRouter.route(actionIdentifier: response.actionIdentifier, userInfo: response.notification.request.content.userInfo)
+        Log.event("didReceive action=\(response.actionIdentifier) route=\(route)")
+        switch route {
+        case .open(let id):
+            await MainActor.run { AppModel.shared.openAsk(id) }
+        case .answer(let push, let buttonId):
             // Approve / Deny pressed on the notification (lock screen, banner, or the Watch).
-            await AppModel.shared.answerFromNotification(push, buttonId: response.actionIdentifier)
+            await AppModel.shared.answerFromNotification(push, buttonId: buttonId)
+        case .ignore:
+            break
         }
     }
 }

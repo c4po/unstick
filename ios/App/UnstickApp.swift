@@ -2,6 +2,7 @@ import SwiftUI
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Log.event("didFinishLaunching options=\(launchOptions?.keys.map(\.rawValue) ?? [])")
         // Must happen before launch finishes: a tap on a notification button can be what launched us (F20/F26).
         UNUserNotificationCenter.current().delegate = NotificationCoordinator.shared
         NotificationCoordinator.shared.registerCategories()
@@ -30,6 +31,7 @@ struct UnstickApp: App {
                 .environmentObject(model)
                 .task { await model.bootstrap() }
                 .onChange(of: scenePhase) { _, phase in
+                    Log.event("scene \(phase)")
                     if phase == .active, model.phase == .ready { Task { await model.refreshNotificationStatus(); await model.sync() } }
                 }
         }

@@ -20,7 +20,9 @@ final class AppModel: ObservableObject {
     @Published var tokenRegistered = false
     @Published var notificationStatus: UNAuthorizationStatus = .notDetermined
     @Published var queueCount = 0
-    @Published var openAskId: String?
+    /// Navigation lives here, not in a view, so a tap that arrives before the list exists (cold start) is not lost.
+    @Published var navPath: [String] = []
+    @Published var showSettings = false
     @Published var newAccount: RegisterResponse?
     @Published var lastSync: Date?
 
@@ -47,6 +49,7 @@ final class AppModel: ObservableObject {
     // MARK: lifecycle
 
     func bootstrap() async {
+        Log.event("bootstrap")
         if let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get("device-credential") {
             hubURL = u
             credential = c
@@ -170,7 +173,9 @@ final class AppModel: ObservableObject {
     }
 
     func openAsk(_ id: String) {
-        openAskId = id
+        Log.event("openAsk \(id) phase=\(phase) path=\(navPath.count)")
+        showSettings = false
+        navPath = [id]
         Task { await refresh(); await load(id) }
     }
 
@@ -182,6 +187,7 @@ final class AppModel: ObservableObject {
         await queue.enqueue(askId: askId, nonce: nonce, action: action, optionId: optionId, text: text, via: via)
         queueCount = await queue.count
         let results = await flushQueue()
+        Log.event("submit ask=\(askId) action=\(action) via=\(via) results=\(results)")
         await load(askId)
         await refresh()
         return results

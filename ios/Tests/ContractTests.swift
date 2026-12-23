@@ -10,7 +10,8 @@ final class ContractTests: XCTestCase {
     }
 
     func testAppClientAgainstTheRealHub() async throws {
-        let base = try XCTUnwrap(URL(string: try env("UNSTICK_CONTRACT_URL")))
+        let baseString = try env("UNSTICK_CONTRACT_URL")   // read first: a skip thrown inside XCTUnwrap would be reported as a failure
+        let base = try XCTUnwrap(URL(string: baseString))
         let client = HubClient(baseURL: base, credential: try env("UNSTICK_CONTRACT_CRED"))
 
         // reachability and identity

@@ -2,7 +2,7 @@
 
 这一块要证明的只有一件事：**agent 提问 → 真正的 APNs 推送 → iPhone / Apple Watch 上点按钮 → 答案回到 agent**，体验要达到 M0 实验 App 的水平。ntfy 不再参与。
 
-自动化部分已完成（见 [M2-PROGRESS.md](M2-PROGRESS.md)）：App 的 33 个单元测试，以及"App 的客户端 + 答案队列 对 **真实 hub 进程**"的契约测试都通过。下面只有真机能证明。
+自动化部分已完成（见 [M2-PROGRESS.md](M2-PROGRESS.md)）：App 的 44 个测试（其中 2 个契约测试需要 hub）、"App 的客户端 + 答案队列 + 密钥管理 对 **真实 hub 进程**"的契约测试，以及模拟器里的 3 个 UI 测试都通过。下面只有真机能证明。
 
 ## 0. 前提
 

@@ -246,9 +246,26 @@ jobs:
     steps:
       - name: Every job must have succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          HUB: ${{ needs.hub.result }}
+          PUBLIC_CHECK: ${{ needs.public-check.result }}
+          LINT: ${{ needs.lint.result }}
+          CONTAINER: ${{ needs.container.result }}
+          IOS: ${{ needs.ios.result }}
         run: |
-          echo "job results: $RESULTS"
-          for r in $RESULTS; do
-            [ "$r" = success ] || { echo "not green: $r"; exit 1; }
-          done
+          fail=0
+          require() { if [ "$2" != success ]; then echo "::error::$1 job: $2"; fail=1; fi; }
+          require hub "$HUB"
+          require public-check "$PUBLIC_CHECK"
+          require lint "$LINT"
+          require container "$CONTAINER"
+          # GitHub's macOS arm64 runners are sometimes unavailable and the job is cancelled after ~15 minutes without running a
+          # single step. That is not a test failure, so it must not block a merge forever, but it must not pass silently either.
+          case "$IOS" in
+            success) ;;
+            cancelled)
+              echo "::warning::The iOS job did not run (GitHub could not provide a macOS runner). Re-run it, and do not rely on this check for iOS changes until it has passed."
+              echo "### iOS job did not run" >> "$GITHUB_STEP_SUMMARY"
+              echo "GitHub could not provide a macOS runner. Re-run the failed job before relying on this result for iOS changes." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) require ios "$IOS" ;;
+          esac
+          exit "$fail"

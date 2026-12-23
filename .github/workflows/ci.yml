@@ -211,14 +211,17 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
             -only-testing:UnstickTests $UNSTICK_XCODEBUILD_ARGS test 2>&1 | tee "$RUNNER_TEMP/unit.log" | tail -n 25
       - name: Contract test (Swift client against a real hub)
+        if: ${{ !cancelled() }}
         env:
           UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
         run: node ios/scripts/contract-test.mjs
       - name: UI tests
+        if: ${{ !cancelled() }}
         env:
           UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
         run: node ios/scripts/ui-test.mjs
       - name: Release build for a device (unsigned; proves the phone, Watch and extension targets compile)
+        if: ${{ !cancelled() }}
         working-directory: ios
         run: |
           set -euo pipefail

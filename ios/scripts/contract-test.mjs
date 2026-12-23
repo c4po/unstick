@@ -15,7 +15,7 @@ const serverDir = join(here, '..', '..', 'server');
 const derived = process.env.UNSTICK_DERIVED_DATA ?? join(process.env.TMPDIR ?? '/tmp', 'unstick-contract-dd');
 const destination = process.env.UNSTICK_SIM ?? 'platform=iOS Simulator,name=iPhone Air';
 
-const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:' } });
+const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:', HUB_DEFAULT_TTL: '3600' } });
 let hubLog = '';
 const port = await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error(`hub did not start:\n${hubLog}`)), 10_000);
@@ -60,7 +60,15 @@ try {
       resolve(c);
     });
   });
-  if (code !== 0) throw new Error(`xcodebuild test exited ${code}`);
+  if (code !== 0) {
+    // What does the hub say about the asks the test was supposed to see? (A slow machine once made them expire.)
+    for (const [k, id] of Object.entries(ids)) {
+      const a = await j('GET', `/v1/asks/${id}`, { auth: agent }).catch((e) => ({ status: `unreadable: ${e.message}` }));
+      console.log(`hub ask ${k}: status=${a.status} reason=${a.status_reason ?? '-'} expires_at=${a.expires_at ?? '-'}`);
+    }
+    console.log(`hub time now: ${new Date().toISOString()}`);
+    throw new Error(`xcodebuild test exited ${code}`);
+  }
 
   // The hub's side of the story.
   const get = (id) => j('GET', `/v1/asks/${id}`, { auth: agent });

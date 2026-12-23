@@ -14,7 +14,7 @@ const serverDir = join(here, '..', '..', 'server');
 const derived = process.env.UNSTICK_DERIVED_DATA ?? join(process.env.TMPDIR ?? '/tmp', 'unstick-ui-dd');
 const destination = process.env.UNSTICK_SIM ?? 'platform=iOS Simulator,name=iPhone Air';
 
-const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:' } });
+const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:', HUB_DEFAULT_TTL: '3600' } });
 let hubLog = '';
 const port = await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error(`hub did not start:\n${hubLog}`)), 10_000);

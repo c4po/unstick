@@ -99,7 +99,7 @@ struct KeyInfo: Codable, Equatable, Identifiable {
     var rotatingUntil: String?        // the previous secret still works until then
 
     var canAsk: Bool { scope == "ask" }
-    var scopeLabel: String { canAsk ? "可提问，也可发通知" : "只能发通知" }
+    var scopeLabel: String { canAsk ? "可提问，也可发通知" : "只能发通知（经 API 创建）" }
     var lastUsed: Date? { lastUsedAt.flatMap(Iso.parse) }
     var rotationEnds: Date? { rotatingUntil.flatMap(Iso.parse) }
 }

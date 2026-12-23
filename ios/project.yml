@@ -24,7 +24,7 @@ targets:
   Unstick:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick
@@ -35,10 +35,13 @@ targets:
         aps-environment: development          # production is set by the distribution profile at archive time
         com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups: [group.com.bonesoul.unstick]
+        # the notification extension reads the credential from this group (and it is the default group, so nothing migrates)
+        keychain-access-groups: [$(AppIdentifierPrefix)com.bonesoul.unstick]
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Unstick
+        KeychainAccessGroup: $(AppIdentifierPrefix)com.bonesoul.unstick
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -75,7 +78,7 @@ targets:
   UnstickNSE:
     type: app-extension
     platform: iOS
-    sources: [NSE]
+    sources: [NSE, Shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.nse
@@ -84,10 +87,12 @@ targets:
       path: NSE/UnstickNSE.entitlements
       properties:
         com.apple.security.application-groups: [group.com.bonesoul.unstick]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.bonesoul.unstick]
     info:
       path: NSE/Info.plist
       properties:
         CFBundleDisplayName: Unstick NSE
+        KeychainAccessGroup: $(AppIdentifierPrefix)com.bonesoul.unstick
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService

@@ -30,7 +30,7 @@ const withTimeout = (p, ms) =>
  */
 export function createNotifier({ cfg, store, accounts, sign, log, fetch, now = Date.now, extra = [] }) {
   const channels = [...extra]; // `extra`: injected channels (tests)
-  if (cfg.apns) channels.push(new ApnsNotifier({ ...cfg.apns, lang: cfg.lang, accounts, log, now }));
+  if (cfg.apns) channels.push(new ApnsNotifier({ ...cfg.apns, lang: cfg.lang, pushContent: cfg.pushContent, accounts, log, now }));
   if (cfg.ntfy) {
     channels.push(new NtfyNotifier({ ...cfg.ntfy, publicUrl: cfg.publicUrl, sign, linkMaxRisk: cfg.linkMaxRisk, lang: cfg.lang, store, fetch, log }));
   }

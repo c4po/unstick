@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import Unstick
 
 /// Runs the app's real client + queue against a real hub process. Skipped unless started by ios/scripts/contract-test.mjs,
@@ -11,16 +12,69 @@ final class ContractTests: XCTestCase {
 
     /// An agent, speaking plain HTTP exactly as a CLI would, to prove what the app's key management really does to it.
     private func agentAsk(_ base: URL, hubId: String, secret: String) async throws -> (status: Int, code: String?) {
+        let r = try await agentAskReturningId(base, hubId: hubId, secret: secret, command: nil)
+        return (r.status, r.code)
+    }
+
+    private func agentAskReturningId(_ base: URL, hubId: String, secret: String, command: String?) async throws -> (status: Int, code: String?, id: String?) {
         var req = URLRequest(url: base.appendingPathComponent("v1/asks"))
         req.httpMethod = "POST"
         req.setValue("Basic " + Data("\(hubId):\(secret)".utf8).base64EncodedString(), forHTTPHeaderField: "authorization")
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         // unique every time: the hub deduplicates identical asks (200 instead of 201)
         let unique = UUID().uuidString
-        req.httpBody = json(["type": "approval", "title": "contract probe \(unique)", "action": ["kind": "bash", "command": "echo \(unique)"]])
+        req.httpBody = json(["type": "approval", "title": "contract probe \(unique)", "action": ["kind": "bash", "command": command ?? "echo \(unique)", "cwd": "/srv/app"]])
         let (data, resp) = try await URLSession.shared.data(for: req)
-        let code = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]).flatMap { ($0["error"] as? [String: Any])?["code"] as? String }
-        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, code)
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let code = (obj?["error"] as? [String: Any])?["code"] as? String
+        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, code, obj?["id"] as? String)
+    }
+
+    /// The notification extension's whole job, against a real hub: a generic minimal push in, the real notification out.
+    func testNotificationContentAgainstTheRealHub() async throws {
+        let baseString = try env("UNSTICK_CONTRACT_URL")
+        let base = try XCTUnwrap(URL(string: baseString))
+        let reg = try await HubClient(baseURL: base, credential: nil).register(deviceName: "contract nse", apnsToken: nil, apnsEnv: "sandbox", registerToken: nil)
+        let app = HubClient(baseURL: base, credential: reg.device.credential)
+        let made = try await agentAskReturningId(base, hubId: reg.hubId, secret: reg.agentKey.secret, command: "terraform plan -out=tfplan")
+        XCTAssertEqual(made.status, 201)
+        let askId = try XCTUnwrap(made.id)
+        let ask = try await app.ask(askId)
+
+        func push(_ id: String) -> UNNotificationContent {
+            let c = UNMutableNotificationContent()
+            c.title = "Unstick"
+            c.body = "有新的请求，点开查看"
+            c.categoryIdentifier = PushCategory.open
+            c.userInfo = ["aps": ["mutable-content": 1], "hub": ["v": 1, "id": id, "type": "approval", "nonce": ask.nonce ?? "", "risk": ask.risk, "min": true, "category": "APPROVAL"]]
+            return c
+        }
+        let builder = PushContentBuilder(config: { (base, reg.device.credential) }, language: "zh")
+
+        // the real ask becomes the real notification
+        let (out, outcome) = await builder.build(push(askId))
+        XCTAssertEqual(outcome, .rendered)
+        XCTAssertTrue(out.title.contains("default"), out.title)
+        XCTAssertTrue(out.title.hasSuffix("#" + (ask.bindingCode ?? "?")), out.title)
+        XCTAssertTrue(out.body.contains("terraform plan -out=tfplan"), out.body)
+        XCTAssertTrue(out.body.contains("📁 /srv/app"), out.body)
+        XCTAssertEqual(out.categoryIdentifier, ask.risk == "high" ? PushCategory.approvalHigh : ask.risk == "medium" ? PushCategory.approvalUnlock : PushCategory.approval)
+
+        // a wrong credential: the hub says 401 and the notification stays generic
+        let bad = PushContentBuilder(config: { (base, "dvc_wrong") }, language: "zh")
+        let (generic, badOutcome) = await bad.build(push(askId))
+        guard case .fetchFailed = badOutcome else { return XCTFail("expected fetchFailed, got \(badOutcome)") }
+        XCTAssertEqual(generic.categoryIdentifier, PushCategory.open)
+
+        // someone else's ask id (or one that does not exist) is a 404, never content
+        let (_, unknown) = await builder.build(push("ask_00000000000000000000000000"))
+        guard case .fetchFailed = unknown else { return XCTFail("expected fetchFailed, got \(unknown)") }
+
+        // once it is answered the extension offers nothing to approve
+        _ = try await app.answer(QueuedAnswer(askId: askId, nonce: try XCTUnwrap(ask.nonce), action: "decline", optionId: "deny", text: nil, via: "app", idempotencyKey: UUID().uuidString, createdAt: Date()))
+        let (late, lateOutcome) = await builder.build(push(askId))
+        XCTAssertEqual(lateOutcome, .notPending)
+        XCTAssertEqual(late.categoryIdentifier, PushCategory.open)
     }
 
     func testAccountManagementAgainstTheRealHub() async throws {

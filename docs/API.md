@@ -183,6 +183,15 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | `DELETE /v1/keys/{id}` | revoke; queued asks cancelled (`key_revoked`) |
 | `GET/PUT /v1/devices`, `DELETE /v1/devices/{id}` | manage devices / APNs tokens (the last device cannot be removed). The list marks the asking device with `current: true` |
 
+### Push content
+
+What the hub puts in an APNs push is a server setting, `HUB_PUSH_CONTENT`:
+
+* **`minimal` (default)** — Apple (and, for self-hosting, a relay) only see an ask id and a generic line. `aps.alert` is `{title: "Unstick", body: "有新的请求，点开查看"}`, `aps.category` is the **open-only** `ASK_OPEN`, `aps.mutable-content` is `1`, and there is no `thread-id`. `hub` carries routing metadata: `{v, id, type, nonce, risk, code, expires_at, min: true, category, reminder?}`. `hub.category` is the category the notification **should end up with** (`APPROVAL`, `APPROVAL_UNLOCK`, `APPROVAL_HIGH`, `ASK_OPEN`). The app's notification extension fetches `GET /v1/asks/{id}` with the device credential, builds the real title/subtitle/body (`ios/Shared/NotificationRenderer.swift`, identical to the hub's own text) and only then switches to `hub.category`. If it cannot fetch, the human sees the generic text with "open" only, never an Approve button on something they cannot read. The "already handled" replacement carries the outcome line only (no key name, no title).
+* **`full`** — the same text and category go in the push itself (what M0/M1 did). Use it only if you operate the hub for yourself and do not run the extension.
+
+Risk (`interruption-level`) and ids are metadata, not content, and stay in the push in both modes.
+
 ## 4. Discovery and health
 
 * `GET /healthz` → `{ok: true}`

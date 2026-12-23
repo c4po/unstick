@@ -7,6 +7,18 @@ const DEAD_REASONS = new Set(['Unregistered', 'BadDeviceToken', 'DeviceTokenNotF
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
 /**
+ * The text of a request notification: what `full` mode puts in the push and what the app's notification extension builds
+ * after fetching the ask (ios/Shared/NotificationRenderer.swift is a port of this; ios/Tests checks them against a golden
+ * file made by ios/scripts/make-render-golden.mjs).
+ */
+export function alertFor(ask, lang, { reminder = false } = {}) {
+  const r = renderAsk(ask, lang, { reminder });
+  // A high-risk approval can only be denied from the notification, so say where to approve it.
+  const body = ask.type === 'approval' && ask.risk === 'high' ? `${r.body}\n${strings(lang).highHint}` : r.body;
+  return { title: r.title, subtitle: r.subtitle, body };
+}
+
+/**
  * Direct APNs HTTP/2 client (token-based auth, .p8 key). No dependencies.
  *
  * Push targets always come from the DATABASE, per user — never from the request (F7).
@@ -15,14 +27,14 @@ const b64u = (b) => Buffer.from(b).toString('base64url');
  *   ASK_OPEN                  -> "open to answer" for choice/text/notify
  * A resolved ask is pushed again with the SAME apns-collapse-id, which makes iOS (and the paired
  * Watch) replace the old alert in place instead of leaving it behind.
- * (M2 replaces the body with a minimal wake-up payload + NSE fetch; see DESIGN F12/E1.)
+ * Default push content is MINIMAL (see minimalRequestPayload); HUB_PUSH_CONTENT=full puts the text in the push itself.
  */
 export class ApnsNotifier {
   name = 'apns';
 
-  constructor({ key, keyId, teamId, topic, hostOverride, lang = 'zh', accounts, log = () => {}, now = Date.now }) {
+  constructor({ key, keyId, teamId, topic, hostOverride, lang = 'zh', pushContent = 'minimal', accounts, log = () => {}, now = Date.now }) {
     this.key = crypto.createPrivateKey(key);
-    Object.assign(this, { keyId, teamId, topic, hostOverride, lang, accounts, log, now });
+    Object.assign(this, { keyId, teamId, topic, hostOverride, lang, pushContent, accounts, log, now });
     this.sessions = new Map();
     this.cached = null;
   }
@@ -122,17 +134,46 @@ export class ApnsNotifier {
     return { sent, failed, error };
   }
 
-  requestPayload(ask, { reminder }) {
-    const r = renderAsk(ask, this.lang, { reminder });
-    // A high-risk approval can only be denied from the notification, so say where to approve it.
-    const body = ask.type === 'approval' && ask.risk === 'high' ? `${r.body}\n${strings(this.lang).highHint}` : r.body;
+  /** The category the notification should end up with: which buttons the human gets. */
+  static categoryFor(ask) {
+    if (ask.type !== 'approval') return 'ASK_OPEN';
+    // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
+    // high: Deny only (always safe); approving means opening the app (Face ID there). The app registers all four categories.
+    return ask.risk === 'high' ? 'APPROVAL_HIGH' : ask.risk === 'medium' ? 'APPROVAL_UNLOCK' : 'APPROVAL';
+  }
+
+  /**
+   * Minimal payload (DESIGN F12/E1/F16): Apple (and a relay) see an ask id and a generic line, never the command. The alert is
+   * generic and its category is OPEN-ONLY: the app's notification extension fetches the real text from the hub and only then
+   * upgrades the category to `hub.category`. If the extension cannot (no network, killed), the human gets a harmless
+   * "open to view" notification instead of an Approve button on something they cannot see.
+   */
+  minimalRequestPayload(ask, { reminder }) {
+    const t = strings(this.lang);
     return {
       aps: {
-        alert: { title: r.title, subtitle: r.subtitle, body },
+        alert: { title: t.pendingTitle, body: reminder ? t.reminder : t.pendingBody },
         sound: reminder ? undefined : 'default',
-        // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
-        // high: Deny only (always safe); approving means opening the app (Face ID there). The app registers all four categories.
-        category: ask.type === 'approval' ? (ask.risk === 'high' ? 'APPROVAL_HIGH' : ask.risk === 'medium' ? 'APPROVAL_UNLOCK' : 'APPROVAL') : 'ASK_OPEN',
+        category: 'ASK_OPEN',
+        'mutable-content': 1,
+        'interruption-level': ask.risk === 'high' ? 'time-sensitive' : 'active',
+        'relevance-score': ask.risk === 'high' ? 1 : 0.7,
+      },
+      hub: {
+        v: 1, id: ask.id, type: ask.type, nonce: ask.nonce, risk: ask.risk, code: ask.binding_code, expires_at: ask.expires_at,
+        min: true, category: ApnsNotifier.categoryFor(ask), reminder: reminder || undefined,
+      },
+    };
+  }
+
+  requestPayload(ask, { reminder }) {
+    if (this.pushContent === 'minimal') return this.minimalRequestPayload(ask, { reminder });
+    const alert = alertFor(ask, this.lang, { reminder });
+    return {
+      aps: {
+        alert,
+        sound: reminder ? undefined : 'default',
+        category: ApnsNotifier.categoryFor(ask),
         'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks',
         // Only high-risk asks may break through Focus (5.1); everything else stays a normal alert.
         'interruption-level': ask.risk === 'high' ? 'time-sensitive' : 'active',
@@ -155,10 +196,11 @@ export class ApnsNotifier {
 
   resolved(ask, { userId }) {
     const r = renderResolved(ask, this.lang);
+    const minimal = this.pushContent === 'minimal'; // the outcome line only: not who asked, not what about
     const payload = {
       aps: {
-        alert: { title: r.title, body: r.body },
-        'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks',
+        alert: minimal ? { title: r.title } : { title: r.title, body: r.body },
+        ...(minimal ? {} : { 'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks' }),
         // Quiet replacement of the original alert: no sound, doesn't light up the screen.
         'interruption-level': 'passive',
       },

@@ -64,9 +64,10 @@ final class AppModel: ObservableObject {
             store(url: url, credential: c, hubId: me?.hubId ?? "")
         }
         #endif
-        if let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get("device-credential") {
+        if let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get(SharedConfig.credentialAccount) {
             hubURL = u
             credential = c
+            SharedConfig.save(url: u)   // installs from before the notification extension existed do not have it yet
             hubId = defaults.string(forKey: "hubId")
             phase = .ready
             await refreshNotificationStatus()
@@ -109,7 +110,8 @@ final class AppModel: ObservableObject {
     }
 
     func disconnect() async {
-        Keychain.delete("device-credential")
+        Keychain.delete(SharedConfig.credentialAccount)
+        SharedConfig.clear()
         defaults.removeObject(forKey: "hubURL")
         defaults.removeObject(forKey: "hubId")
         credential = nil
@@ -127,7 +129,8 @@ final class AppModel: ObservableObject {
     }
 
     private func store(url: URL, credential: String, hubId: String) {
-        _ = Keychain.set(credential, for: "device-credential")
+        _ = Keychain.set(credential, for: SharedConfig.credentialAccount)
+        SharedConfig.save(url: url)
         defaults.set(url.absoluteString, forKey: "hubURL")
         defaults.set(hubId, forKey: "hubId")
         self.credential = credential

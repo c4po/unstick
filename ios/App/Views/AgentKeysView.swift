@@ -47,9 +47,9 @@ struct KeyRow: View {
                 if key.rotationEnds != nil { Text("轮换中").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.blue.opacity(0.15), in: Capsule()) }
             }
             HStack(spacing: 6) {
-                Text(key.scopeLabel)
-                if let used = key.lastUsed { Text("· 最近使用 ") + Text(used, style: .relative) + Text("前") }
-                else { Text("· 还没用过") }
+                if !key.canAsk { Text(key.scopeLabel) }
+                if let used = key.lastUsed { Text("最近使用 ") + Text(used, style: .relative) + Text("前") }
+                else { Text("还没用过") }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -74,7 +74,7 @@ struct KeyDetailView: View {
                 }
                 Section("信息") {
                     LabeledContent("名称", value: key.name)
-                    LabeledContent("权限", value: key.scopeLabel)
+                    if !key.canAsk { LabeledContent("权限", value: key.scopeLabel) }   // only keys made through the API can be notify-only
                     LabeledContent("最近使用") {
                         if let used = key.lastUsed { Text(used, style: .relative) + Text("前") } else { Text("从未") }
                     }
@@ -122,7 +122,6 @@ struct NewKeyView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var scope = "ask"
     @State private var created = false
 
     private var valid: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= 64 }
@@ -140,23 +139,13 @@ struct NewKeyView: View {
                 } header: { Text("名称") } footer: {
                     Text("出现在每条请求上（「来自 …」），帮你认出是哪个 agent 在问。")
                 }
-                Section {
-                    Picker("权限", selection: $scope) {
-                        Text("可提问，也可发通知").tag("ask")
-                        Text("只能发通知").tag("notify_only")
-                    }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } footer: {
-                    Text("「只能发通知」适合 CI、定时任务：它发的内容永远不会要求你批准什么。")
-                }
             }
             .navigationTitle("新建密钥")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("创建") { Task { created = await model.createKey(name: name, scope: scope) } }
+                    Button("创建") { Task { created = await model.createKey(name: name, scope: "ask") } }
                         .disabled(!valid || model.busy)
                 }
             }

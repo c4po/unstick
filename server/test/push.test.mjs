@@ -201,14 +201,14 @@ function mockApns() {
   );
 }
 
-describe('APNs channel (per-user routing, F7)', () => {
+describe('APNs channel, full content (per-user routing, F7)', () => {
   let apns;
   let h;
   before(async () => {
     apns = await mockApns();
     h = await startHub({
       channel: new RecordingChannel({ silent: true }),
-      env: { APNS_KEY_P8: PEM, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'com.bonesoul.unstick', APNS_HOST_OVERRIDE: apns.url },
+      env: { APNS_KEY_P8: PEM, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'com.bonesoul.unstick', APNS_HOST_OVERRIDE: apns.url, HUB_PUSH_CONTENT: 'full' },
     });
   });
   after(async () => {
@@ -472,5 +472,96 @@ describe('ntfy text channel and one-time links (C8)', () => {
     const t = await h2.signup();
     assert.equal((await h2.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } })).status, 409);
     await h2.close();
+  });
+});
+
+describe('APNs channel, minimal content (the default: F12/E1/F16)', () => {
+  let apns;
+  let h;
+  before(async () => {
+    apns = await mockApns();
+    h = await startHub({
+      channel: new RecordingChannel({ silent: true }),
+      env: { APNS_KEY_P8: PEM, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'com.bonesoul.unstick', APNS_HOST_OVERRIDE: apns.url },
+    });
+  });
+  after(async () => {
+    await h.close();
+    await apns.close();
+  });
+
+  const pushFor = async (t, body, who) => {
+    await h.api('PUT', '/v1/devices', { device: t.device, body: { apns_token: TOKEN_A, apns_env: 'sandbox', name: 'iPhone' } });
+    apns.received.length = 0;
+    const r = await t.ask(body, who);
+    await until(() => apns.received.length >= 1);
+    return { ask: r.body, push: apns.received[0].payload };
+  };
+
+  test('minimal is the default', async () => {
+    assert.equal(h.cfg.pushContent, 'minimal');
+  });
+
+  test('what goes through Apple has no title, no command, no path, no key name', async () => {
+    const t = await h.signup({ reachable: false });
+    const k = await h.api('POST', '/v1/keys', { device: t.device, body: { name: 'acme-deploy-bot' } });
+    const who = { hubId: t.hubId, key: k.body.secret };
+    const { push } = await pushFor(t, { title: 'drop the production table', thread: 'session-42', action: { kind: 'bash', command: 'psql -c "DROP TABLE users"', cwd: '/srv/secret-project' } }, who);
+    const wire = JSON.stringify(push);
+    for (const secret of ['DROP TABLE', 'production', 'secret-project', 'psql', 'acme', 'session-42']) assert.ok(!wire.includes(secret), `leaked ${secret}: ${wire}`);
+    assert.equal(push.aps.alert.title, 'Unstick');
+    assert.match(push.aps.alert.body, /点开查看/);
+    assert.equal(push.aps['thread-id'], undefined, 'the thread id would be the key name or session');
+  });
+
+  test('it asks the phone to fetch the text, and only OPEN is offered until it has', async () => {
+    const t = await h.signup({ reachable: false });
+    const { ask, push } = await pushFor(t, { title: 'tests', action: { kind: 'bash', command: 'npm test' } });
+    assert.equal(push.aps['mutable-content'], 1);
+    assert.equal(push.aps.category, 'ASK_OPEN', 'no Approve button on something the human cannot see');
+    assert.equal(push.hub.min, true);
+    assert.equal(push.hub.category, 'APPROVAL', 'what the extension upgrades to after fetching');
+    assert.equal(push.hub.id, ask.id);
+    assert.ok(push.hub.nonce, 'the nonce is routing metadata, not content');
+  });
+
+  test('the intended category still follows risk and type', async () => {
+    const t = await h.signup({ reachable: false });
+    const cat = async (extra) => (await pushFor(t, { title: `c ${Math.random()}`, action: { kind: 'bash', command: `echo ${Math.random()}` }, ...extra })).push.hub.category;
+    assert.equal(await cat({ risk: 'low' }), 'APPROVAL');
+    assert.equal(await cat({ risk: 'medium' }), 'APPROVAL_UNLOCK');
+    assert.equal(await cat({ risk: 'high' }), 'APPROVAL_HIGH');
+    assert.equal(await cat({ type: 'choice', action: undefined, options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] }), 'ASK_OPEN');
+  });
+
+  test('high risk can still break through Focus (that is risk metadata, not content)', async () => {
+    const t = await h.signup({ reachable: false });
+    const { push } = await pushFor(t, { title: 'urgent thing', risk: 'high', action: { kind: 'bash', command: 'echo hi' } });
+    assert.equal(push.aps['interruption-level'], 'time-sensitive');
+  });
+
+  test('the "already handled" replacement says only the outcome', async () => {
+    const t = await h.signup({ reachable: false });
+    const { ask } = await pushFor(t, { title: 'private title', action: { kind: 'bash', command: 'echo private-cmd' } });
+    await t.answer(ask.id);
+    await until(() => apns.received.length >= 2);
+    const second = apns.received[1].payload;
+    assert.match(second.aps.alert.title, /已批准/);
+    assert.equal(second.aps.alert.body, undefined);
+    assert.ok(!JSON.stringify(second).includes('private'));
+    assert.equal(apns.received[1].headers['apns-collapse-id'], ask.id, 'still replaces the first alert in place');
+  });
+
+  test('a reminder is generic too and says so', async () => {
+    const t = await h.signup({ reachable: false });
+    await pushFor(t, { title: 'wait for me', action: { kind: 'bash', command: 'terraform apply' } }); // high risk: unread ones get one reminder
+    apns.received.length = 0;
+    h.advance(46_000);
+    await h.tick();
+    await until(() => apns.received.length >= 1);
+    const p = apns.received[0].payload;
+    assert.equal(p.hub.reminder, true);
+    assert.equal(p.aps.sound, undefined);
+    assert.match(p.aps.alert.body, /仍在等待/);
   });
 });

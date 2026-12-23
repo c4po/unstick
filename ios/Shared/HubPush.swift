@@ -7,6 +7,11 @@ struct HubPush: Equatable {
     var type: String?
     var risk: String?
     var resolved: Bool
+    /// Minimal-content push (server HUB_PUSH_CONTENT=minimal): the alert is generic and the extension must fetch the text.
+    var minimal: Bool
+    /// The category the notification should have once the text is known (the push itself carries the open-only one).
+    var intendedCategory: String?
+    var reminder: Bool
 
     init?(userInfo: [AnyHashable: Any]) {
         guard let hub = userInfo["hub"] as? [String: Any], let id = hub["id"] as? String, id.hasPrefix("ask_") else { return nil }
@@ -15,6 +20,9 @@ struct HubPush: Equatable {
         type = hub["type"] as? String
         risk = hub["risk"] as? String
         resolved = (hub["resolved"] as? Bool) ?? false
+        minimal = (hub["min"] as? Bool) ?? false
+        intendedCategory = hub["category"] as? String
+        reminder = (hub["reminder"] as? Bool) ?? false
     }
 }
 

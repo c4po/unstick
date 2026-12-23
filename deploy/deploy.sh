@@ -78,7 +78,7 @@ if [ -n "$with_files" ]; then
   tar -xf - -C "$incoming" --no-same-owner --no-same-permissions -- "${BUNDLE_FILES[@]}" 2>/dev/null \
     || die "the config bundle is missing one of: ${BUNDLE_FILES[*]}"
   for f in "${BUNDLE_FILES[@]}"; do
-    [ -f "$incoming/$f" ] && [ ! -L "$incoming/$f" ] || die "$f in the bundle is not a regular file"
+    if [ ! -f "$incoming/$f" ] || [ -L "$incoming/$f" ]; then die "$f in the bundle is not a regular file"; fi
     [ "$(wc -c < "$incoming/$f")" -le 65536 ] || die "$f in the bundle is larger than 64 KiB"
   done
   docker compose --project-directory "$APP_DIR" --file "$incoming/compose.yml" config --quiet \

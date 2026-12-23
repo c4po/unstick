@@ -9,15 +9,6 @@ const T = {
     highHint: '批准要在 iPhone 上用 Face ID；这里可直接拒绝',
     colon: '：',
     inDir: (d) => `在 ${d} 目录`,
-    // What to say to Siri; shown only to people who asked to be read to (the "announce" preference). The phrases are the
-    // app's Siri shortcuts (ios/App/Intents), so keep them in step.
-    hint: {
-      approvalLow: '要回复吗？对 Siri 说「批准 Unstick」或「拒绝 Unstick」。',
-      approvalMedium: '要回复吗？对 Siri 说「拒绝 Unstick」；批准要在手机上。',
-      approvalHigh: '要拒绝吗？对 Siri 说「拒绝 Unstick」。',
-      text: '要回复吗？对 Siri 说「回答 Unstick」。',
-      choice: '要回复吗？对 Siri 说「选择 Unstick」。',
-    },
     approve: '批准',
     deny: '拒绝',
     resolved: {
@@ -44,13 +35,6 @@ const T = {
     highHint: 'Approve on the iPhone with Face ID; you can deny here',
     colon: ': ',
     inDir: (d) => `in ${d}`,
-    hint: {
-      approvalLow: 'Reply? Tell Siri "Approve Unstick" or "Deny Unstick".',
-      approvalMedium: 'Reply? Tell Siri "Deny Unstick"; approving needs the phone.',
-      approvalHigh: 'Deny? Tell Siri "Deny Unstick".',
-      text: 'Reply? Tell Siri "Answer Unstick".',
-      choice: 'Reply? Tell Siri "Choose Unstick".',
-    },
     approve: 'Approve',
     deny: 'Deny',
     resolved: {
@@ -99,20 +83,13 @@ export function renderAsk(ask, lang = 'zh', { reminder = false } = {}) {
 
 const lastDir = (p) => String(p ?? '').split(/[\\/]+/).filter(Boolean).pop() ?? '';
 
-function spokenHint(ask, t) {
-  if (ask.type === 'approval') return ask.risk === 'low' ? t.hint.approvalLow : ask.risk === 'high' ? t.hint.approvalHigh : t.hint.approvalMedium;
-  if (ask.type === 'text') return ask.risk === 'high' ? '' : t.hint.text;
-  if (ask.type === 'choice') return ask.risk === 'low' && ask.spec?.multi !== true && (ask.options?.length ?? 0) >= 2 ? t.hint.choice : '';
-  return '';
-}
-
 /**
  * The text of a request notification on the phone and Watch. It is also what Siri reads out on AirPods, so it is written to be
  * HEARD first and seen second: what is being asked comes first (a warning word first when it is not low risk), who/how risky/the
  * code second, details last and short. No emoji (Siri says "green circle"), no full paths (only the last folder), and the
- * command is left out when the title already says it. `announce` adds one closing line telling the human what to say to Siri.
+ * command is left out when the title already says it.
  */
-export function renderAlert(ask, lang = 'zh', { reminder = false, announce = false } = {}) {
+export function renderAlert(ask, lang = 'zh', { reminder = false } = {}) {
   const t = strings(lang);
   const who = ask.origin?.key_name ?? 'agent';
   const shownTitle = one(ask.title, 60);
@@ -135,10 +112,6 @@ export function renderAlert(ask, lang = 'zh', { reminder = false, announce = fal
     lines.push(labels.slice(0, 4).join(' / ') + (labels.length > 4 ? ` ${t.more(labels.length - 4)}` : ''));
   } else if (ask.body) {
     lines.push(one(ask.body, 160));
-  }
-  if (announce) {
-    const hint = spokenHint(ask, t);
-    if (hint) lines.push(hint);
   }
   return { title, subtitle: `${who} · ${kind}  #${ask.binding_code}`, body: lines.filter(Boolean).join('\n') };
 }

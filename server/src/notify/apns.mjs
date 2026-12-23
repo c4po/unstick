@@ -11,8 +11,8 @@ const b64u = (b) => Buffer.from(b).toString('base64url');
  * after fetching the ask (ios/Shared/NotificationRenderer.swift is a port of this; ios/Tests checks them against a golden
  * file made by ios/scripts/make-render-golden.mjs).
  */
-export function alertFor(ask, lang, { reminder = false, announce = false } = {}) {
-  return renderAlert(ask, lang, { reminder, announce });
+export function alertFor(ask, lang, { reminder = false } = {}) {
+  return renderAlert(ask, lang, { reminder });
 }
 
 /**
@@ -169,14 +169,14 @@ export class ApnsNotifier {
       },
       hub: {
         v: 1, id: ask.id, type: ask.type, nonce: ask.nonce, risk: ask.risk, code: ask.binding_code, expires_at: ask.expires_at,
-        min: true, category: ApnsNotifier.categoryFor(ask), reminder: reminder || undefined, announce: announce || undefined,
+        min: true, category: ApnsNotifier.categoryFor(ask), reminder: reminder || undefined,
       },
     };
   }
 
   requestPayload(ask, { reminder, announce = false }) {
     if (this.pushContent === 'minimal') return this.minimalRequestPayload(ask, { reminder, announce });
-    const alert = alertFor(ask, this.lang, { reminder, announce });
+    const alert = alertFor(ask, this.lang, { reminder });
     return {
       aps: {
         alert,

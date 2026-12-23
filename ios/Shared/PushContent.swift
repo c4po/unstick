@@ -60,7 +60,7 @@ struct PushContentBuilder {
         guard ask.isPending else { return (original, .notPending) }
         guard let mutable = original.mutableCopy() as? UNMutableNotificationContent else { return (original, .fetchFailed("not mutable")) }
 
-        let alert = NotificationRenderer.alert(for: ask, language: language, reminder: push.reminder, announce: push.announce)
+        let alert = NotificationRenderer.alert(for: ask, language: language, reminder: push.reminder)
         mutable.title = alert.title
         mutable.subtitle = alert.subtitle
         mutable.body = alert.body

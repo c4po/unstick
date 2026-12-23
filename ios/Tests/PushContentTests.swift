@@ -49,18 +49,6 @@ final class PushContentTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.seen.count, 1)
     }
 
-    func testAnAccountThatWantsToBeReadToGetsTheSiriHint() async throws {
-        let ask = try pendingFixture()
-        StubURLProtocol.handler = { _ in (200, try Fixture.data("ask-approval-pending")) }
-        let (plain, _) = await builder().build(minimalPush(askId: ask.id))
-        XCTAssertFalse(plain.body.contains("Siri"))
-        let (said, outcome) = await builder().build(minimalPush(askId: ask.id, extra: ["announce": true]))
-        XCTAssertEqual(outcome, .rendered)
-        XCTAssertTrue(said.body.hasSuffix("「拒绝 Unstick」。"), said.body)
-        let p = try XCTUnwrap(HubPush(userInfo: minimalPush(askId: ask.id, extra: ["announce": true]).userInfo))
-        XCTAssertTrue(p.announce)
-    }
-
     func testReminderAndEnglish() async throws {
         let ask = try pendingFixture()
         StubURLProtocol.handler = { _ in (200, try Fixture.data("ask-approval-pending")) }

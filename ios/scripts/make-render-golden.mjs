@@ -17,7 +17,7 @@ const text = load('ask-text-pending');
 const withAction = (a, action, risk = a.risk) => ({ ...a, risk, action: { ...a.action, ...action } });
 const long = (n, ch) => ch.repeat(n);
 const cases = [];
-const add = (name, ask, lang = 'zh', reminder = false, announce = false) => cases.push({ name, lang, reminder, announce, ask });
+const add = (name, ask, lang = 'zh', reminder = false) => cases.push({ name, lang, reminder, ask });
 
 add('approval low zh', approval);
 add('approval low en', approval, 'en');
@@ -59,23 +59,6 @@ add('cwd windows separators', withAction(approval, { cwd: 'C:\\work\\proj' }));
 add('medium risk title starts with the warning', withAction(approval, { command: 'make deploy' }, 'medium'));
 add('high risk reminder', withAction(approval, { command: 'kubectl delete ns prod' }, 'high'), 'zh', true);
 
-// "announce": the same notification plus one line saying what to tell Siri
-add('announce approval low zh', hook, 'zh', false, true);
-add('announce approval low en', hook, 'en', false, true);
-add('announce approval medium zh', withAction(hook, { command: 'make deploy' }, 'medium'), 'zh', false, true);
-add('announce approval medium en', withAction(hook, { command: 'make deploy' }, 'medium'), 'en', false, true);
-add('announce approval high zh', withAction(hook, { command: 'terraform apply' }, 'high'), 'zh', false, true);
-add('announce approval high en', withAction(hook, { command: 'terraform apply' }, 'high'), 'en', false, true);
-add('announce reminder', hook, 'zh', true, true);
-add('announce choice', choice, 'zh', false, true);
-add('announce choice en', choice, 'en', false, true);
-add('announce choice multi (no voice hint)', { ...choice, spec: { multi: true } }, 'zh', false, true);
-add('announce choice medium risk (no voice hint)', { ...choice, risk: 'medium' }, 'zh', false, true);
-add('announce text', text, 'zh', false, true);
-add('announce text with body en', { ...text, body: 'What should the commit say?' }, 'en', false, true);
-add('announce text high risk (no voice hint)', { ...text, risk: 'high' }, 'zh', false, true);
-add('announce notice (nothing to answer)', { ...text, type: 'notify', body: 'Build finished', options: undefined, spec: undefined }, 'zh', false, true);
-
-const out = cases.map((c) => ({ ...c, expected: alertFor(c.ask, c.lang, { reminder: c.reminder, announce: c.announce }) }));
+const out = cases.map((c) => ({ ...c, expected: alertFor(c.ask, c.lang, { reminder: c.reminder }) }));
 writeFileSync(join(fx, 'render-golden.json'), `${JSON.stringify(out, null, 2)}\n`);
 console.log(`wrote ${out.length} cases`);

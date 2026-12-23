@@ -639,22 +639,25 @@ describe('announce preference: every answerable question is time-sensitive, so S
         assert.equal(await level(on, {}), 'active');
       });
 
-      test('the text tells a listener what to say to Siri only when announce is on', async () => {
-        const t = await h.signup({ reachable: false });
-        const wire = async (body) => {
+      test('announce changes how urgent the push is, never what it says', async () => {
+        const quiet = await h.signup({ reachable: false });
+        const loud = await h.signup({ reachable: false });
+        await h.api('PUT', '/v1/prefs', { device: loud.device, body: { announce: true } });
+        const wire = async (t) => {
           await h.api('PUT', '/v1/devices', { device: t.device, body: { apns_token: TOKEN_A, apns_env: 'sandbox', name: 'iPhone' } });
           apns.received.length = 0;
-          await t.ask({ title: `q ${Math.random()}`, action: { kind: 'bash', command: `echo ${Math.random()}` }, ...body });
+          await t.ask({ title: 'same question', action: { kind: 'bash', command: 'echo same' } }); // identical asks to one account are deduplicated
           await until(() => apns.received.length >= 1);
           return apns.received[0].payload;
         };
-        const before = await wire({});
-        assert.equal(before.hub.announce, undefined);
-        assert.ok(!JSON.stringify(before).includes('Siri'));
-        await h.api('PUT', '/v1/prefs', { device: t.device, body: { announce: true } });
-        const after = await wire({});
-        if (mode === 'minimal') assert.equal(after.hub.announce, true, 'the extension builds the text and needs to know');
-        else assert.match(after.aps.alert.body, /对 Siri 说「批准 Unstick」/);
+        const before = await wire(quiet);
+        const after = await wire(loud);
+        assert.equal(before.aps['interruption-level'], 'active');
+        assert.equal(after.aps['interruption-level'], 'time-sensitive');
+        // everything except the urgency, the ids and the per-ask binding code (which the full text shows as #XX)
+        const strip = (p) => JSON.parse(JSON.stringify({ ...p, aps: { ...p.aps, 'interruption-level': undefined }, hub: { ...p.hub, id: undefined, nonce: undefined, code: undefined, expires_at: undefined } }).replace(/#[2-9A-Z]{2}/g, '#CODE'));
+        assert.deepEqual(strip(after), strip(before), 'text, category and routing data are identical');
+        assert.ok(!JSON.stringify(after).includes('Siri'), 'no instructions about Siri in the notification');
       });
 
       test('an agent key cannot make itself louder, and the value must be a boolean', async () => {

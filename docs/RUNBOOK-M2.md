@@ -106,7 +106,9 @@ hub 需要重启才会让 text 类问题带上 `ASK_TEXT`，我会在你测试�
 
 **请特别告诉我**：W31 里手表打开的输入面板默认是听写、涂写还是键盘；说完点发送后手表上有没有明显的「已发送」反馈。
 
-## 4e. AirPods（第五块）
+## 4e. AirPods 朗读（第五块）
+
+> 2026-12-23：Siri 语音命令（W37–W41、W43）**已取消**——真机上不生效，功能已移除；下面这些行保留作记录。只有朗读（W34–W36、W42、W44）是现行功能。
 
 前置：hub 需要重启一次（我会在你测试前做，已有数据自动升级到 schema v2），App 需要重新安装（我来装）。**先把 AirPods 戴上、连上手机、手机锁屏。**
 
@@ -115,17 +117,16 @@ hub 需要重启才会让 text 类问题带上 `ASK_TEXT`，我会在你测试�
 | W34 | 不开任何开关，发一条低风险批准：`node $APPROVE ask --title "AirPods 测试" --detail "echo hi"` | 记录现状：Siri 是否念出来（我预期**不念**，除非你已在系统里允许 Unstick） | |
 | W35 | iPhone 设置 → 通知 → 朗读通知 → 找到 Unstick 打开；再发一条 | Siri 念出通知（M0 的 F23 就是这样读出来的） | ✅ 2026-12-23 通过：系统里打开「朗读通知」后能听到；但内容太啰嗦（已改，见 M2-PROGRESS 第五块） |
 | W36 | 把上一步的 Unstick 关掉；在 Unstick 设置 →「AirPods 朗读」打开「让 Siri 朗读每条请求」；再发一条 | 不用系统里允许，Siri 也念出来（时效性通知）。同时记录：它有没有穿透你的专注模式 | |
-| W37 | 戴着 AirPods 说「嘿 Siri，Unstick 里有什么待办」（或「查看 Unstick」） | Siri 念出这条请求（来自谁、风险、标题）和怎么回答；英文说「What is waiting in Unstick」 | |
-| W38 | 再发一条低风险批准，说「嘿 Siri，批准 Unstick 的请求」 | Siri 先念内容并问「要批准吗？」，你说「是」，终端拿到批准；Siri 说「已批准」 | |
-| W39 | 再发一条，说「嘿 Siri，拒绝 Unstick 的请求」 | 直接拒绝，终端拿到拒绝，Siri 说「已拒绝」 | |
-| W40 | 发 text：`node $APPROVE ask --title "分支叫什么" --text`，说「嘿 Siri，在 Unstick 里回答」 | Siri 问「你的回答是？」，你说一句话，Siri **复述并问发送吗**，说「是」后终端拿到原文 | |
-| W41 | 不该成功的：同时发两条批准，说「批准」；或发 `--risk medium` 再说「批准」；或发 `--choice "a,b" ` 后说「批准」 | 前两种 Siri 都说「请在手机上查看/确认」，**终端什么都收不到**；第三种说现在等的是选择题 | |
+| W37 | 戴着 AirPods 说「嘿 Siri，Unstick 里有什么待办」（或「查看 Unstick」） | Siri 念出这条请求（来自谁、风险、标题）和怎么回答；英文说「What is waiting in Unstick」 | ❌ 取消（Siri 语音命令真机无效，已移除） |
+| W38 | 再发一条低风险批准，说「嘿 Siri，批准 Unstick 的请求」 | Siri 先念内容并问「要批准吗？」，你说「是」，终端拿到批准；Siri 说「已批准」 | ❌ 取消（Siri 语音命令真机无效，已移除） |
+| W39 | 再发一条，说「嘿 Siri，拒绝 Unstick 的请求」 | 直接拒绝，终端拿到拒绝，Siri 说「已拒绝」 | ❌ 取消（Siri 语音命令真机无效，已移除） |
+| W40 | 发 text：`node $APPROVE ask --title "分支叫什么" --text`，说「嘿 Siri，在 Unstick 里回答」 | Siri 问「你的回答是？」，你说一句话，Siri **复述并问发送吗**，说「是」后终端拿到原文 | ❌ 取消（Siri 语音命令真机无效，已移除） |
+| W41 | 不该成功的：同时发两条批准，说「批准」；或发 `--risk medium` 再说「批准」；或发 `--choice "a,b" ` 后说「批准」 | 前两种 Siri 都说「请在手机上查看/确认」，**终端什么都收不到**；第三种说现在等的是选择题 | ❌ 取消（Siri 语音命令真机无效，已移除） |
 
-| W42 | 在 Unstick 设置里打开「让 Siri 朗读每条请求」，锁屏、戴 AirPods，发 `node $APPROVE ask --title "Bash: npm test" --command "npm test" --cwd /home/dev/some/deep/project/dir`（或你平时的命令），听 Siri 念 | 第一句是「Bash: npm test」；接着「default，低风险，井号 K B」之类；然后「在 dir 目录」；最后「要回复吗？对 Siri 说批准 Unstick 或拒绝 Unstick」。**没有**「圆圈」之类的 emoji 名，没有长路径 | |
-| W43 | 听完后直接说「嘿 Siri，批准 Unstick」 | 走 W38 的流程（先念内容并确认） | |
-| W44 | 再发 `--risk high` 和 `--text` 各一条 | 高风险先念「高风险：」，结尾只问是否拒绝；text 结尾「对 Siri 说回答 Unstick」 | |
+| W42 | 在 Unstick 设置里打开「让 Siri 朗读每条请求」，锁屏、戴 AirPods，发 `node $APPROVE ask --title "Bash: npm test" --command "npm test" --cwd /home/dev/some/deep/project/dir`（或你平时的命令），听 Siri 念 | 第一句是「Bash: npm test」；接着「default，低风险，井号 K B」之类；然后「在 dir 目录」；最后「要回复吗？对 Siri 说批准 Unstick 或拒绝 Unstick」。**没有**「圆圈」之类的 emoji 名，没有长路径 | ✅ 2026-12-23 通过：播报简洁 |
+| W43 | 听完后直接说「嘿 Siri，批准 Unstick」 | 走 W38 的流程（先念内容并确认） | ❌ 取消（Siri 语音命令真机无效，已移除） |
+| W44 | 再发 `--risk high` 和 `--text` 各一条 | 高风险先念「高风险：」，结尾只问是否拒绝；text 结尾「对 Siri 说回答 Unstick」 | ✅ 2026-12-23 通过：播报没问题（回复提示随后已移除） |
 
-**如果 Siri 听不懂中文短语**：打开「快捷指令」App，里面应有「Unstick」下的 5 个快捷指令，点一下就能直接运行（这时语音识别不是问题）；告诉我哪些短语被认出、哪些没有，我来调整。选择题另测：`--choice "Staging,Production"` 后说「嘿 Siri，在 Unstick 里选择」，再说选项名。
 
 ## 5. 收尾
 

@@ -12,14 +12,6 @@ enum NotificationRenderer {
         var body: String
     }
 
-    private struct Hints {
-        var approvalLow: String
-        var approvalMedium: String
-        var approvalHigh: String
-        var text: String
-        var choice: String
-    }
-
     private struct Strings {
         var risk: [String: String]
         var type: [String: String]
@@ -27,7 +19,6 @@ enum NotificationRenderer {
         var highHint: String
         var colon: String
         var inDir: (String) -> String
-        var hint: Hints
         var more: (Int) -> String
     }
 
@@ -38,12 +29,6 @@ enum NotificationRenderer {
         highHint: "批准要在 iPhone 上用 Face ID；这里可直接拒绝",
         colon: "：",
         inDir: { "在 \($0) 目录" },
-        hint: Hints(
-            approvalLow: "要回复吗？对 Siri 说「批准 Unstick」或「拒绝 Unstick」。",
-            approvalMedium: "要回复吗？对 Siri 说「拒绝 Unstick」；批准要在手机上。",
-            approvalHigh: "要拒绝吗？对 Siri 说「拒绝 Unstick」。",
-            text: "要回复吗？对 Siri 说「回答 Unstick」。",
-            choice: "要回复吗？对 Siri 说「选择 Unstick」。"),
         more: { "…还有 \($0) 项" })
 
     private static let en = Strings(
@@ -53,12 +38,6 @@ enum NotificationRenderer {
         highHint: "Approve on the iPhone with Face ID; you can deny here",
         colon: ": ",
         inDir: { "in \($0)" },
-        hint: Hints(
-            approvalLow: "Reply? Tell Siri \"Approve Unstick\" or \"Deny Unstick\".",
-            approvalMedium: "Reply? Tell Siri \"Deny Unstick\"; approving needs the phone.",
-            approvalHigh: "Deny? Tell Siri \"Deny Unstick\".",
-            text: "Reply? Tell Siri \"Answer Unstick\".",
-            choice: "Reply? Tell Siri \"Choose Unstick\"."),
         more: { "…and \($0) more" })
 
     /// "zh" for Chinese devices, "en" otherwise (the hub's own default is Chinese).
@@ -82,17 +61,8 @@ enum NotificationRenderer {
         (path ?? "").split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
     }
 
-    private static func spokenHint(_ ask: Ask, _ t: Strings) -> String {
-        switch ask.type {
-        case "approval": return ask.risk == "low" ? t.hint.approvalLow : ask.risk == "high" ? t.hint.approvalHigh : t.hint.approvalMedium
-        case "text": return ask.risk == "high" ? "" : t.hint.text
-        case "choice": return ask.risk == "low" && ask.spec?.multi != true && (ask.options?.count ?? 0) >= 2 ? t.hint.choice : ""
-        default: return ""
-        }
-    }
-
     /// Written to be HEARD first (Siri reads it out on AirPods) and seen second; see `renderAlert` in server/src/render.mjs.
-    static func alert(for ask: Ask, language: String, reminder: Bool = false, announce: Bool = false) -> Alert {
+    static func alert(for ask: Ask, language: String, reminder: Bool = false) -> Alert {
         let t = language == "en" ? en : zh
         let who = ask.origin?.keyName ?? "agent"
         let shownTitle = one(ask.title, 60)
@@ -118,10 +88,6 @@ enum NotificationRenderer {
             lines.append(line)
         } else if let b = ask.body, !b.isEmpty {
             lines.append(one(b, 160))
-        }
-        if announce {
-            let hint = spokenHint(ask, t)
-            if !hint.isEmpty { lines.append(hint) }
         }
         return Alert(title: title, subtitle: "\(who) · \(kind)  #\(ask.bindingCode ?? "")", body: lines.filter { !$0.isEmpty }.joined(separator: "\n"))
     }

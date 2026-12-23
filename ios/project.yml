@@ -62,6 +62,16 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.tests
         GENERATE_INFOPLIST_FILE: YES
+  UnstickUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Unstick
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.uitests
+        GENERATE_INFOPLIST_FILE: YES
   UnstickNSE:
     type: app-extension
     platform: iOS
@@ -106,5 +116,6 @@ schemes:
       targets:
         Unstick: all
         UnstickTests: [test]
+        UnstickUITests: [test]
     test:
-      targets: [UnstickTests]
+      targets: [UnstickTests, UnstickUITests]

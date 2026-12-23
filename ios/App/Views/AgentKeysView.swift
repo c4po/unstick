@@ -14,7 +14,9 @@ struct AgentKeysView: View {
             }
             Section {
                 ForEach(keys) { k in
-                    NavigationLink(value: k.id) { KeyRow(key: k) }
+                    // View-based link on purpose: Settings reaches this screen with a view-based link, and mixing those with
+                    // value-based links in one NavigationStack pushed this screen a second time on top of the detail.
+                    NavigationLink { KeyDetailView(keyId: k.id) } label: { KeyRow(key: k) }
                 }
                 if keys.isEmpty && model.account != nil {
                     Text("还没有密钥。新建一个，交给你的 agent。").font(.footnote).foregroundStyle(.secondary)
@@ -28,7 +30,6 @@ struct AgentKeysView: View {
         }
         .navigationTitle("Agent 密钥")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: String.self) { KeyDetailView(keyId: $0) }
         .refreshable { await model.refreshAccount() }
         .task { await model.refreshAccount() }
         .sheet(isPresented: $creating) { NewKeyView() }

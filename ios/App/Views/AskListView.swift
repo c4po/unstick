@@ -33,7 +33,7 @@ struct AskListView: View {
             .refreshable { await model.sync() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.showSettings = true } label: { Image(systemName: "gearshape") }
+                    Button { model.showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityIdentifier("open-settings")
                 }
             }
             .sheet(isPresented: $model.showSettings) { SettingsView() }

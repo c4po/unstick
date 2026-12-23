@@ -56,6 +56,14 @@ final class AppModel: ObservableObject {
 
     func bootstrap() async {
         Log.event("bootstrap")
+        #if DEBUG
+        // UI tests (ios/scripts/ui-test.mjs) start the app already signed in to a throw-away hub.
+        let env = ProcessInfo.processInfo.environment
+        if let u = env["UNSTICK_UITEST_URL"], let c = env["UNSTICK_UITEST_CRED"], let url = URL(string: u) {
+            let me = try? await HubClient(baseURL: url, credential: c).me()
+            store(url: url, credential: c, hubId: me?.hubId ?? "")
+        }
+        #endif
         if let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get("device-credential") {
             hubURL = u
             credential = c

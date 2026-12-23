@@ -1,0 +1,16 @@
+{
+  "name": "approval-hub-cli",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "approve — Unstick CLI + Claude Code/Codex hook adapters",
+  "bin": {
+    "approve": "approve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=60000 \"test/*.test.mjs\""
+  }
+}

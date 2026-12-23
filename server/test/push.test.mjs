@@ -1,0 +1,441 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import http2 from 'node:http2';
+import { after, before, describe, test } from 'node:test';
+import { RecordingChannel, startHub, until, closeAll } from './helpers.mjs';
+
+after(closeAll);
+
+let n = 0;
+const hookAsk = (extra = {}) => ({ source: 'hook', title: `Bash: job ${++n}`, action: { kind: 'bash', command: `echo ${n}` }, thread: 'sess-A', ...extra });
+
+describe('when an ask reaches the phone (5.6, B18)', () => {
+  let h;
+  before(async () => (h = await startHub()));
+  after(() => h.close());
+
+  const pushed = (id) => h.channel.of('requested', id).length;
+
+  test('a mirrored prompt waits out the grace period before anything is pushed', async () => {
+    const t = await h.signup();
+    const a = await t.ask(hookAsk());
+    assert.equal(a.status, 201);
+    assert.ok(a.body.delivery.deferred_until, 'tells the caller when the push will happen');
+    assert.equal(pushed(a.body.id), 0);
+    assert.equal((await t.view(a.body.id)).status, 404, 'the phone does not know about it yet');
+    assert.deepEqual((await h.api('GET', '/v1/asks', { device: t.device })).body.asks, []);
+
+    h.advance(29_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 0);
+
+    h.advance(2_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 1);
+    const v = (await t.view(a.body.id)).body;
+    assert.equal(v.status, 'pending');
+    assert.equal(v.origin.source_claimed, 'hook');
+    // and it is only pushed once
+    h.advance(5_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 1);
+  });
+
+  test('answered at the computer inside the grace period: the phone is never bothered (B18)', async () => {
+    const t = await h.signup();
+    const a = await t.ask(hookAsk());
+    h.advance(10_000);
+    const c = await t.cancel(a.body.id, { reason: 'answered_locally' });
+    assert.equal(c.body.status, 'cancelled');
+    h.advance(60_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 0);
+    assert.equal(h.channel.of('resolved', a.body.id).length, 0, 'no "already handled" notification for something never shown');
+    assert.equal((await t.view(a.body.id)).status, 404);
+    assert.deepEqual((await h.api('GET', '/v1/asks?after_seq=0', { device: t.device })).body.asks, []);
+  });
+
+  test('answered at the computer AFTER the push: the notification is replaced, not left behind', async () => {
+    const t = await h.signup();
+    const a = await t.ask(hookAsk());
+    h.advance(31_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 1);
+    await t.cancel(a.body.id, { reason: 'answered_locally' });
+    const rec = h.channel.of('resolved', a.body.id);
+    assert.equal(rec.length, 1);
+    assert.equal(rec[0].ask.status, 'cancelled');
+    assert.equal(rec[0].ask.status_reason, 'answered_locally');
+    assert.equal(rec[0].userId, t.user.id);
+  });
+
+  test('answering on the phone also replaces the notification (that IS the delivery confirmation, B7)', async () => {
+    const t = await h.signup();
+    const a = await t.ask({ title: 'phone answers', action: { kind: 'bash', command: 'echo phone' } });
+    await t.answer(a.body.id);
+    const rec = h.channel.of('resolved', a.body.id);
+    assert.equal(rec.length, 1);
+    assert.equal(rec[0].ask.status, 'answered');
+    assert.equal(rec[0].ask.answer.action, 'accept');
+  });
+
+  test('expiry and replacement also replace the notification', async () => {
+    const t = await h.signup();
+    const a = await t.ask({ title: 'will expire', ttl_sec: 20, action: { kind: 'bash', command: 'echo exp' } });
+    const b = await t.ask({ title: 'replaced', action: { kind: 'bash', command: 'echo r1' } });
+    const c = await t.ask({ title: 'replacement', replaces: b.body.id, action: { kind: 'bash', command: 'echo r2' } });
+    h.advance(21_000);
+    await h.tick();
+    assert.equal(h.channel.of('resolved', a.body.id)[0].ask.status, 'expired');
+    assert.equal(h.channel.of('resolved', b.body.id)[0].ask.status, 'superseded');
+    assert.equal(h.channel.of('resolved', c.body.id).length, 0, 'the replacement itself is still pending');
+  });
+
+  test('away mode pushes at once, even for mirrored prompts', async () => {
+    const t = await h.signup();
+    assert.equal((await h.api('PUT', '/v1/presence', { agent: t.agent, body: { away: true } })).status, 200);
+    const a = await t.ask(hookAsk());
+    assert.ok(a.body.delivery.sent >= 1);
+    assert.equal(pushed(a.body.id), 1);
+    assert.equal((await t.view(a.body.id)).body.status, 'pending');
+    await h.api('PUT', '/v1/presence', { device: t.device, body: { away: false } });
+    const b = await t.ask(hookAsk());
+    assert.equal(pushed(b.body.id), 0);
+  });
+
+  test('away can be timed and lapses by itself', async () => {
+    const t = await h.signup();
+    await h.api('PUT', '/v1/presence', { device: t.device, body: { away: true, for_sec: 3600 } });
+    assert.equal(pushed((await t.ask(hookAsk())).body.id), 1);
+    h.advance(3601_000);
+    const later = await t.ask(hookAsk());
+    assert.equal(pushed(later.body.id), 0);
+    assert.equal((await h.api('GET', '/v1/me', { device: t.device })).body.away, false);
+    assert.equal((await h.api('PUT', '/v1/presence', { device: t.device, body: { away: true, for_sec: 5 } })).status, 400);
+    assert.equal((await h.api('PUT', '/v1/presence', { device: t.device, body: { away: 'yes' } })).status, 400);
+  });
+
+  test('things that are not mirrored locally (questions, notices, API approvals) push immediately', async () => {
+    const t = await h.signup();
+    const choice = await t.ask({ type: 'choice', action: undefined, title: 'where?', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] });
+    const api = await t.ask({ title: 'ci deploy', action: { kind: 'bash', command: 'echo ci' } });
+    assert.equal(pushed(choice.body.id), 1);
+    assert.equal(pushed(api.body.id), 1);
+  });
+
+  test('an explicit push_after_sec is honoured', async () => {
+    const t = await h.signup();
+    const a = await t.ask({ title: 'later', push_after_sec: 10, action: { kind: 'bash', command: 'echo later' } });
+    assert.equal(pushed(a.body.id), 0);
+    h.advance(11_000);
+    await h.tick();
+    assert.equal(pushed(a.body.id), 1);
+  });
+
+  test('a broken channel never breaks the ask', async () => {
+    const t = await h.signup();
+    h.channel.fail = true;
+    const a = await t.ask({ title: 'channel down', action: { kind: 'bash', command: 'echo down' } });
+    h.channel.fail = false;
+    assert.equal(a.status, 201);
+    assert.equal(a.body.status, 'pending');
+    assert.ok(a.body.delivery.failed >= 1);
+    assert.equal((await t.view(a.body.id)).body.status, 'pending'); // still answerable from the app
+  });
+
+  test('high-risk asks that nobody has looked at get one reminder; reading stops it (5.5, B9)', async () => {
+    const t = await h.signup();
+    const scary = await t.ask({ title: 'prod', action: { kind: 'bash', command: 'terraform apply' } });
+    const read = await t.ask({ title: 'prod2', action: { kind: 'bash', command: 'kubectl delete pod x' } });
+    const meh = await t.ask({ title: 'meh', action: { kind: 'bash', command: 'echo low' } });
+    await h.api('POST', `/v1/asks/${read.body.id}/receipts`, { device: t.device, body: { kind: 'seen' } });
+    h.advance(46_000);
+    await h.tick();
+    assert.equal(h.channel.of('reminded', scary.body.id).length, 1);
+    assert.equal(h.channel.of('reminded', read.body.id).length, 0);
+    assert.equal(h.channel.of('reminded', meh.body.id).length, 0);
+    h.advance(46_000);
+    await h.tick();
+    assert.equal(h.channel.of('reminded', scary.body.id).length, 1, 'only one reminder');
+  });
+
+  test('one-way notices do not trigger a "resolved" replacement', async () => {
+    const t = await h.signup();
+    const r = await h.api('POST', '/v1/notify', { agent: t.agent, body: { title: 'FYI' } });
+    assert.equal(h.channel.of('requested', r.body.id).length, 1);
+    assert.equal(h.channel.of('resolved', r.body.id).length, 0);
+  });
+});
+
+// ───────────────────────── APNs against a local HTTP/2 stand-in ─────────────────────────
+
+const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
+const TOKEN_A = 'aa'.repeat(32);
+const TOKEN_B = 'bb'.repeat(32);
+
+function mockApns() {
+  const received = [];
+  let respond = () => ({ status: 200, body: '' });
+  const server = http2.createServer();
+  server.on('stream', (stream, headers) => {
+    let body = '';
+    stream.on('data', (c) => (body += c));
+    stream.on('end', () => {
+      const token = headers[':path'].split('/').pop();
+      received.push({ headers, token, payload: JSON.parse(body) });
+      const r = respond(token);
+      stream.respond({ ':status': r.status });
+      stream.end(r.body);
+    });
+  });
+  return new Promise((resolve) =>
+    server.listen(0, '127.0.0.1', () =>
+      resolve({
+        received,
+        url: `http://127.0.0.1:${server.address().port}`,
+        respond: (fn) => (respond = fn),
+        close: () => new Promise((r) => (server.close(r), server.closeAllConnections?.())),
+      }),
+    ),
+  );
+}
+
+describe('APNs channel (per-user routing, F7)', () => {
+  let apns;
+  let h;
+  before(async () => {
+    apns = await mockApns();
+    h = await startHub({
+      channel: new RecordingChannel({ silent: true }),
+      env: { APNS_KEY_P8: PEM, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'com.bonesoul.unstick', APNS_HOST_OVERRIDE: apns.url },
+    });
+  });
+  after(async () => {
+    await h.close();
+    await apns.close();
+  });
+
+  const setToken = (t, token) => h.api('PUT', '/v1/devices', { device: t.device, body: { apns_token: token, apns_env: 'sandbox', name: 'iPhone' } });
+
+  test('without a registered device nothing is pushed, the ask still works, and require_delivery refuses', async () => {
+    const t = await h.signup({ reachable: false });
+    const r = await t.ask({ title: 'no phone', action: { kind: 'bash', command: 'echo nophone' } });
+    assert.equal(r.status, 201);
+    assert.equal(r.body.delivery.sent, 0);
+    const strict = await t.ask({ title: 'strict', require_delivery: true, action: { kind: 'bash', command: 'echo strict' } });
+    assert.equal(strict.status, 424);
+  });
+
+  test('an ask is delivered to its owner’s device only, with the right headers and payload', async () => {
+    const A = await h.signup({ reachable: false });
+    const B = await h.signup({ reachable: false });
+    await setToken(A, TOKEN_A);
+    await setToken(B, TOKEN_B);
+    apns.received.length = 0;
+    const r = await A.ask({ title: 'deploy', action: { kind: 'bash', command: 'terraform apply' } });
+    assert.equal(r.body.delivery.sent, 1);
+    await until(() => apns.received.length >= 1);
+    assert.equal(apns.received.length, 1);
+    const m = apns.received[0];
+    assert.equal(m.token, TOKEN_A);
+    assert.equal(m.headers['apns-topic'], 'com.bonesoul.unstick');
+    assert.equal(m.headers['apns-push-type'], 'alert');
+    assert.equal(m.headers['apns-collapse-id'], r.body.id);
+    assert.match(m.headers.authorization, /^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+    assert.ok(Number(m.headers['apns-expiration']) > 0);
+    assert.equal(m.payload.aps.category, 'APPROVAL_HIGH');
+    assert.equal(m.payload.aps['interruption-level'], 'time-sensitive'); // high risk only
+    assert.match(m.payload.aps.alert.title, /default · 高风险 {2}#[2-9A-Z]{2}/);
+    assert.equal(m.payload.hub.id, r.body.id);
+    assert.ok(m.payload.hub.nonce);
+  });
+
+  test('ordinary asks are normal alerts, not time-sensitive', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    apns.received.length = 0;
+    await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm test' } });
+    await until(() => apns.received.length >= 1);
+    assert.equal(apns.received[0].payload.aps['interruption-level'], 'active');
+    assert.equal(apns.received[0].payload.aps.category, 'APPROVAL');
+  });
+
+  test('resolving replaces the alert in place: same collapse id, passive, no sound', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_B);
+    apns.received.length = 0;
+    const r = await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm run lint' } });
+    await until(() => apns.received.length >= 1);
+    await t.answer(r.body.id);
+    await until(() => apns.received.length >= 2);
+    const second = apns.received[1];
+    assert.equal(second.headers['apns-collapse-id'], r.body.id);
+    assert.equal(second.payload.aps['interruption-level'], 'passive');
+    assert.equal(second.payload.aps.sound, undefined);
+    assert.match(second.payload.aps.alert.title, /已批准/);
+  });
+
+  test('a choice question uses the open-to-answer category', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    apns.received.length = 0;
+    await t.ask({ type: 'choice', action: undefined, title: 'where?', options: [{ id: 'a', label: 'Staging' }, { id: 'b', label: 'Prod' }] });
+    await until(() => apns.received.length >= 1);
+    assert.equal(apns.received[0].payload.aps.category, 'ASK_OPEN');
+    assert.match(apns.received[0].payload.aps.alert.body, /Staging \/ Prod/);
+  });
+
+  test('APNs 410 / BadDeviceToken marks the device unreachable so we stop pushing (F9)', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_B);
+    apns.respond(() => ({ status: 410, body: JSON.stringify({ reason: 'Unregistered' }) }));
+    const r = await t.ask({ title: 'dead token', action: { kind: 'bash', command: 'echo dead' } });
+    assert.equal(r.body.delivery.failed, 1);
+    apns.respond(() => ({ status: 200, body: '' }));
+    const me = (await h.api('GET', '/v1/me', { device: t.device })).body;
+    assert.equal(me.devices[0].reachable, false);
+    const strict = await t.ask({ title: 'strict', require_delivery: true, action: { kind: 'bash', command: 'echo strict2' } });
+    assert.equal(strict.status, 424);
+  });
+
+  test('an APNs rejection is reported but never fails the ask', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    apns.respond(() => ({ status: 400, body: JSON.stringify({ reason: 'PayloadTooLarge' }) }));
+    const r = await t.ask({ title: 'rejected', action: { kind: 'bash', command: 'echo rejected' } });
+    apns.respond(() => ({ status: 200, body: '' }));
+    assert.equal(r.status, 201);
+    assert.equal(r.body.status, 'pending');
+    assert.ok(r.body.delivery.failed >= 1);
+  });
+});
+
+// ───────────────────────── ntfy (text channel) + one-time links ─────────────────────────
+
+describe('ntfy text channel and one-time links (C8)', () => {
+  let h;
+  let posts;
+  before(async () => {
+    posts = [];
+    h = await startHub({
+      env: { NTFY_URL: 'https://ntfy.example', HUB_PUBLIC_URL: 'https://hub.example', HUB_LINK_MAX_RISK: 'medium' },
+      fetch: async (url, init) => {
+        posts.push({ url, body: JSON.parse(init.body) });
+        return { ok: true, status: 200 };
+      },
+    });
+  });
+  after(() => h.close());
+
+  const topic = 'ntfy-topic-0123456789';
+  const withTopic = async () => {
+    const t = await h.signup({ reachable: false });
+    assert.equal((await h.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } })).status, 200);
+    return t;
+  };
+  const linkPath = (u) => new URL(u).pathname + new URL(u).search;
+
+  test('topic validation; users without a topic get nothing', async () => {
+    const t = await h.signup({ reachable: false });
+    assert.equal((await h.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic: 'short' } })).status, 400);
+    posts.length = 0;
+    await t.ask({ title: 'silent', action: { kind: 'bash', command: 'echo silent' } });
+    assert.equal(posts.length, 0);
+  });
+
+  test('a low-risk approval is posted with approve/deny links that answer it exactly once', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm test' } });
+    assert.equal(posts.length, 1);
+    const msg = posts[0].body;
+    assert.equal(msg.topic, topic);
+    assert.equal(msg.actions.length, 2);
+    assert.match(msg.message, /npm test/);
+    assert.match(msg.message, /https:\/\/hub\.example\/d\//, 'links are also in the text, in case the buttons do not work');
+    const allow = msg.actions.find((a) => a.label === '批准');
+    const res = await h.api('POST', linkPath(allow.url));
+    assert.equal(res.status, 200);
+    const g = (await t.get(r.body.id)).body;
+    assert.equal(g.answer.action, 'accept');
+    assert.equal(g.answer.via, 'link');
+    const again = await h.api('POST', linkPath(allow.url));
+    assert.equal(again.status, 409);
+    const deny = msg.actions.find((a) => a.label === '拒绝');
+    assert.equal((await h.api('POST', linkPath(deny.url))).status, 409, 'the other link is dead too');
+  });
+
+  test('a deny link declines', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm run build' } });
+    const deny = posts[0].body.actions.find((a) => a.label === '拒绝');
+    await h.api('POST', linkPath(deny.url));
+    assert.equal((await t.get(r.body.id)).body.answer.action, 'decline');
+  });
+
+  test('tampered signatures and links for unknown options are refused', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm run x' } });
+    const allow = linkPath(posts[0].body.actions[0].url);
+    assert.equal((await h.api('POST', allow.replace(/s=.{3}/, 's=AAA'))).status, 403);
+    assert.equal((await h.api('POST', allow.split('?')[0])).status, 403);
+    assert.equal((await h.api('POST', `/d/${r.body.id}/nothing?s=abc`)).status, 403);
+    assert.equal((await h.api('GET', allow)).status, 404, 'links are POST only');
+    assert.equal((await t.view(r.body.id)).body.status, 'pending');
+  });
+
+  test('high-risk asks get text only: no links, a pointer to the app, and even a valid signature is refused', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ title: 'prod', action: { kind: 'bash', command: 'terraform apply' } });
+    const msg = posts[0].body;
+    assert.deepEqual(msg.actions, []);
+    assert.doesNotMatch(msg.message, /\/d\//);
+    assert.match(msg.message, /App/);
+    const nonce = h.db.prepare('SELECT nonce FROM asks WHERE id = ?').get(r.body.id).nonce;
+    const sig = h.hub.sign(r.body.id, 'allow', nonce);
+    const forced = await h.api('POST', `/d/${r.body.id}/allow?s=${sig}`);
+    assert.equal(forced.status, 403);
+    assert.equal(forced.body.error.code, 'needs_device');
+    assert.equal((await t.view(r.body.id)).body.status, 'pending');
+  });
+
+  test('links only exist for approvals', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ type: 'choice', action: undefined, title: 'pick', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] });
+    assert.deepEqual(posts[0].body.actions, []);
+    const nonce = h.db.prepare('SELECT nonce FROM asks WHERE id = ?').get(r.body.id).nonce;
+    assert.equal((await h.api('POST', `/d/${r.body.id}/a?s=${h.hub.sign(r.body.id, 'a', nonce)}`)).status, 403);
+  });
+
+  test('a link cannot answer an ask the phone has not been shown yet (grace period)', async () => {
+    const t = await withTopic();
+    posts.length = 0;
+    const r = await t.ask({ source: 'hook', title: 'grace', action: { kind: 'bash', command: 'echo grace' } });
+    assert.equal(posts.length, 0);
+    const nonce = h.db.prepare('SELECT nonce FROM asks WHERE id = ?').get(r.body.id).nonce;
+    const res = await h.api('POST', `/d/${r.body.id}/allow?s=${h.hub.sign(r.body.id, 'allow', nonce)}`);
+    assert.equal(res.status, 404);
+  });
+
+  test('an unreachable ntfy server does not fail the ask', async () => {
+    const h2 = await startHub({ env: { NTFY_URL: 'https://ntfy.example', HUB_PUBLIC_URL: 'https://hub.example' }, fetch: async () => { throw new Error('ENOTFOUND'); } });
+    const t = await h2.signup({ reachable: false });
+    await h2.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } });
+    const r = await t.ask({ title: 'x', action: { kind: 'bash', command: 'echo x' } });
+    assert.equal(r.status, 201);
+    assert.ok(r.body.delivery.failed >= 1);
+    await h2.close();
+  });
+
+  test('the ntfy channel needs server support', async () => {
+    const h2 = await startHub();
+    const t = await h2.signup();
+    assert.equal((await h2.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } })).status, 409);
+    await h2.close();
+  });
+});

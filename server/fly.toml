@@ -1,0 +1,31 @@
+# Example for Fly.io — any container host with ONE instance and a persistent volume works.
+# SQLite + in-memory long-poll waiters => run exactly one machine (do not scale out).
+app = "approval-hub-CHANGEME"
+primary_region = "nrt"            # pick the region closest to you
+
+[build]
+
+[env]
+  PORT = "8080"
+  HUB_DB = "/data/hub.db"
+  HUB_PUBLIC_URL = "https://approval-hub-CHANGEME.fly.dev"
+  HUB_LANG = "zh"
+
+[[mounts]]
+  source = "hub_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"      # the sweeper must keep running to expire/remind
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

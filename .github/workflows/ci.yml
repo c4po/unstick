@@ -262,7 +262,7 @@ jobs:
           # single step. That is not a test failure, so it must not block a merge forever, but it must not pass silently either.
           case "$IOS" in
             success) ;;
-            cancelled)
+            cancelled | abandoned)
               echo "::warning::The iOS job did not run (GitHub could not provide a macOS runner). Re-run it, and do not rely on this check for iOS changes until it has passed."
               echo "### iOS job did not run" >> "$GITHUB_STEP_SUMMARY"
               echo "GitHub could not provide a macOS runner. Re-run the failed job before relying on this result for iOS changes." >> "$GITHUB_STEP_SUMMARY" ;;

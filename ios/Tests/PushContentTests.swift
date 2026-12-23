@@ -49,12 +49,24 @@ final class PushContentTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.seen.count, 1)
     }
 
+    func testAnAccountThatWantsToBeReadToGetsTheSiriHint() async throws {
+        let ask = try pendingFixture()
+        StubURLProtocol.handler = { _ in (200, try Fixture.data("ask-approval-pending")) }
+        let (plain, _) = await builder().build(minimalPush(askId: ask.id))
+        XCTAssertFalse(plain.body.contains("Siri"))
+        let (said, outcome) = await builder().build(minimalPush(askId: ask.id, extra: ["announce": true]))
+        XCTAssertEqual(outcome, .rendered)
+        XCTAssertTrue(said.body.hasSuffix("「拒绝 Unstick」。"), said.body)
+        let p = try XCTUnwrap(HubPush(userInfo: minimalPush(askId: ask.id, extra: ["announce": true]).userInfo))
+        XCTAssertTrue(p.announce)
+    }
+
     func testReminderAndEnglish() async throws {
         let ask = try pendingFixture()
         StubURLProtocol.handler = { _ in (200, try Fixture.data("ask-approval-pending")) }
         let (out, _) = await builder(language: "en").build(minimalPush(askId: ask.id, reminder: true))
-        XCTAssertEqual(out.subtitle, "Still waiting for you")
-        XCTAssertTrue(out.title.contains("Low risk"))
+        XCTAssertTrue(out.title.hasPrefix("Still waiting for you: "), out.title)
+        XCTAssertTrue(out.subtitle.contains("Low risk"), out.subtitle)
     }
 
     func testHubUnreachableLeavesTheGenericOpenOnlyNotification() async throws {
@@ -89,7 +101,7 @@ final class PushContentTests: XCTestCase {
         let ask = try pendingFixture()
         // a full-content push (no `min`)
         let full = UNMutableNotificationContent()
-        full.title = "🟢 default · 低风险  #D6"
+        full.title = "Bash: npm test"
         full.categoryIdentifier = PushCategory.approval
         full.userInfo = ["hub": ["v": 1, "id": ask.id, "type": "approval", "risk": "low"]]
         var (out, outcome) = await builder().build(full)

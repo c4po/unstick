@@ -12,6 +12,8 @@ struct HubPush: Equatable {
     /// The category the notification should have once the text is known (the push itself carries the open-only one).
     var intendedCategory: String?
     var reminder: Bool
+    /// The account asked to be read to (AirPods): the notification text ends with what to say to Siri.
+    var announce: Bool
 
     init?(userInfo: [AnyHashable: Any]) {
         guard let hub = userInfo["hub"] as? [String: Any], let id = hub["id"] as? String, id.hasPrefix("ask_") else { return nil }
@@ -23,6 +25,7 @@ struct HubPush: Equatable {
         minimal = (hub["min"] as? Bool) ?? false
         intendedCategory = hub["category"] as? String
         reminder = (hub["reminder"] as? Bool) ?? false
+        announce = (hub["announce"] as? Bool) ?? false
     }
 }
 

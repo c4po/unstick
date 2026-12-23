@@ -250,7 +250,8 @@ describe('APNs channel, full content (per-user routing, F7)', () => {
     assert.ok(Number(m.headers['apns-expiration']) > 0);
     assert.equal(m.payload.aps.category, 'APPROVAL_HIGH');
     assert.equal(m.payload.aps['interruption-level'], 'time-sensitive'); // high risk only
-    assert.match(m.payload.aps.alert.title, /default · 高风险 {2}#[2-9A-Z]{2}/);
+    assert.match(m.payload.aps.alert.title, /^高风险：deploy/, 'a warning is the first thing heard');
+    assert.match(m.payload.aps.alert.subtitle, /default · 高风险 {2}#[2-9A-Z]{2}/);
     assert.equal(m.payload.hub.id, r.body.id);
     assert.ok(m.payload.hub.nonce);
   });
@@ -636,6 +637,24 @@ describe('announce preference: every answerable question is time-sensitive, so S
         assert.equal(await level(on, {}), 'time-sensitive');
         await h.api('PUT', '/v1/prefs', { device: on.device, body: { announce: false } });
         assert.equal(await level(on, {}), 'active');
+      });
+
+      test('the text tells a listener what to say to Siri only when announce is on', async () => {
+        const t = await h.signup({ reachable: false });
+        const wire = async (body) => {
+          await h.api('PUT', '/v1/devices', { device: t.device, body: { apns_token: TOKEN_A, apns_env: 'sandbox', name: 'iPhone' } });
+          apns.received.length = 0;
+          await t.ask({ title: `q ${Math.random()}`, action: { kind: 'bash', command: `echo ${Math.random()}` }, ...body });
+          await until(() => apns.received.length >= 1);
+          return apns.received[0].payload;
+        };
+        const before = await wire({});
+        assert.equal(before.hub.announce, undefined);
+        assert.ok(!JSON.stringify(before).includes('Siri'));
+        await h.api('PUT', '/v1/prefs', { device: t.device, body: { announce: true } });
+        const after = await wire({});
+        if (mode === 'minimal') assert.equal(after.hub.announce, true, 'the extension builds the text and needs to know');
+        else assert.match(after.aps.alert.body, /对 Siri 说「批准 Unstick」/);
       });
 
       test('an agent key cannot make itself louder, and the value must be a boolean', async () => {

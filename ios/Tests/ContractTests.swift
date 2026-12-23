@@ -54,10 +54,11 @@ final class ContractTests: XCTestCase {
         // the real ask becomes the real notification
         let (out, outcome) = await builder.build(push(askId))
         XCTAssertEqual(outcome, .rendered)
-        XCTAssertTrue(out.title.contains("default"), out.title)
-        XCTAssertTrue(out.title.hasSuffix("#" + (ask.bindingCode ?? "?")), out.title)
+        XCTAssertTrue(out.title.hasPrefix("contract probe"), out.title)
+        XCTAssertTrue(out.subtitle.contains("default"), out.subtitle)
+        XCTAssertTrue(out.subtitle.hasSuffix("#" + (ask.bindingCode ?? "?")), out.subtitle)
         XCTAssertTrue(out.body.contains("terraform plan -out=tfplan"), out.body)
-        XCTAssertTrue(out.body.contains("📁 /srv/app"), out.body)
+        XCTAssertTrue(out.body.contains("在 app 目录"), out.body)
         XCTAssertEqual(out.categoryIdentifier, ask.risk == "high" ? PushCategory.approvalHigh : ask.risk == "medium" ? PushCategory.approvalUnlock : PushCategory.approval)
 
         // a wrong credential: the hub says 401 and the notification stays generic

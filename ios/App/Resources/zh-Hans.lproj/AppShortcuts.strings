@@ -8,3 +8,7 @@
 "Reply in ${applicationName}" = "回复 ${applicationName} 的问题";
 "Choose in ${applicationName}" = "在 ${applicationName} 里选择";
 "Pick in ${applicationName}" = "选择 ${applicationName} 的选项";
+"Approve ${applicationName}" = "批准 ${applicationName}";
+"Deny ${applicationName}" = "拒绝 ${applicationName}";
+"Answer ${applicationName}" = "回答 ${applicationName}";
+"Choose ${applicationName}" = "选择 ${applicationName}";

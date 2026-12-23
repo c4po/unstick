@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import http2 from 'node:http2';
-import { renderAsk, renderResolved, strings } from '../render.mjs';
+import { renderAlert, renderResolved, strings } from '../render.mjs';
 
 const HOSTS = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const DEAD_REASONS = new Set(['Unregistered', 'BadDeviceToken', 'DeviceTokenNotForTopic']);
@@ -11,11 +11,8 @@ const b64u = (b) => Buffer.from(b).toString('base64url');
  * after fetching the ask (ios/Shared/NotificationRenderer.swift is a port of this; ios/Tests checks them against a golden
  * file made by ios/scripts/make-render-golden.mjs).
  */
-export function alertFor(ask, lang, { reminder = false } = {}) {
-  const r = renderAsk(ask, lang, { reminder });
-  // A high-risk approval can only be denied from the notification, so say where to approve it.
-  const body = ask.type === 'approval' && ask.risk === 'high' ? `${r.body}\n${strings(lang).highHint}` : r.body;
-  return { title: r.title, subtitle: r.subtitle, body };
+export function alertFor(ask, lang, { reminder = false, announce = false } = {}) {
+  return renderAlert(ask, lang, { reminder, announce });
 }
 
 /**
@@ -172,14 +169,14 @@ export class ApnsNotifier {
       },
       hub: {
         v: 1, id: ask.id, type: ask.type, nonce: ask.nonce, risk: ask.risk, code: ask.binding_code, expires_at: ask.expires_at,
-        min: true, category: ApnsNotifier.categoryFor(ask), reminder: reminder || undefined,
+        min: true, category: ApnsNotifier.categoryFor(ask), reminder: reminder || undefined, announce: announce || undefined,
       },
     };
   }
 
   requestPayload(ask, { reminder, announce = false }) {
     if (this.pushContent === 'minimal') return this.minimalRequestPayload(ask, { reminder, announce });
-    const alert = alertFor(ask, this.lang, { reminder });
+    const alert = alertFor(ask, this.lang, { reminder, announce });
     return {
       aps: {
         alert,

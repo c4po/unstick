@@ -3,6 +3,7 @@
     "name": "approval low zh",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -56,15 +57,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "npm test\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
     }
   },
   {
     "name": "approval low en",
     "lang": "en",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -118,15 +120,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · Low risk  #D6",
-      "subtitle": "Run the tests",
-      "body": "npm test\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · Low risk  #D6",
+      "body": "npm test\nin app"
     }
   },
   {
     "name": "approval low reminder",
     "lang": "zh",
     "reminder": true,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -180,15 +183,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "仍在等待你的决定",
-      "body": "npm test\n📁 /srv/app"
+      "title": "仍在等待你的决定：Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
     }
   },
   {
     "name": "approval medium multi-line command",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -242,15 +246,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟡 default · 中风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "set -e npm ci && npm test -- --runInBand\n📁 /srv/app"
+      "title": "中风险：Run the tests",
+      "subtitle": "default · 中风险  #D6",
+      "body": "set -e npm ci && npm test -- --runInBand\n在 app 目录"
     }
   },
   {
     "name": "approval high zh (hint)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -304,15 +309,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🔴 default · 高风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "terraform apply -auto-approve\n📁 /srv/app\n🔒 高风险：可直接拒绝；批准要在 iPhone 上用 Face ID"
+      "title": "高风险：Run the tests",
+      "subtitle": "default · 高风险  #D6",
+      "body": "terraform apply -auto-approve\n在 app 目录\n批准要在 iPhone 上用 Face ID；这里可直接拒绝"
     }
   },
   {
     "name": "approval high en (hint)",
     "lang": "en",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -366,15 +372,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🔴 default · High risk  #D6",
-      "subtitle": "Run the tests",
-      "body": "terraform apply -auto-approve\n📁 /srv/app\n🔒 High risk: you can deny here; approving needs the iPhone app and Face ID"
+      "title": "High risk: Run the tests",
+      "subtitle": "default · High risk  #D6",
+      "body": "terraform apply -auto-approve\nin app\nApprove on the iPhone with Face ID; you can deny here"
     }
   },
   {
     "name": "approval high reminder en",
     "lang": "en",
     "reminder": true,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -428,15 +435,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🔴 default · High risk  #D6",
-      "subtitle": "Still waiting for you",
-      "body": "kubectl delete ns prod\n📁 /srv/app\n🔒 High risk: you can deny here; approving needs the iPhone app and Face ID"
+      "title": "Still waiting for you: High risk: Run the tests",
+      "subtitle": "default · High risk  #D6",
+      "body": "kubectl delete ns prod\nin app\nApprove on the iPhone with Face ID; you can deny here"
     }
   },
   {
     "name": "command 279 chars",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -490,15 +498,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n在 app 目录"
     }
   },
   {
     "name": "command 280 chars",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -552,15 +561,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n在 app 目录"
     }
   },
   {
     "name": "command 281 chars (clipped)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -614,15 +624,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n在 app 目录"
     }
   },
   {
     "name": "command CJK 281 chars (clipped)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -676,15 +687,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删…\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删…\n在 app 目录"
     }
   },
   {
     "name": "long cwd (clipped)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -738,15 +750,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "npm test\n📁 /srv/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd…"
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 ddddddddddddddddddddddddddddddddddddddd… 目录"
     }
   },
   {
     "name": "no command, detail only",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -799,8 +812,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
       "body": "GET https://example.com/a?b=c"
     }
   },
@@ -808,6 +821,7 @@
     "name": "no command, tool only",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -859,8 +873,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
       "body": "Write"
     }
   },
@@ -868,6 +882,7 @@
     "name": "no cwd",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -919,8 +934,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Run the tests",
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
       "body": "ls"
     }
   },
@@ -928,6 +943,7 @@
     "name": "long title (clipped)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -981,15 +997,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt…",
-      "body": "npm test\n📁 /srv/app"
+      "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt…",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
     }
   },
   {
     "name": "title with spaces and newlines",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -1043,15 +1060,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 低风险  #D6",
-      "subtitle": "Deploy the app",
-      "body": "npm test\n📁 /srv/app"
+      "title": "Deploy the app",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
     }
   },
   {
     "name": "no key name",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
       "type": "approval",
@@ -1100,15 +1118,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 agent · 低风险  #D6",
-      "subtitle": "Run the tests",
-      "body": "npm test\n📁 /srv/app"
+      "title": "Run the tests",
+      "subtitle": "agent · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
     }
   },
   {
     "name": "choice",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1154,8 +1173,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请选择  #SA",
-      "subtitle": "Which environment?",
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
       "body": "Staging / Production"
     }
   },
@@ -1163,6 +1182,7 @@
     "name": "choice en",
     "lang": "en",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1208,8 +1228,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · Choose  #SA",
-      "subtitle": "Which environment?",
+      "title": "Which environment?",
+      "subtitle": "default · Choose  #SA",
       "body": "Staging / Production"
     }
   },
@@ -1217,6 +1237,7 @@
     "name": "choice with body",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1262,8 +1283,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请选择  #SA",
-      "subtitle": "Which environment?",
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
       "body": "Pick one please\nStaging / Production"
     }
   },
@@ -1271,6 +1292,7 @@
     "name": "choice with six options",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1330,8 +1352,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请选择  #SA",
-      "subtitle": "Which environment?",
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
       "body": "Alpha / Beta / Gamma / Delta …还有 2 项"
     }
   },
@@ -1339,6 +1361,7 @@
     "name": "choice six options en",
     "lang": "en",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1398,8 +1421,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · Choose  #SA",
-      "subtitle": "Which environment?",
+      "title": "Which environment?",
+      "subtitle": "default · Choose  #SA",
       "body": "Alpha / Beta / Gamma / Delta …and 2 more"
     }
   },
@@ -1407,6 +1430,7 @@
     "name": "choice with long body (clipped)",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
       "type": "choice",
@@ -1452,15 +1476,16 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请选择  #SA",
-      "subtitle": "Which environment?",
-      "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…\nStaging / Production"
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
+      "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…\nStaging / Production"
     }
   },
   {
     "name": "text",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
       "type": "text",
@@ -1498,8 +1523,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请输入  #HK",
-      "subtitle": "Commit message?",
+      "title": "Commit message?",
+      "subtitle": "default · 请输入  #HK",
       "body": ""
     }
   },
@@ -1507,6 +1532,7 @@
     "name": "text with body",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
       "type": "text",
@@ -1544,8 +1570,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请输入  #HK",
-      "subtitle": "Commit message?",
+      "title": "Commit message?",
+      "subtitle": "default · 请输入  #HK",
       "body": "What should the commit say?"
     }
   },
@@ -1553,6 +1579,7 @@
     "name": "text reminder",
     "lang": "zh",
     "reminder": true,
+    "announce": false,
     "ask": {
       "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
       "type": "text",
@@ -1590,8 +1617,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 请输入  #HK",
-      "subtitle": "仍在等待你的决定",
+      "title": "仍在等待你的决定：Commit message?",
+      "subtitle": "default · 请输入  #HK",
       "body": ""
     }
   },
@@ -1599,6 +1626,7 @@
     "name": "notice",
     "lang": "zh",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
       "type": "notify",
@@ -1629,8 +1657,8 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · 通知  #HK",
-      "subtitle": "Commit message?",
+      "title": "Commit message?",
+      "subtitle": "default · 通知  #HK",
       "body": "Build finished all green"
     }
   },
@@ -1638,6 +1666,7 @@
     "name": "notice en",
     "lang": "en",
     "reminder": false,
+    "announce": false,
     "ask": {
       "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
       "type": "notify",
@@ -1668,8 +1697,1282 @@
       "answer": null
     },
     "expected": {
-      "title": "🟢 default · Notice  #HK",
-      "subtitle": "Commit message?",
+      "title": "Commit message?",
+      "subtitle": "default · Notice  #HK",
+      "body": "Build finished"
+    }
+  },
+  {
+    "name": "hook ask: command already in the title",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "command": "npm test",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Bash: npm test",
+      "subtitle": "default · 低风险  #D6",
+      "body": "在 ios 目录"
+    }
+  },
+  {
+    "name": "hook ask: title clipped, command kept",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "command": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Bash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+      "subtitle": "default · 低风险  #D6",
+      "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n在 ios 目录"
+    }
+  },
+  {
+    "name": "cwd is only its last folder",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Run the tests",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "tool": "Bash",
+        "command": "npm test",
+        "cwd": "/srv/app/"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 app 目录"
+    }
+  },
+  {
+    "name": "cwd root has no folder",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Run the tests",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "tool": "Bash",
+        "command": "npm test",
+        "cwd": "/"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test"
+    }
+  },
+  {
+    "name": "cwd windows separators",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Run the tests",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "tool": "Bash",
+        "command": "npm test",
+        "cwd": "C:\\work\\proj"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Run the tests",
+      "subtitle": "default · 低风险  #D6",
+      "body": "npm test\n在 proj 目录"
+    }
+  },
+  {
+    "name": "medium risk title starts with the warning",
+    "lang": "zh",
+    "reminder": false,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Run the tests",
+      "body": null,
+      "risk": "medium",
+      "action": {
+        "kind": "bash",
+        "tool": "Bash",
+        "command": "make deploy",
+        "cwd": "/srv/app"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "中风险：Run the tests",
+      "subtitle": "default · 中风险  #D6",
+      "body": "make deploy\n在 app 目录"
+    }
+  },
+  {
+    "name": "high risk reminder",
+    "lang": "zh",
+    "reminder": true,
+    "announce": false,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Run the tests",
+      "body": null,
+      "risk": "high",
+      "action": {
+        "kind": "bash",
+        "tool": "Bash",
+        "command": "kubectl delete ns prod",
+        "cwd": "/srv/app"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "仍在等待你的决定：高风险：Run the tests",
+      "subtitle": "default · 高风险  #D6",
+      "body": "kubectl delete ns prod\n在 app 目录\n批准要在 iPhone 上用 Face ID；这里可直接拒绝"
+    }
+  },
+  {
+    "name": "announce approval low zh",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "command": "npm test",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Bash: npm test",
+      "subtitle": "default · 低风险  #D6",
+      "body": "在 ios 目录\n要回复吗？对 Siri 说「批准 Unstick」或「拒绝 Unstick」。"
+    }
+  },
+  {
+    "name": "announce approval low en",
+    "lang": "en",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "command": "npm test",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Bash: npm test",
+      "subtitle": "default · Low risk  #D6",
+      "body": "in ios\nReply? Tell Siri \"Approve Unstick\" or \"Deny Unstick\"."
+    }
+  },
+  {
+    "name": "announce approval medium zh",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "medium",
+      "action": {
+        "kind": "bash",
+        "command": "make deploy",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "中风险：Bash: npm test",
+      "subtitle": "default · 中风险  #D6",
+      "body": "make deploy\n在 ios 目录\n要回复吗？对 Siri 说「拒绝 Unstick」；批准要在手机上。"
+    }
+  },
+  {
+    "name": "announce approval medium en",
+    "lang": "en",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "medium",
+      "action": {
+        "kind": "bash",
+        "command": "make deploy",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Medium risk: Bash: npm test",
+      "subtitle": "default · Medium risk  #D6",
+      "body": "make deploy\nin ios\nReply? Tell Siri \"Deny Unstick\"; approving needs the phone."
+    }
+  },
+  {
+    "name": "announce approval high zh",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "high",
+      "action": {
+        "kind": "bash",
+        "command": "terraform apply",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "高风险：Bash: npm test",
+      "subtitle": "default · 高风险  #D6",
+      "body": "terraform apply\n在 ios 目录\n批准要在 iPhone 上用 Face ID；这里可直接拒绝\n要拒绝吗？对 Siri 说「拒绝 Unstick」。"
+    }
+  },
+  {
+    "name": "announce approval high en",
+    "lang": "en",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "high",
+      "action": {
+        "kind": "bash",
+        "command": "terraform apply",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "High risk: Bash: npm test",
+      "subtitle": "default · High risk  #D6",
+      "body": "terraform apply\nin ios\nApprove on the iPhone with Face ID; you can deny here\nDeny? Tell Siri \"Deny Unstick\"."
+    }
+  },
+  {
+    "name": "announce reminder",
+    "lang": "zh",
+    "reminder": true,
+    "announce": true,
+    "ask": {
+      "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+      "type": "approval",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 2,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Bash: npm test",
+      "body": null,
+      "risk": "low",
+      "action": {
+        "kind": "bash",
+        "command": "npm test",
+        "cwd": "/home/dev/workspaces/project/ios"
+      },
+      "options": [
+        {
+          "id": "allow",
+          "label": "批准",
+          "effect": "allow",
+          "scope": "once",
+          "style": "primary",
+          "auth": "none"
+        },
+        {
+          "id": "deny",
+          "label": "拒绝",
+          "effect": "deny",
+          "style": "destructive",
+          "auth": "none"
+        }
+      ],
+      "spec": null,
+      "allow_comment": true,
+      "thread": null,
+      "binding_code": "D6",
+      "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "仍在等待你的决定：Bash: npm test",
+      "subtitle": "default · 低风险  #D6",
+      "body": "在 ios 目录\n要回复吗？对 Siri 说「批准 Unstick」或「拒绝 Unstick」。"
+    }
+  },
+  {
+    "name": "announce choice",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
+      "type": "choice",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 4,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Which environment?",
+      "body": null,
+      "risk": "low",
+      "action": null,
+      "options": [
+        {
+          "id": "staging",
+          "label": "Staging",
+          "auth": "none"
+        },
+        {
+          "id": "prod",
+          "label": "Production",
+          "auth": "none"
+        }
+      ],
+      "spec": {
+        "multi": false
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "SA",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "0xu8LR8F8sP-G7aASVXopA",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
+      "body": "Staging / Production\n要回复吗？对 Siri 说「选择 Unstick」。"
+    }
+  },
+  {
+    "name": "announce choice en",
+    "lang": "en",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
+      "type": "choice",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 4,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Which environment?",
+      "body": null,
+      "risk": "low",
+      "action": null,
+      "options": [
+        {
+          "id": "staging",
+          "label": "Staging",
+          "auth": "none"
+        },
+        {
+          "id": "prod",
+          "label": "Production",
+          "auth": "none"
+        }
+      ],
+      "spec": {
+        "multi": false
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "SA",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "0xu8LR8F8sP-G7aASVXopA",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Which environment?",
+      "subtitle": "default · Choose  #SA",
+      "body": "Staging / Production\nReply? Tell Siri \"Choose Unstick\"."
+    }
+  },
+  {
+    "name": "announce choice multi (no voice hint)",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
+      "type": "choice",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 4,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Which environment?",
+      "body": null,
+      "risk": "low",
+      "action": null,
+      "options": [
+        {
+          "id": "staging",
+          "label": "Staging",
+          "auth": "none"
+        },
+        {
+          "id": "prod",
+          "label": "Production",
+          "auth": "none"
+        }
+      ],
+      "spec": {
+        "multi": true
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "SA",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "0xu8LR8F8sP-G7aASVXopA",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
+      "body": "Staging / Production"
+    }
+  },
+  {
+    "name": "announce choice medium risk (no voice hint)",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_FPJZ6MP2KYJ7TWEWBFY2EGJWJ0",
+      "type": "choice",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 4,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Which environment?",
+      "body": null,
+      "risk": "medium",
+      "action": null,
+      "options": [
+        {
+          "id": "staging",
+          "label": "Staging",
+          "auth": "none"
+        },
+        {
+          "id": "prod",
+          "label": "Production",
+          "auth": "none"
+        }
+      ],
+      "spec": {
+        "multi": false
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "SA",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "0xu8LR8F8sP-G7aASVXopA",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Which environment?",
+      "subtitle": "default · 请选择  #SA",
+      "body": "Staging / Production"
+    }
+  },
+  {
+    "name": "announce text",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
+      "type": "text",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 6,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Commit message?",
+      "body": null,
+      "risk": "low",
+      "action": null,
+      "options": null,
+      "spec": {
+        "text": {
+          "max_len": 80,
+          "min_len": 0
+        }
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "HK",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "zBTS80XCOqVCGqFKUstYug",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Commit message?",
+      "subtitle": "default · 请输入  #HK",
+      "body": "要回复吗？对 Siri 说「回答 Unstick」。"
+    }
+  },
+  {
+    "name": "announce text with body en",
+    "lang": "en",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
+      "type": "text",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 6,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Commit message?",
+      "body": "What should the commit say?",
+      "risk": "low",
+      "action": null,
+      "options": null,
+      "spec": {
+        "text": {
+          "max_len": 80,
+          "min_len": 0
+        }
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "HK",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "zBTS80XCOqVCGqFKUstYug",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Commit message?",
+      "subtitle": "default · Reply  #HK",
+      "body": "What should the commit say?\nReply? Tell Siri \"Answer Unstick\"."
+    }
+  },
+  {
+    "name": "announce text high risk (no voice hint)",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
+      "type": "text",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 6,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Commit message?",
+      "body": null,
+      "risk": "high",
+      "action": null,
+      "options": null,
+      "spec": {
+        "text": {
+          "max_len": 80,
+          "min_len": 0
+        }
+      },
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "HK",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "zBTS80XCOqVCGqFKUstYug",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Commit message?",
+      "subtitle": "default · 请输入  #HK",
+      "body": ""
+    }
+  },
+  {
+    "name": "announce notice (nothing to answer)",
+    "lang": "zh",
+    "reminder": false,
+    "announce": true,
+    "ask": {
+      "id": "ask_QGE82MBFKVWAGJP3E79MVZSCH8",
+      "type": "notify",
+      "status": "pending",
+      "status_reason": null,
+      "version": 1,
+      "seq": 6,
+      "origin": {
+        "key_name": "default",
+        "source_claimed": "api",
+        "label": "由「default」自述"
+      },
+      "title": "Commit message?",
+      "body": "Build finished",
+      "risk": "low",
+      "action": null,
+      "allow_comment": false,
+      "thread": null,
+      "binding_code": "HK",
+      "payload_hash": null,
+      "flags": [],
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "expires_at": "2027-01-15T08:05:00.000Z",
+      "ttl_remaining_sec": 300,
+      "nonce": "zBTS80XCOqVCGqFKUstYug",
+      "delivered_at": null,
+      "seen_at": null,
+      "answer": null
+    },
+    "expected": {
+      "title": "Commit message?",
+      "subtitle": "default · 通知  #HK",
       "body": "Build finished"
     }
   }

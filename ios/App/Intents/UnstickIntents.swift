@@ -148,9 +148,9 @@ struct ChooseOptionIntent: AppIntent {
 struct UnstickShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ReadRequestsIntent(), phrases: ["What is waiting in \(.applicationName)", "Check \(.applicationName)"], shortTitle: "Waiting requests", systemImageName: "tray.full")
-        AppShortcut(intent: ApproveRequestIntent(), phrases: ["Approve in \(.applicationName)", "Approve it in \(.applicationName)"], shortTitle: "Approve", systemImageName: "checkmark.circle")
-        AppShortcut(intent: DenyRequestIntent(), phrases: ["Deny in \(.applicationName)", "Deny it in \(.applicationName)"], shortTitle: "Deny", systemImageName: "xmark.circle")
-        AppShortcut(intent: AnswerTextIntent(), phrases: ["Answer in \(.applicationName)", "Reply in \(.applicationName)"], shortTitle: "Answer", systemImageName: "mic.circle")
-        AppShortcut(intent: ChooseOptionIntent(), phrases: ["Choose in \(.applicationName)", "Pick in \(.applicationName)"], shortTitle: "Choose", systemImageName: "list.bullet.circle")
+        AppShortcut(intent: ApproveRequestIntent(), phrases: ["Approve \(.applicationName)", "Approve in \(.applicationName)", "Approve it in \(.applicationName)"], shortTitle: "Approve", systemImageName: "checkmark.circle")
+        AppShortcut(intent: DenyRequestIntent(), phrases: ["Deny \(.applicationName)", "Deny in \(.applicationName)", "Deny it in \(.applicationName)"], shortTitle: "Deny", systemImageName: "xmark.circle")
+        AppShortcut(intent: AnswerTextIntent(), phrases: ["Answer \(.applicationName)", "Answer in \(.applicationName)", "Reply in \(.applicationName)"], shortTitle: "Answer", systemImageName: "mic.circle")
+        AppShortcut(intent: ChooseOptionIntent(), phrases: ["Choose \(.applicationName)", "Choose in \(.applicationName)", "Pick in \(.applicationName)"], shortTitle: "Choose", systemImageName: "list.bullet.circle")
     }
 }

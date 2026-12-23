@@ -1,6 +1,6 @@
-# Unstick（工作名 Approval Hub）— 设计与执行计划（v0.5 草案，待审核）
+# Unstick（工作名 Approval Hub）— 设计与执行计划（v0.5，已批准）
 
-> 状态：**v0.5 草案：在 v0.4（M0 结论 + "辅助而非闸门"定位）之上，新增你提出的"多用户服务"要求（第 3.7 节、第 8 节 F 组）。等待你的审核，通过前不进入 M1 开发。** v0.3/v0.4 原文存于 `docs/archive/`。
+> 状态：**v0.5：在 v0.4（M0 结论 + "辅助而非闸门"定位）之上，新增你提出的"多用户服务"要求（第 3.7 节、第 8 节 F 组）。你已于 2026-12-22 审核并批准，M1 已开发完成自动化部分，进度见第 13 节。** v0.3/v0.4 原文存于 `docs/archive/`。
 > 日期：2026-12-22
 > 标记：✅(F#) = M0 已在你的设备/版本上实测（证据见 FINDINGS.md 与 `m0/evidence/`）；⚠️待验证 = 仍未实测，不要当作已确认的事实。
 > 关联：[RESEARCH.md](RESEARCH.md)（同类项目调研与对比）· [FINDINGS.md](FINDINGS.md)（M0 实测结果与证据）
@@ -290,7 +290,7 @@ POST /v1/asks
 ### 5.4 AirPods / Siri
 
 - **朗读（✅F23）**：开启「播报通知」后，**普通（无按钮）通知也会被 Siri 读出**；Apple 支持页写的是"佩戴耳机且锁屏时朗读时间敏感通知"，实测范围更宽（原因未查）。
-- **语音回复**：Apple 称回复仅限支持回复的 App（如信息）；**语音回复/点头回应未测（F23）** → **AirPods 定位为提醒通道，答复走 Watch/手机**；Siri 快捷指令（App Intents："嘿 Siri，批准"/"拒绝"）留到 M6 ⚠️待验证。多条待办时先逐条朗读标题再确认；**只有 1 条且非 high 才直接执行**。
+- **语音回复**：Apple 称回复仅限支持回复的 App（如信息）；**语音回复/点头回应未测（F23）** → **AirPods 定位为提醒通道，答复走 Watch/手机**；Siri 快捷指令（App Intents："嘿 Siri，批准"/"拒绝"）**2026-12-23 真机试过，无效，已取消**。多条待办时先逐条朗读标题再确认；**只有 1 条且非 high 才直接执行**。
 - 头部手势（点头/摇头）适用于 AirPods Pro 2 及更新机型、AirPods 4 等，用于接听与回复通知，是否能作用于第三方 App ⚠️待验证。
 - 朗读内容只用**摘要**（"Claude Code 请求运行命令，中风险"），不念命令全文；**high 风险不允许语音批准**，只说"请查看手机"。
 
@@ -481,7 +481,7 @@ Node/Python 薄 SDK（同样只封装 HTTP）；webhook 回调（v2，需处理 
 | B7 ★ | 通知上点了按钮但当时没网 / 锁屏时网络慢 | **入本地持久队列**（`ask_id` + `idempotency_key`）→ 后台 URLSession（系统托管）+ 进程内快速路径（`beginBackgroundTask`，超时 ≥45 s）→ 失败退避重试；**看门狗**：任务长时间 `running` 且 0 字节 → 取消重发。✅F27：锁屏时首个请求可能先等 8.5 s（早先 3 次在 25 s 上限处失败）；✅F28：后台 session 机制可用，但对个别主机曾卡死；"App 被挂起/杀死后系统回调"⚠️待验证（M1 用真实 Hub 域名测）。**hub 的"已批准 ✓"替换推送就是送达确认**；20 秒收不到确认 → 本地通知"⚠️ 未确认送达" | M2 |
 | B8 | 通知堆积 | `thread-id` 分组、同 id 折叠、App 内按风险/时间排序 | M2 |
 | B9 ★ | 提醒与升级 | 见 5.5；已读停止提醒；**多通道同时投递，先答者胜**；回复绑定 Ask ID，**歧义的文本回复拒绝**；相同推送 5 秒内去重 | M2/M4 |
-| B10 ★ | AirPods | ✅F23：开「播报通知」后普通通知会被读出；**AirPods 只做提醒通道**；语音批准（App Intents）仅 low/medium，留 M6；high 一律"请看手机" | M6 |
+| B10 ★ | AirPods | ✅F23：开「播报通知」后普通通知会被读出；**AirPods 只做提醒通道**；语音批准（App Intents）**已取消（2026-12-23 真机无效）**；high 一律"请看手机" | M6 |
 | B11 ★ | 睡眠/静音时段 | `quiet hours` 策略（按 agent）：`defer`（默认，不打扰，请求保持 pending 到 TTL，随后回落本地）/ `deliver`；high 可单独例外。**无"自动拒绝"选项**（D0） | M4 |
 | B12 ★ | 你正坐在键盘前，却被手机打扰；或终端被 hook 阻塞 | ✅F2：hook 阻塞期间**本地对话框照常显示**（不阻塞你）；打扰问题由 **宽限期推送 + 离开模式**（5.6）解决；`approve off` 一键关闭 | M1/M4 |
 | B13 | 无障碍与语言 | 中文为主；Dynamic Type、VoiceOver | M2 |
@@ -607,7 +607,7 @@ M0 验证实验 ──► M1 核心 hub ──► M2 iOS+Watch ──► M3 丰�
 | **M3 丰富决策 + MCP** | 不止批准/拒绝；让只会 MCP 的 agent 也能用 | `choice`/`text`/`notify`、`comment`、**`approve mcp` 本地 stdio 适配器（4 个工具，默认阻塞 + `notifications/cancelled`）**、**`AskUserQuestion` 代答（`choice`，仅离开模式等待）**、Claude `Notification` 通知、**与 MCP elicitation 对齐的 schema** | A12 A15 A17 A18 C2 C6 C7 C12 C13 | 3 种新类型各有端到端用例；MCP 工具在 Claude Code 与 Codex 中都可用；**客户端取消能取消 Ask**；递归审批已豁免 | **6 天** | 审核交互稿与工具描述 |
 | **M4 加固** | hub 不可信 + 防护 | L2 设备签名与 agent 验签、最小载荷（NSE）、**在场感知自动判定**、quiet hours、熔断、第二通道升级、设备吊销与 `approve off` 演练 | A4 A6 A7 B2 B4 B5 B9 B11 B12 B18 E1 E3 E5 | 红队清单：伪造 hub 响应 → agent 拒收；偷令牌 → 无法回答；**`approve off` 立即生效**；重放全部被拒 | 6–7 天（去掉 grant 与 lockdown 后的粗估） | 决定隐私默认值与安静时段策略 |
 | **M5 部署与运维 + 公开发布准备** | 能放心依赖，并能面向其他用户发布 | 生产部署、Litestream 备份与恢复演练、监控告警、每日自检、保留策略、密钥轮换手册、**每用户配额与滥用处理、隐私政策与数据保留说明、账号删除后端、App Store 提交准备（隐私标签、审核说明、支持页）、官方推送中继与自托管部署指南（F16）** | B2 D2 D7 D8 D10 D11 E7 **F10–F13 F15 F16** | 恢复演练通过；杀掉实例 60 秒内自愈；告警能打到你手机；**配额与熔断生效；账号删除后数据确实清除** | 5–7 天（可与 M2 并行；粗估） | 云账号；域名**已定**为 `unstick.bonesoul.com`（DNS 记录由你创建）；**发布路径与首批用户范围的决定（第 12 节 #27/#29；#22 已定）** |
-| **M6 Siri/AirPods/Watch App** | 语音与手腕体验 | App Intents（批准/拒绝/查看待办）、独立 Watch App、complication | B10 B14 | 戴着 AirPods 不看手机完成一次 low 风险批准；high 风险被正确拒绝语音路径 | 4–5 天 | 真机配合 |
+| **M6 Siri/AirPods/Watch App** | 语音与手腕体验 | ~~App Intents（批准/拒绝/查看待办）~~（已取消，真机无效）、独立 Watch App、complication | B10 B14 | ~~戴着 AirPods 不看手机完成一次 low 风险批准~~（取消）；Watch App 的验收照旧 | 4–5 天 | 真机配合 |
 | *（候选）M7 MCP 代理* | 给第三方 MCP 服务器加审批 | hub 作为 MCP 代理 | 6.1 角色③ | 仅在确有需求时评估 | — | — |
 
 **总体**：到 M2 末可日常使用（约 4–4.5 周（v0.5 多用户后的粗估），含 Apple 审批等待的不确定性——**付费账号与签名链路已在 M0 打通，这部分风险已消除**）；M3–M6 完成后全功能（约 7–8 周）。M1 完成时，借助过渡通道（Pushcut 或纯文字 ntfy 提醒）即可用 low/medium 风险审批，不必等 App。v0.4 的范围调整（D0）使 M1/M4 略小，估时为粗估，开工前再核。
@@ -649,13 +649,29 @@ M0 验证实验 ──► M1 核心 hub ──► M2 iOS+Watch ──► M3 丰�
 | 25 | **防滥用与配额** | 提议：App Attest + 限速 + 每用户配额；具体数值（每日 Ask 数、并发等待者、存储）待定；**是否计费 / 免费额度**由你定 |
 | 26 | **内容隐私** | 提议：最小载荷默认开；**E2E 内容加密提前到 M4 评估**（代价见 F12） |
 | 27 | **发布路径** | 提议：先 TestFlight 外部测试（邀请制，外测人数有上限 ⚠️待核对），再上 App Store；需要隐私政策页、支持 URL、审核说明、应用内账号删除 |
-| 28 | **品牌与 Bundle ID** | **已决定（你 2026-12-22）：产品名 Unstick；Bundle ID `com.bonesoul.unstick`（派生 `.nse`、`.watchkitapp`、`group.com.bonesoul.unstick`）；官方服务 `unstick.bonesoul.com`。** 筛选记录：网页/App Store 搜索未发现同名应用（不是商标检索）；已排除 Waitless、Greenlit/Greenlight（同赛道已有 Greenlight AI）、Unstuck / UnstuckAI（App Store 已有多个同名应用）；同赛道已有 Agent Approve、Preloop、AgentLock、OpenLeash、Leash、Greenlight AI、Permission Slip、Agent Tick、Pushary，起名与文案避开 leash / greenlight / approve / permission / lock 等词。**仍待办（都需先经你批准）**：① 在你的 Apple 开发者账号注册 App ID（`com.bonesoul.unstick` 及其 `.nse`、`.watchkitapp`、App Group）；② 在 App Store Connect 创建 App 记录以确认"Unstick"名称可用（名称唯一性只能在这里确认；若被占用则用"Unstick: …"带限定词，Bundle ID 不受影响）；③ 商标检索；④ 创建 DNS 记录（见第 9 节）。当前 `lab.approvalhub.m0lab` 仅为实验用，M0 的 sandbox `.p8` 是按 Team 签发的，只要创建时没有限制 Topic，就可沿用到新 Bundle ID（⚠️待验证；production 待测）。**换 Bundle ID = 新 App**，推送 token 与 App Attest 都要重来，所以 M2 开始前这些必须落地 |
+| 28 | **品牌与 Bundle ID** | **已决定（你 2026-12-22）：产品名 Unstick；Bundle ID `com.bonesoul.unstick`（派生 `.nse`、`.watchkitapp`、`group.com.bonesoul.unstick`）；官方服务 `unstick.bonesoul.com`。** 筛选记录：网页/App Store 搜索未发现同名应用（不是商标检索）；已排除 Waitless、Greenlit/Greenlight（同赛道已有 Greenlight AI）、Unstuck / UnstuckAI（App Store 已有多个同名应用）；同赛道已有 Agent Approve、Preloop、AgentLock、OpenLeash、Leash、Greenlight AI、Permission Slip、Agent Tick、Pushary，起名与文案避开 leash / greenlight / approve / permission / lock 等词。**已完成（你批准后，2026-12-23）**：① 已通过 Xcode 自动签名在你的开发者账号下创建显式 App ID `com.bonesoul.unstick`（推送、时间敏感通知、App Group）、`.nse`（App Group）、`.watchkitapp`（App Group）及 App Group `group.com.bonesoul.unstick`，并生成对应开发描述文件（`ios/` 工程骨架构建通过，三个目标均签名并正确嵌入）；Watch 目标加了 App Group 是因为没有任何能力时 Xcode 只会用通配符描述文件，不会创建显式 App ID。**仍待办（都需先经你批准）**：② 在 App Store Connect 创建 App 记录以确认"Unstick"名称可用（名称唯一性只能在这里确认；若被占用则用"Unstick: …"带限定词，Bundle ID 不受影响）；③ 商标检索；④ 创建 DNS 记录（见第 9 节）。当前 `lab.approvalhub.m0lab` 仅为实验用，M0 的 sandbox `.p8` 是按 Team 签发的，只要创建时没有限制 Topic，就可沿用到新 Bundle ID（⚠️待验证；production 待测）。**换 Bundle ID = 新 App**，推送 token 与 App Attest 都要重来，所以 M2 开始前这些必须落地 |
 | 29 | **首批用户范围与合规** | 隐私政策、数据保留、数据出境等随用户所在地区不同；请你确认首批用户范围（我只列检查项，不给法律结论） |
 
-## 13. 现有原型（仅供参考，不代表已批准的实现）
+## 13. M1 实现状态（2026-12-22；自动化部分完成，等你真机验收）
 
-位置：`approval-hub/server`、`approval-hub/cli`、`approval-hub/integrations`。内容：仅 approve/deny 的 hub、CLI 与 Claude/Codex hook 适配器、ntfy 过渡通道、APNs 客户端、29 个服务端测试 + 18 个 CLI 测试（本机通过）。**未部署、未构建镜像、没有修改你真实的 `~/.claude` 与 `~/.codex` 配置。**
+> 本节取代原先的"现有原型"说明。原型（单租户、approve/deny 二选一）已备份为 `archive/prototype-v0/`（仅本机，不入库）；M1 在其基础设施层之上按本设计重写了领域层。
 
-调研与 M0 后发现原型里有三处需要在 M1 修正：**① 请求 ID 只有 64 位随机数**（应 ≥128 位）；**② ntfy 过渡通道在 iOS 上是否可用未证实**（见 C8；F16 仍未证实）；**③ 违背 D0 的默认行为**：CLI 的 `onTimeout` **默认是 `deny`**（`cli/approve.mjs:45`；`integrations/config.example.json` 也写了 `"onTimeout": "deny"`），并保留了 `onError: deny` 选项。应改为只回落本地提示——`onTimeout: ask`（交还本地提示）的行为原型里已存在且有测试，M1 把它变成唯一行为并删掉 deny 选项。原型还缺 lease、回执、签名、choice/text、绑定码、`seq`/`version`、`defer`、`PostToolUse`/`Stop` 撤销、宽限期推送、MCP 适配器、最小载荷等本设计中的大部分能力，所以第 8 题的建议是保留壳、重写领域层。
+**位置**：`approval-hub/server`（hub）、`approval-hub/cli`（`approve` 命令与 hook 适配器）、`approval-hub/integrations`（Claude Code / Codex 配置片段）。仓库：`c4po/unstick`（公开，分支 `initial-import`）。零依赖，Node ≥ 22.13（服务端用 `node:sqlite`）。**未部署、未构建镜像、没有修改你真实的 `~/.claude` 与 `~/.codex` 配置、没有向 Apple 后台注册任何东西。**
 
-**多用户（v0.5）**：原型是**单租户**——`integrations/config.example.json` 只有一个 `url` 加一枚 agent `token`，数据库里没有用户维度。好消息是它的 `tokens` 表已区分 `agent` / `device` 两种类型、只存 sha256 哈希、支持吊销与 `last_used_at`，与 3.7 的凭证分权同构；M1 重写领域层时直接加上 `user_id`（P10）。
+**已实现（M1 范围）**
+
+- 多租户数据模型：`user / device / key / ask / audit`，每用户 `seq`、每 Ask `version`；`hub_id` + `ahk_` 发送密钥（Basic）+ `dvc_` 设备凭证（Bearer）；发送密钥永远不能回答或管理账号（P11）；统一 401（F2）；跨租户 404（F7）；开户 `POST /v1/register`（限速、可关闭、可要邀请码）。
+- Ask 模型：`approval / choice / text / notify`；状态机 `pending → answered | expired | cancelled | superseded | undeliverable`；`accept / decline / defer`；≥128 位 ID、2 位绑定码、单一等待者、幂等键、`replaces`、`thread`、长轮询、lease（`agent_gone`）、重启恢复。
+- D0 语义：hook 在任何失败下**什么都不输出**并以 0 退出，只有人类显式的 accept/decline 才会输出 allow/deny；超时/不可达/未答/defer 一律回落本地提示。`PostToolUse`、`Stop`、`SessionEnd`、`SIGTERM` 撤销已发出的手机提问；本机待办文件使这些事件在没有待办时**零网络**；宽限期（30 s）+ 手动离开模式 + `approve off`。
+- 安全：文本脱敏与清洗（线性时间）、风险分级与上调、payload hash、nonce、一次性签名链接（GET 只出确认页，POST 才决定；high 风险拒绝链接）、配额与限速、反向代理后的来源地址处理。
+- 通道：APNs（多租户路由、替换式撤回、410 标记不可达）、ntfy 过渡通道（纯文字 + 链接，主题为 ≥ 24 位全库唯一的秘密）。
+- 文档：[API.md](API.md)（线上格式）、[M1-PROGRESS.md](M1-PROGRESS.md)（决定、覆盖矩阵、评审）、[RUNBOOK-M1.md](RUNBOOK-M1.md)（真机验收）。
+- 测试：服务端 216（单元、集成、混沌、状态机属性、跨租户契约、评审回归）；CLI 65（含真实载荷、真实子进程与信号）。独立评审的发现见 M1-PROGRESS"评审"。
+
+**原型的三个问题**：① 请求 ID 64 位 → **已改为 128 位**；② ntfy 在 iOS 上是否可用 → **仍未证实（F16）**，所以每条消息都带文字链接，并以确认页兜底，待你真机验收；③ 违背 D0 的 deny-on-timeout/error → **选项已删除**，"绝不输出 deny，除非人类拒绝"有测试断言。
+
+**M1 有意没做的**：App / NSE / Watch（M2）；PreToolUse 硬规则、grant、服务端放行策略；App Attest 与旧账号清理（M2）；`extend`（B16，M2）；MCP 适配器与 `AskUserQuestion` 代答（M3）；L2 设备签名、自动"离开"判定、熔断与折叠摘要（M4）；Ask/审计保留期与清理（M5，**公开开放注册前必须完成**）；设备凭证轮换/吊销流程（M2）。ntfy 通道无法撤回已发出的文字（APNs 通道会替换）。
+
+**已知限制**：能改写自己 hook 配置文件的 agent 可以把 hook 指向别处；hook 是给人用的便利，不是约束 agent 的沙箱。
+
+**M2 进行中（2026-12-23 起）**：第一轮 ntfy 真机验证（按钮可用，但手机/手表不弹通知）之后改为直接做正式 App；进度与验收见 [M2-PROGRESS.md](M2-PROGRESS.md)、[RUNBOOK-M2.md](RUNBOOK-M2.md)。已完成三块：开户/推送/按钮回答；账号管理（密钥、开关、设备、删除账号）；**最小载荷 + 通知扩展取内容**（F12/E1/F16 的 M2 部分：推送默认只带 ask id 和一句通用话，真实文字由手机上的通知扩展向用户自己的 hub 取回；取不到就只显示「点开查看」、不给批准按钮）。之后又加了两块（真机验收中）：第四块 **手表上回答 text/choice**（`ASK_TEXT` 文字输入动作、2–3 个选项的 choice 变成动态按钮）；第五块 **AirPods 朗读**（账号偏好 `announce` 让可回答的请求变成时效性通知供 Siri 朗读；通知文字按「先听后看」重排）。**Siri 语音命令（App Intents）已在真机试过，无效，取消**——AirPods 在本设计里只做朗读通道，回答走手表/手机（5.4、B10、M6 里关于语音批准的部分作废）。

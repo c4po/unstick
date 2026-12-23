@@ -7,7 +7,7 @@
 - **hub 跑在你这台 Mac 上**（不上云、不碰 DNS、不碰 Apple 开发者后台）。iPhone 与 Mac 在同一 Wi-Fi，用来点链接回调 hub。
 - 通知走**过渡通道 ntfy**（纯文字 + 一次性链接；iOS 上 ntfy 的"操作按钮"是否可用仍未证实 F16，所以**每条消息都带文字链接**，点链接会打开一个确认页，页面上再点一次按钮才生效）。真正的 App / Apple Watch 交互是 M2。
 - Claude Code 用 `--settings` 指向**一个临时文件**加载 hook，**不会修改**你真实的 `~/.claude/settings.json`；Codex 这一轮不测（需要改 `~/.codex/config.toml` 并手动 `/hooks` 信任，见 V9）。
-- ⚠️ **隐私**：通知文字会经过公共 `ntfy.sh` 服务器（内容已脱敏但**不是加密**）。主题名等同于密码，下面用 96 位随机串；介意的话自建 ntfy 并设置 `NTFY_URL`。
+- ⚠️ **隐私**：通知文字会经过公共 `ntfy.sh` 服务器（内容已脱敏但**不是加密**）。主题名等同于密码，下面由 hub 生成 128 位随机串（hub 拒绝少于 24 位或已被别人占用的主题）；介意的话自建 ntfy 并设置 `NTFY_URL`。
 - 前置：Node ≥ 22.13（本机 25.8.1 ✓）；iPhone 装好 **ntfy** App（App Store，免费）。
 
 ## 1. 启动 hub（终端 A，一直开着）
@@ -29,8 +29,8 @@ node src/index.mjs
 cd ~/workspaces/c4po/smarthome/approval-hub/server
 export HUB_DB=$HOME/.local/share/unstick-m1/hub.db
 node src/admin.mjs create-user          # 记下 hub_id / agent_key / device_credential（只显示一次）
-TOPIC=unstick-$(openssl rand -hex 12); echo $TOPIC
-node src/admin.mjs set-ntfy <hub_id> $TOPIC
+node src/admin.mjs set-ntfy <hub_id> new   # 生成并保存一个随机主题，打印出来：unstick-XXXXXXXX…
+TOPIC=<上一行打印的主题>
 ```
 
 iPhone → ntfy App → ＋ → 主题填 `$TOPIC`，服务器保持默认 `ntfy.sh` → 订阅。允许通知。

@@ -1,0 +1,64 @@
+{
+  "id": "ask_P5BGSWFFRS1AEJW58PWB9Y9JBM",
+  "type": "approval",
+  "status": "answered",
+  "status_reason": null,
+  "version": 2,
+  "seq": 9,
+  "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "由「default」自述"
+  },
+  "title": "Delete build",
+  "body": null,
+  "risk": "high",
+  "action": {
+    "kind": "bash",
+    "command": "rm -rf build"
+  },
+  "options": [
+    {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+    },
+    {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+    }
+  ],
+  "spec": null,
+  "allow_comment": true,
+  "thread": null,
+  "binding_code": "AT",
+  "payload_hash": "sha256:f18d165fbda8b956fc6c19f9233d04be69a556b28b4c2db0e279b571b8da9bfd",
+  "flags": [],
+  "created_at": "2027-01-15T08:00:00.000Z",
+  "expires_at": "2027-01-15T08:05:00.000Z",
+  "ttl_remaining_sec": 0,
+  "delivered_at": null,
+  "seen_at": null,
+  "answer": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+      "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false,
+    "by": "iphone",
+    "via": "app",
+    "at": "2027-01-15T08:00:00.000Z",
+    "human": true,
+    "late": false,
+    "device_id": "dev_0A3RSY88G0DN6DRXH6VG"
+  }
+}

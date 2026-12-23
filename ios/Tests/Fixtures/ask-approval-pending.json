@@ -1,0 +1,52 @@
+{
+  "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "type": "approval",
+  "status": "pending",
+  "status_reason": null,
+  "version": 1,
+  "seq": 2,
+  "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "由「default」自述"
+  },
+  "title": "Run the tests",
+  "body": null,
+  "risk": "low",
+  "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+  },
+  "options": [
+    {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+    },
+    {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+    }
+  ],
+  "spec": null,
+  "allow_comment": true,
+  "thread": null,
+  "binding_code": "D6",
+  "payload_hash": "sha256:c08c5aa4d1056d65d5eec17a449e5386d85e3b46491d613f59bbd57fa70b0b99",
+  "flags": [],
+  "created_at": "2027-01-15T08:00:00.000Z",
+  "expires_at": "2027-01-15T08:05:00.000Z",
+  "ttl_remaining_sec": 300,
+  "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+  "delivered_at": null,
+  "seen_at": null,
+  "answer": null
+}

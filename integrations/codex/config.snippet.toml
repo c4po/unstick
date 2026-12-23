@@ -1,0 +1,17 @@
+# Append to ~/.codex/config.toml  (use ONE format per layer: either this or hooks.json, not both)
+# Then run `codex`, type /hooks and TRUST this hook — Codex silently skips hooks you have not reviewed.
+# (Editing the command later changes its hash and requires a new review.)
+#
+# Unstick only mirrors what Codex would ask you anyway: PermissionRequest fires only when Codex would
+# otherwise prompt, so your approval_policy must actually prompt (e.g. "on-request"); with "never"
+# nothing reaches the hub. If the hub is down, slow, paused or has no phone to reach, the hook prints
+# nothing and you simply get Codex's normal prompt.
+
+[[hooks.PermissionRequest]]
+matcher = "*"
+
+[[hooks.PermissionRequest.hooks]]
+type = "command"
+command = "approve hook codex"
+timeout = 330                       # seconds; keep >= ttl (default 300) + 30
+statusMessage = "Waiting for your approval (phone / watch)…"

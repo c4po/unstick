@@ -147,7 +147,9 @@ final class PushTests: XCTestCase {
         XCTAssertTrue(allow.options.contains(.authenticationRequired), "medium risk: approving needs the phone unlocked")
         XCTAssertFalse(deny.options.contains(.authenticationRequired), "denying is always free")
 
-        XCTAssertTrue(try XCTUnwrap(cats[PushCategory.approvalHigh]).actions.isEmpty, "high risk: no buttons, open the app")
+        let high = try XCTUnwrap(cats[PushCategory.approvalHigh])
+        XCTAssertEqual(high.actions.map(\.identifier), ["deny"], "high risk: it can only be denied from the notification, approving needs the app")
+        XCTAssertFalse(high.actions.contains { $0.identifier == "allow" })
     }
 }
 

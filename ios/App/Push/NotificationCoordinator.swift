@@ -25,7 +25,8 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         return [
             UNNotificationCategory(identifier: PushCategory.approval, actions: [allow, deny], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: PushCategory.approvalUnlock, actions: [allowUnlocked, deny], intentIdentifiers: [], options: []),
-            UNNotificationCategory(identifier: PushCategory.approvalHigh, actions: [], intentIdentifiers: [], options: []),
+            // High risk: approving is only possible in the app (Face ID). Denying is always safe, so it stays one tap.
+            UNNotificationCategory(identifier: PushCategory.approvalHigh, actions: [deny], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: PushCategory.open, actions: [], intentIdentifiers: [], options: []),
         ]
     }

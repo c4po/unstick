@@ -22,7 +22,7 @@ struct HubPush: Equatable {
 enum PushCategory {
     static let approval = "APPROVAL"               // low risk: approve / deny straight from the lock screen or the Watch
     static let approvalUnlock = "APPROVAL_UNLOCK"  // medium: approving needs the phone unlocked
-    static let approvalHigh = "APPROVAL_HIGH"      // high: no buttons, the tap opens the app (Face ID)
+    static let approvalHigh = "APPROVAL_HIGH"      // high: Deny only; approving means opening the app (Face ID)
     static let open = "ASK_OPEN"                   // choice / text / notice: open the app
     static let all = [approval, approvalUnlock, approvalHigh, open]
 }

@@ -124,14 +124,14 @@ export class ApnsNotifier {
 
   requestPayload(ask, { reminder }) {
     const r = renderAsk(ask, this.lang, { reminder });
-    // A high-risk approval has no buttons (the Watch only shows the text), so say where to act on it.
+    // A high-risk approval can only be denied from the notification, so say where to approve it.
     const body = ask.type === 'approval' && ask.risk === 'high' ? `${r.body}\n${strings(this.lang).highHint}` : r.body;
     return {
       aps: {
         alert: { title: r.title, subtitle: r.subtitle, body },
         sound: reminder ? undefined : 'default',
         // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
-        // high: no buttons at all, the tap opens the app (Face ID there). The app registers all four categories.
+        // high: Deny only (always safe); approving means opening the app (Face ID there). The app registers all four categories.
         category: ask.type === 'approval' ? (ask.risk === 'high' ? 'APPROVAL_HIGH' : ask.risk === 'medium' ? 'APPROVAL_UNLOCK' : 'APPROVAL') : 'ASK_OPEN',
         'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks',
         // Only high-risk asks may break through Focus (5.1); everything else stays a normal alert.

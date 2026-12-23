@@ -261,7 +261,7 @@ describe('APNs channel (per-user routing, F7)', () => {
     assert.equal(apns.received[0].payload.aps.category, 'APPROVAL');
   });
 
-  test('the category follows the risk: low one-tap, medium needs unlock, high opens the app', async () => {
+  test('the category follows the risk: low one-tap, medium needs unlock, high can only be denied from the notification', async () => {
     const t = await h.signup({ reachable: false });
     await setToken(t, TOKEN_A);
     const categoryFor = async (risk) => {
@@ -275,7 +275,7 @@ describe('APNs channel (per-user routing, F7)', () => {
     assert.equal(await categoryFor('high'), 'APPROVAL_HIGH');
   });
 
-  test('a high-risk alert says where to act on it, since it has no buttons (the Watch only shows the text)', async () => {
+  test('a high-risk alert says where to approve it, since the notification can only deny', async () => {
     const t = await h.signup({ reachable: false });
     await setToken(t, TOKEN_A);
     const bodyFor = async (risk) => {

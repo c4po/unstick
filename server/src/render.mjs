@@ -4,7 +4,7 @@ const T = {
     icon: { low: '🟢', medium: '🟡', high: '🔴' },
     type: { choice: '请选择', text: '请输入', notify: '通知', approval: '' },
     reminder: '仍在等待你的决定',
-    highHint: '🔒 高风险：请在 iPhone 上用 Face ID 处理',
+    highHint: '🔒 高风险：可直接拒绝；批准要在 iPhone 上用 Face ID',
     approve: '批准',
     deny: '拒绝',
     resolved: {
@@ -26,7 +26,7 @@ const T = {
     icon: { low: '🟢', medium: '🟡', high: '🔴' },
     type: { choice: 'Choose', text: 'Reply', notify: 'Notice', approval: '' },
     reminder: 'Still waiting for you',
-    highHint: '🔒 High risk: open the iPhone app and approve with Face ID',
+    highHint: '🔒 High risk: you can deny here; approving needs the iPhone app and Face ID',
     approve: 'Approve',
     deny: 'Deny',
     resolved: {

@@ -1,0 +1,118 @@
+name: iOS TestFlight
+
+# Builds the app, signs it for distribution and uploads it to App Store Connect, where it shows up in TestFlight.
+# Start it by pushing a version tag (git tag v0.2.0 && git push origin v0.2.0) or with "Run workflow".
+# It stays OFF until the repository variable TESTFLIGHT_ENABLED is "true", and then still waits for the approval configured
+# on the "testflight" environment. Setup, step by step: docs/APPSTORE.md.
+#
+# Secrets (on the "testflight" environment, never in the repository):
+#   ASC_KEY_ID, ASC_ISSUER_ID   identify an App Store Connect API key (role: App Manager or Admin)
+#   ASC_KEY_P8                  that key's .p8 file, base64-encoded on one line:  base64 -i AuthKey_XXXX.p8 | tr -d '\n'
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Archive and upload
+    if: vars.TESTFLIGHT_ENABLED == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+    steps:
+      - name: Check out (plain git, because actions/checkout cannot clone a SHA-256 repository)
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Select the newest Xcode 26
+        run: |
+          set -euo pipefail
+          xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          sudo xcode-select --switch "$xcode"
+          xcodebuild -version
+      - name: Install XcodeGen and generate the project
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Version numbers
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # A tag v1.2.3 sets the version shown in the App Store; without a tag the version in ios/project.yml is used.
+          args="CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER"
+          if [ "$REF_TYPE" = tag ]; then
+            [[ "$REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "tag must look like v1.2.3, got $REF_NAME" >&2; exit 1; }
+            args="MARKETING_VERSION=${BASH_REMATCH[1]} $args"
+          fi
+          echo "settings=$args" >> "$GITHUB_OUTPUT"
+          echo "Build settings: $args"
+      - name: Put the App Store Connect key on disk (removed again at the end)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Archive
+        working-directory: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          SETTINGS: ${{ steps.version.outputs.settings }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086  # SETTINGS is a space-separated list of build settings on purpose
+          xcodebuild archive -project Unstick.xcodeproj -scheme Unstick -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Unstick.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            $SETTINGS 2>&1 | tee "$RUNNER_TEMP/archive.log" | tail -n 30
+      - name: Export for the App Store and upload to App Store Connect
+        working-directory: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Unstick.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -n 30
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+      - name: Keep the logs when something failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testflight-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+          retention-days: 7
+          if-no-files-found: ignore

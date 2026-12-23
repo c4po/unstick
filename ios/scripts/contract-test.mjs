@@ -4,6 +4,7 @@
 // Boots a throw-away in-memory hub, signs up a user, has an "agent" ask four questions, runs the XCTest
 // (UnstickTests/ContractTests) on the iPhone Air simulator with the hub's URL/credentials in its environment,
 // then checks the hub's side: every answer arrived, with the right shape.
+// Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ const serverDir = join(here, '..', '..', 'server');
 const derived = process.env.UNSTICK_DERIVED_DATA ?? join(process.env.TMPDIR ?? '/tmp', 'unstick-contract-dd');
 const destination = process.env.UNSTICK_SIM ?? 'platform=iOS Simulator,name=iPhone Air';
 
-const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:' } });
+const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:', HUB_DEFAULT_TTL: '3600', HUB_LEASE_SEC: '3600' } });
 let hubLog = '';
 const port = await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error(`hub did not start:\n${hubLog}`)), 10_000);
@@ -49,7 +50,7 @@ try {
   const env = { ...process.env, TEST_RUNNER_UNSTICK_CONTRACT_URL: base, TEST_RUNNER_UNSTICK_CONTRACT_CRED: reg.device.credential, TEST_RUNNER_UNSTICK_CONTRACT_HUB_ID: reg.hub_id };
   for (const [k, v] of Object.entries(ids)) env[`TEST_RUNNER_UNSTICK_CONTRACT_ASK_${k}`] = v;
   const code = await new Promise((resolve) => {
-    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, '-only-testing:UnstickTests/ContractTests', 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, '-only-testing:UnstickTests/ContractTests', ...(process.env.UNSTICK_XCODEBUILD_ARGS ? process.env.UNSTICK_XCODEBUILD_ARGS.split(' ').filter(Boolean) : []), 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     x.stdout.on('data', (c) => (out += c));
     x.stderr.on('data', (c) => (out += c));
@@ -59,7 +60,15 @@ try {
       resolve(c);
     });
   });
-  if (code !== 0) throw new Error(`xcodebuild test exited ${code}`);
+  if (code !== 0) {
+    // What does the hub say about the asks the test was supposed to see? (A slow machine once made them expire.)
+    for (const [k, id] of Object.entries(ids)) {
+      const a = await j('GET', `/v1/asks/${id}`, { auth: agent }).catch((e) => ({ status: `unreadable: ${e.message}` }));
+      console.log(`hub ask ${k}: status=${a.status} reason=${a.status_reason ?? '-'} expires_at=${a.expires_at ?? '-'}`);
+    }
+    console.log(`hub time now: ${new Date().toISOString()}`);
+    throw new Error(`xcodebuild test exited ${code}`);
+  }
 
   // The hub's side of the story.
   const get = (id) => j('GET', `/v1/asks/${id}`, { auth: agent });

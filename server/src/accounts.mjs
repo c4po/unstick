@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { tx } from './db.mjs';
 import { safeText } from './sanitize.mjs';
 import {
-  HubError, formatHubId, iso, newAgentKey, newDeviceCredential, newHubId, newId, normalizeHubId, sha256,
+  HubError, base32, formatHubId, iso, newAgentKey, newDeviceCredential, newHubId, newId, normalizeHubId, sha256,
 } from './util.mjs';
 
 const ROTATION_OVERLAP_MS = 24 * 3600 * 1000; // old key keeps working for 24 h after a rotation (D11)
@@ -263,9 +264,27 @@ export class Accounts {
     this.store.audit(user.id, null, away ? 'away_on' : 'away_off', 'client');
   }
 
+  /**
+   * The ntfy topic is the ONLY secret protecting the text channel (anyone who knows it can read the notifications and use
+   * the decision links inside them), so it must be long and unique. `generateNtfyTopic` is the recommended way to get one.
+   */
   setNtfyTopic(userId, topic) {
-    if (topic !== null && !/^[A-Za-z0-9_-]{8,64}$/.test(topic)) throw new HubError(400, 'invalid_request', 'ntfy topic must be 8..64 of [A-Za-z0-9_-]');
+    if (topic !== null) {
+      if (!/^[A-Za-z0-9_-]{24,64}$/.test(topic)) {
+        throw new HubError(400, 'invalid_request', 'ntfy topic must be 24..64 of [A-Za-z0-9_-]; it works like a password, so let the hub generate one');
+      }
+      if (this.db.prepare('SELECT 1 FROM users WHERE ntfy_topic = ? AND id != ?').get(topic, userId)) {
+        throw new HubError(409, 'topic_in_use', 'that ntfy topic is already in use');
+      }
+    }
     this.db.prepare('UPDATE users SET ntfy_topic = ? WHERE id = ?').run(topic, userId);
+  }
+
+  /** 128 random bits → a topic nobody can guess. */
+  generateNtfyTopic(userId) {
+    const topic = `unstick-${base32(randomBytes(16))}`;
+    this.setNtfyTopic(userId, topic);
+    return topic;
   }
 
   /** Account deletion (F10): one DELETE, everything cascades. Waiting agents get 404/401 on their next call and fall back. */

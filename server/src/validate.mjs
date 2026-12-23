@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { classify } from './classify.mjs';
 import { safeText } from './sanitize.mjs';
 import { HubError, RISKS, maxRisk, payloadHash } from './util.mjs';
@@ -109,6 +110,27 @@ function normalizeAction(a) {
   return { raw, display: { kind, ...show }, flags: [...flags] };
 }
 
+
+/**
+ * Runs a caller-supplied regular expression with a HARD time limit, in a throwaway context.
+ * Returns true / false, or null when it did not finish in time (catastrophic backtracking).
+ * A tenant controls both the pattern (when asking) and, through their own device, the text (when answering),
+ * so a pattern must never be evaluated inline on the hub's event loop.
+ */
+export function patternMatch(pattern, text, timeoutMs = 25) {
+  try {
+    return !!vm.runInNewContext('new RegExp(p, "u").test(t)', { p: pattern, t: text }, { timeout: timeoutMs });
+  } catch (e) {
+    return e?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? null : false;
+  }
+}
+
+/** Inputs that make backtracking engines suffer; a pattern that cannot digest them quickly is refused at creation. */
+function adversarialProbes(n) {
+  const half = Math.max(1, n >> 1);
+  return ['a'.repeat(n), '0'.repeat(n), 'ab'.repeat(half), 'a '.repeat(half), ' '.repeat(n), 'x'.repeat(n)].map((s) => `${s}!`);
+}
+
 function normalizeTextSpec(t) {
   const spec = isObj(t) ? t : {};
   const out = {
@@ -124,6 +146,11 @@ function normalizeTextSpec(t) {
       new RegExp(p, 'u');
     } catch {
       throw bad('text.pattern is not a valid regular expression');
+    }
+    // The textual guard above only catches the obvious shapes — (a|aa)+ and friends slip through — so also run the
+    // pattern against hostile inputs under a hard timeout and refuse anything that does not finish quickly.
+    for (const probe of adversarialProbes(Math.min(out.max_len, 200))) {
+      if (patternMatch(p, probe, 10) === null) throw bad('text.pattern is too complex');
     }
     out.pattern = p;
   }
@@ -282,7 +309,7 @@ export function validateAnswer(ask, body) {
     const n = cps(t);
     if (n < (spec.min_len ?? 0)) throw bad(`text is shorter than ${spec.min_len}`);
     if (n > (spec.max_len ?? 200)) throw bad(`text is longer than ${spec.max_len}`);
-    if (spec.pattern && !new RegExp(spec.pattern, 'u').test(t)) throw bad('text does not match the required format');
+    if (spec.pattern && patternMatch(spec.pattern, t, 50) !== true) throw bad('text does not match the required format'); // a timeout counts as no match
     return { ...base, text: t };
   }
   // notify: ack

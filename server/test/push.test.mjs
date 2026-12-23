@@ -328,10 +328,14 @@ describe('ntfy text channel and one-time links (C8)', () => {
   });
   after(() => h.close());
 
-  const topic = 'ntfy-topic-0123456789';
+  // Topics are secrets and must be unique per account (24+ characters), so every test account gets its own.
+  let topicSeq = 0;
+  const newTopic = () => `ntfy-topic-0123456789-abcd-${++topicSeq}`;
+  const topic = newTopic();
   const withTopic = async () => {
     const t = await h.signup({ reachable: false });
-    assert.equal((await h.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } })).status, 200);
+    t.topic = newTopic();
+    assert.equal((await h.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic: t.topic } })).status, 200);
     return t;
   };
   const linkPath = (u) => new URL(u).pathname + new URL(u).search;
@@ -350,7 +354,7 @@ describe('ntfy text channel and one-time links (C8)', () => {
     const r = await t.ask({ title: 'tests', action: { kind: 'bash', command: 'npm test' } });
     assert.equal(posts.length, 1);
     const msg = posts[0].body;
-    assert.equal(msg.topic, topic);
+    assert.equal(msg.topic, t.topic);
     assert.equal(msg.actions.length, 2);
     assert.match(msg.message, /npm test/);
     assert.match(msg.message, /https:\/\/hub\.example\/d\//, 'links are also in the text, in case the buttons do not work');
@@ -383,7 +387,9 @@ describe('ntfy text channel and one-time links (C8)', () => {
     assert.equal((await h.api('POST', allow.replace(/s=.{3}/, 's=AAA'))).status, 403);
     assert.equal((await h.api('POST', allow.split('?')[0])).status, 403);
     assert.equal((await h.api('POST', `/d/${r.body.id}/nothing?s=abc`)).status, 403);
-    assert.equal((await h.api('GET', allow)).status, 404, 'links are POST only');
+    const peek = await h.api('GET', allow, { raw: true });
+    assert.equal(peek.status, 200, 'a GET only shows the confirmation page');
+    assert.match(peek.body, /<form method="post"/);
     assert.equal((await t.view(r.body.id)).body.status, 'pending');
   });
 
@@ -418,14 +424,15 @@ describe('ntfy text channel and one-time links (C8)', () => {
     const r = await t.ask({ source: 'hook', title: 'grace', action: { kind: 'bash', command: 'echo grace' } });
     assert.equal(posts.length, 0);
     const nonce = h.db.prepare('SELECT nonce FROM asks WHERE id = ?').get(r.body.id).nonce;
-    const res = await h.api('POST', `/d/${r.body.id}/allow?s=${h.hub.sign(r.body.id, 'allow', nonce)}`);
-    assert.equal(res.status, 404);
+    const link = `/d/${r.body.id}/allow?s=${h.hub.sign(r.body.id, 'allow', nonce)}`;
+    assert.equal((await h.api('POST', link)).status, 403, 'not shown to the phone yet, so no link for it can be valid');
+    assert.equal((await h.api('GET', link, { raw: true })).status, 403);
   });
 
   test('an unreachable ntfy server does not fail the ask', async () => {
     const h2 = await startHub({ env: { NTFY_URL: 'https://ntfy.example', HUB_PUBLIC_URL: 'https://hub.example' }, fetch: async () => { throw new Error('ENOTFOUND'); } });
     const t = await h2.signup({ reachable: false });
-    await h2.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic } });
+    await h2.api('PUT', '/v1/channels/ntfy', { device: t.device, body: { topic: newTopic() } });
     const r = await t.ask({ title: 'x', action: { kind: 'bash', command: 'echo x' } });
     assert.equal(r.status, 201);
     assert.ok(r.body.delivery.failed >= 1);

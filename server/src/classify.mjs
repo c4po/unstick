@@ -3,20 +3,21 @@
  * an action is, but a compromised or prompt-injected agent can lie, so the hub
  * also looks at the command itself. Final risk = max(agent claim, token floor, this).
  * Heuristics only — they raise the bar, they are not a sandbox.
+ * Runs on attacker-controlled text on the hub's event loop: every run is bounded ({0,500}) so matching stays linear.
  */
 const HIGH = [
-  /\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r|--recursive)\b/i,
+  /\brm\s+(-[a-z]{0,10}r[a-z]{0,10}f|-[a-z]{0,10}f[a-z]{0,10}r|--recursive)\b/i,
   /\bterraform\s+(apply|destroy|import|state\s+rm)\b/i,
-  /\bgit\s+push\b[^\n]*(--force\b|--force-with-lease\b|\s-f\b)/i,
-  /\bgit\s+(reset\s+--hard|clean\s+-[a-z]*f)/i,
+  /\bgit\s+push\b[^\n]{0,500}(--force\b|--force-with-lease\b|\s-f\b)/i,
+  /\bgit\s+(reset\s+--hard|clean\s+-[a-z]{0,10}f)/i,
   /\bkubectl\s+(delete|apply|drain|replace|patch|scale)\b/i,
   /\bhelm\s+(uninstall|delete|upgrade|install)\b/i,
   /\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b|\bdelete\s+from\b/i,
   /\|\s*(sudo\s+)?(ba|z)?sh\b/i,
   /\bsudo\b/i,
   /\bmkfs\b|\bdd\s+if=|>\s*\/dev\/(sd|nvme|disk)/i,
-  /\bgcloud\b[^\n]*\b(delete|destroy)\b/i,
-  /\baws\b[^\n]*\b(delete|terminate|rm\b)/i,
+  /\bgcloud\b[^\n]{0,500}\b(delete|destroy)\b/i,
+  /\baws\b[^\n]{0,500}\b(delete|terminate|rm\b)/i,
   /\bbq\s+(rm|rmdir)\b/i,
   /\bchmod\s+-R\b|\bchown\s+-R\b/i,
   /--no-verify\b/,
@@ -26,7 +27,7 @@ const HIGH = [
 
 const MEDIUM = [
   /\bgit\s+push\b/i,
-  /\bcurl\b[^\n]*(-X\s*(POST|PUT|PATCH|DELETE)|\s-d\b|--data)/i,
+  /\bcurl\b[^\n]{0,500}(-X\s*(POST|PUT|PATCH|DELETE)|\s-d\b|--data)/i,
   /\bdocker\s+(push|rm|rmi|system\s+prune|run)\b/i,
   /\b(npm|pnpm|yarn|pip|pip3|brew|apt|apt-get|gem|cargo)\s+(i|install|add|remove|uninstall)\b/i,
   /\bprod(uction)?\b/i,

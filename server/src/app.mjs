@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import http from 'node:http';
 import { Accounts } from './accounts.mjs';
 import { getMeta, setMeta } from './db.mjs';
+import { HTML_HEADERS, confirmPage, messagePage, pageText } from './confirm.mjs';
 import { createNotifier } from './notify/index.mjs';
 import { LIMITS, validateAsk } from './validate.mjs';
 import { Store, agentView, deviceView, hydrate } from './store.mjs';
@@ -68,10 +69,18 @@ class Window {
   }
 }
 
+/**
+ * Source address for rate limiting. Only with HUB_TRUST_PROXY=1 (i.e. the hub sits behind exactly one proxy you run):
+ * Fly's `fly-client-ip` is set by the proxy itself; for a generic proxy we take the LAST X-Forwarded-For entry (the one
+ * our own proxy appended) because everything before it is supplied by the client and can be spoofed.
+ * Without a trusted proxy in front, every client behind it would share one address and one rate-limit budget.
+ */
 const clientIp = (req, trustProxy) => {
   if (trustProxy) {
-    const f = req.headers['fly-client-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    if (f) return f;
+    const fly = String(req.headers['fly-client-ip'] || '').trim();
+    if (fly) return fly;
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1];
   }
   return req.socket.remoteAddress ?? 'unknown';
 };
@@ -127,21 +136,21 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
   const route = (method, pattern, kinds, fn) => routes.push({ method, re: new RegExp(`^${pattern}$`), kinds, fn });
 
   async function authenticate(req, kinds, ip) {
-    // Per-IP failure budget is checked BEFORE verifying (caps the load a guesser can cause).
-    if (authFails.count(`ip:${ip}`) >= cfg.authFailPerMin) {
-      throw new HubError(429, 'rate_limited', 'too many failed attempts', { retryAfter: authFails.retryAfter(`ip:${ip}`) });
-    }
+    // Verify first, count only FAILURES: credentials are 256-bit, so checking them is cheap and gives a guesser nothing,
+    // while refusing a valid key because someone else behind the same address (shared NAT, a proxy) guessed wrong
+    // would hand any stranger a lock-out switch.
     const h = req.headers.authorization || '';
     let r = { ok: false };
     if (/^Basic\s/i.test(h)) r = accounts.authAgent(h, ip);
     else if (/^Bearer\s/i.test(h)) r = accounts.authDevice(h);
     if (!r.ok) {
-      authFails.hit(`ip:${ip}`);
-      // Per-account budget is applied AFTER verifying, so an attacker cannot lock a real user out by guessing at their hub_id.
-      // Every failure — unknown id, wrong key, revoked key, deleted account — is the same 401 (F2).
-      if (r.hubId && authFails.hit(`hub:${r.hubId}`) > cfg.authFailPerHub) {
-        throw new HubError(429, 'rate_limited', 'too many failed attempts', { retryAfter: authFails.retryAfter(`hub:${r.hubId}`) });
-      }
+      const overIp = authFails.hit(`ip:${ip}`) > cfg.authFailPerMin;
+      // Per-account budget: an attacker guessing at someone's hub_id burns THEIR address budget; the account's own
+      // budget only ever throttles further failures. Every failure — unknown id, wrong key, revoked key, deleted
+      // account — is the same 401 (F2).
+      const overHub = r.hubId && authFails.hit(`hub:${r.hubId}`) > cfg.authFailPerHub;
+      if (overHub) throw new HubError(429, 'rate_limited', 'too many failed attempts', { retryAfter: authFails.retryAfter(`hub:${r.hubId}`) });
+      if (overIp) throw new HubError(429, 'rate_limited', 'too many failed attempts', { retryAfter: authFails.retryAfter(`ip:${ip}`) });
       throw new HubError(401, 'unauthorized', 'invalid credentials');
     }
     if (!kinds.includes(r.kind)) throw new HubError(403, 'forbidden', `this endpoint needs ${kinds.join(' or ')} credentials`);
@@ -198,21 +207,59 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
 
   // One-time signed decision link (ntfy buttons / plain-text links). No credentials: the signature is bound to
   // (ask, option, nonce), the ask can only be answered once, and high-risk asks refuse links altogether.
-  route('POST', `/d/${ASK_ID}/([\\w.-]+)`, 'public', async ({ res, url, m }) => {
+  //
+  // GET shows a confirmation page and changes nothing (link previews, mail scanners and prefetchers all GET URLs);
+  // only the button on that page — a POST to the very same URL — answers.
+  const linkTarget = (m, url) => {
     const row = db.prepare('SELECT * FROM asks WHERE id = ?').get(m[1]);
     const sig = url.searchParams.get('s') ?? '';
     const opt = row ? hydrate(row).options?.find((o) => o.id === m[2]) : undefined;
-    if (!row || !opt || !safeEqual(sig, sign(row.id, opt.id, row.nonce))) throw new HubError(403, 'bad_signature', 'invalid link');
-    if (row.type !== 'approval' || riskRank(row.risk) > riskRank(cfg.linkMaxRisk)) throw new HubError(403, 'needs_device', 'this ask can only be answered in the app');
-    const user = store.user(row.user_id);
-    store.answer(user, { id: 'link' }, row.id, {
-      action: opt.effect === 'allow' ? 'accept' : 'decline',
-      option_id: opt.id,
-      nonce: row.nonce,
-      via: 'link',
-      by: 'link',
-    });
-    send(res, 200, { ok: true });
+    if (!row || !opt || row.pushed_at == null || !safeEqual(sig, sign(row.id, opt.id, row.nonce))) throw new HubError(403, 'bad_signature', 'invalid link');
+    return { row, opt, sig };
+  };
+  const linkNeedsApp = (row) => row.type !== 'approval' || riskRank(row.risk) > riskRank(cfg.linkMaxRisk);
+  const wantsHtml = (req) => /\btext\/html\b/i.test(String(req.headers.accept ?? ''));
+  const sendHtml = (res, status, html) => {
+    res.writeHead(status, { ...HTML_HEADERS, 'content-length': Buffer.byteLength(html) });
+    res.end(html);
+  };
+
+  route('GET', `/d/${ASK_ID}/([\\w.-]+)`, 'public', async ({ res, url, m }) => {
+    const t = pageText(cfg.lang);
+    let target;
+    try {
+      target = linkTarget(m, url);
+    } catch (e) {
+      if (!(e instanceof HubError)) throw e;
+      return sendHtml(res, 403, messagePage(cfg.lang, t.invalid, t.nothing));
+    }
+    const { row, opt, sig } = target;
+    if (row.status !== 'pending') return sendHtml(res, 200, messagePage(cfg.lang, t.answered, t.nothing));
+    if (row.expires_at <= now()) return sendHtml(res, 200, messagePage(cfg.lang, t.expired, t.nothing));
+    if (linkNeedsApp(row)) return sendHtml(res, 200, messagePage(cfg.lang, t.needsApp, t.nothing));
+    sendHtml(
+      res,
+      200,
+      confirmPage({ a: hydrate(row), option: opt, lang: cfg.lang, postPath: `/d/${row.id}/${opt.id}?s=${encodeURIComponent(sig)}`, expiresAt: iso(row.expires_at) }),
+    );
+  });
+
+  route('POST', `/d/${ASK_ID}/([\\w.-]+)`, 'public', async ({ req, res, url, m }) => {
+    const html = wantsHtml(req);
+    try {
+      const { row, opt } = linkTarget(m, url);
+      if (linkNeedsApp(row)) throw new HubError(403, 'needs_device', 'this ask can only be answered in the app');
+      const user = store.user(row.user_id);
+      const action = opt.effect === 'allow' ? 'accept' : 'decline';
+      store.answer(user, { id: 'link' }, row.id, { action, option_id: opt.id, nonce: row.nonce, via: 'link', by: 'link' });
+      if (html) return sendHtml(res, 200, messagePage(cfg.lang, pageText(cfg.lang).done[action], ''));
+      send(res, 200, { ok: true });
+    } catch (e) {
+      if (!html || !(e instanceof HubError)) throw e;
+      const t = pageText(cfg.lang);
+      const heading = e.code === 'bad_signature' || e.code === 'not_found' ? t.invalid : e.code === 'needs_device' ? t.needsApp : e.code === 'already_expired' ? t.expired : e.status === 409 ? t.answered : e.message;
+      sendHtml(res, e.status, messagePage(cfg.lang, heading, t.nothing));
+    }
   });
 
   // ───────────────────────── account ─────────────────────────
@@ -258,6 +305,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
   route('PUT', '/v1/channels/ntfy', ['device'], async ({ req, res, auth }) => {
     const b = await readJson(req);
     if (!cfg.ntfy) throw new HubError(409, 'channel_unavailable', 'this server has no ntfy channel configured');
+    if (b.generate === true) return send(res, 200, { ok: true, topic: accounts.generateNtfyTopic(auth.user.id) });
     accounts.setNtfyTopic(auth.user.id, b.topic === null || b.topic === undefined ? null : String(b.topic));
     send(res, 200, { ok: true });
   });
@@ -418,7 +466,12 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
     let routeLabel = '-';
     res.on('finish', () => log({ msg: 'req', method: req.method, route: routeLabel, status: res.statusCode, ms: now() - t0 }));
     try {
-      const url = new URL(req.url, 'http://hub');
+      let url;
+      try {
+        url = new URL(req.url, 'http://hub');
+      } catch {
+        throw new HubError(400, 'invalid_request', 'malformed request target');
+      }
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.re.exec(url.pathname);
@@ -443,7 +496,9 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
 
   const server = http.createServer(handler);
   server.keepAliveTimeout = 65_000;
-  server.requestTimeout = 0; // long-poll responses can be held open; body size is capped instead
+  // Bounds how long a client may take to SEND a request (slow-loris bodies). It does not limit how long a response is
+  // held, so long-polls are unaffected.
+  server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;
 
   /**
@@ -481,6 +536,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
     sign,
     tick,
     listen: async (port = cfg.port, host = '0.0.0.0') => {
+      store.renewLeases(); // a restart must not make live agents look dead
       await tick(); // startup sweep: anything that came due while we were down is handled before taking traffic
       return new Promise((resolve) => {
         server.listen(port, host, () => {

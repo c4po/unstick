@@ -10,6 +10,8 @@ primary_region = "nrt"            # pick the region closest to you
   HUB_DB = "/data/hub.db"
   HUB_PUBLIC_URL = "https://approval-hub-CHANGEME.fly.dev"
   HUB_LANG = "zh"
+  HUB_TRUST_PROXY = "1"           # behind Fly's proxy: without this every client shares ONE rate-limit address
+  # Before the first real deploy also run:  fly secrets set HUB_REGISTER_TOKEN=<random>   (or set HUB_REGISTRATION=closed)
 
 [[mounts]]
   source = "hub_data"

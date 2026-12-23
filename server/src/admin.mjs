@@ -3,7 +3,7 @@
 //
 //   node src/admin.mjs create-user [--key-name NAME]   sign up a user from the command line (prints secrets ONCE)
 //   node src/admin.mjs list-users
-//   node src/admin.mjs set-ntfy HUB_ID TOPIC|none       transitional text channel for one user
+//   node src/admin.mjs set-ntfy HUB_ID new|TOPIC|none   transitional text channel for one user (`new` generates a 128-bit topic)
 //   node src/admin.mjs delete-user HUB_ID               remove a user and everything they own
 //
 // Uses HUB_DB like the server does.
@@ -38,8 +38,11 @@ try {
   } else if (cmd === 'set-ntfy') {
     const u = accounts.userByHubId(args[0]);
     if (!u) throw new Error('no such hub id');
-    accounts.setNtfyTopic(u.id, args[1] === 'none' ? null : args[1]);
-    console.log('ok');
+    if (args[1] === 'new') console.log(accounts.generateNtfyTopic(u.id));
+    else {
+      accounts.setNtfyTopic(u.id, args[1] === 'none' ? null : args[1]);
+      console.log('ok');
+    }
   } else if (cmd === 'delete-user') {
     const u = accounts.userByHubId(args[0]);
     if (!u) throw new Error('no such hub id');

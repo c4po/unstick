@@ -495,6 +495,15 @@ export class Store {
     return due.map((r) => this.#transition(r, 'expired', { actor: 'system' })).filter(Boolean);
   }
 
+  /**
+   * After a restart nobody can be holding a connection, so every lease looks expired even though the agents are alive
+   * and about to reconnect. Give each waiting ask one full lease from now before the first sweep (D1: nothing is lost
+   * across a deploy). Agents that really died during the downtime are cancelled one lease later.
+   */
+  renewLeases() {
+    this.db.prepare(`UPDATE asks SET lease_until = ? WHERE status = 'pending' AND lease_until IS NOT NULL`).run(this.now() + this.cfg.leaseSec * 1000);
+  }
+
   /** Agents that vanished without cancelling (SIGKILL, crash, network gone): lease ran out and nobody is waiting. */
   expireLeases() {
     const due = this.db

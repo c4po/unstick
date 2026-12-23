@@ -3,6 +3,7 @@
 //   node ios/scripts/ui-test.mjs
 // Boots an in-memory hub, signs an account up, creates a second key, and runs UnstickUITests with the hub URL and the
 // device credential in the environment (the DEBUG build signs itself in from them).
+// Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ try {
   const env = { ...process.env, TEST_RUNNER_UNSTICK_UITEST_URL: base, TEST_RUNNER_UNSTICK_UITEST_CRED: reg.device.credential };
   const only = process.env.UNSTICK_ONLY ?? 'UnstickUITests';
   const code = await new Promise((resolve) => {
-    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, `-only-testing:${only}`, 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, `-only-testing:${only}`, ...(process.env.UNSTICK_XCODEBUILD_ARGS ? process.env.UNSTICK_XCODEBUILD_ARGS.split(' ').filter(Boolean) : []), 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     x.stdout.on('data', (c) => (out += c));
     x.stderr.on('data', (c) => (out += c));

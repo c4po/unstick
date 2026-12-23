@@ -1,0 +1,152 @@
+name: Deploy hub
+
+# Every change to the hub or the deploy files that lands on main is built into an image and pushed to GitHub's container
+# registry. Deploying that image to the server is a separate job that stays OFF until the repository variable
+# DEPLOY_ENABLED is "true", and then still waits for the approval configured on the "production" environment.
+#
+# Roll back (or deploy any older build) with "Run workflow" and the tag of the build you want, e.g. sha-0123456789ab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "deploy/**"
+      - ".github/workflows/deploy-hub.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy (e.g. sha-0123456789ab). Leave empty to build and deploy the selected branch."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hub
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push the image
+    if: inputs.tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Check out (plain git, because actions/checkout cannot clone a SHA-256 repository)
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Image name and tag
+        id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          echo "name=ghcr.io/${OWNER,,}/unstick-hub" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          IMAGE: ${{ steps.meta.outputs.name }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          docker build \
+            --label "org.opencontainers.image.source=$REPO_URL" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:$TAG" --tag "$IMAGE:main" server
+      - name: Push
+        env:
+          IMAGE: ${{ steps.meta.outputs.name }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:main"
+      - name: Summary
+        env:
+          IMAGE: ${{ steps.meta.outputs.name }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: echo "Pushed \`$IMAGE:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy to the server
+    needs: image
+    # Runs when the image job succeeded or was skipped (a manual redeploy of an existing tag), and only once switched on.
+    if: ${{ !cancelled() && needs.image.result != 'failure' && vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_DOMAIN }}
+    steps:
+      - name: Check out (plain git, see above)
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Choose the tag
+        id: tag
+        env:
+          REQUESTED: ${{ inputs.tag }}
+          BUILT: ${{ needs.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${REQUESTED:-$BUILT}"
+          [[ "$tag" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { echo "not a usable image tag: $tag" >&2; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Deploy over SSH (the server only accepts the one deploy command for this key)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          # The host key is pinned (a secret you captured once from the server), never accepted blindly on first use.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C deploy -cf - compose.yml Caddyfile litestream.yml |
+            ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -p "${PORT:-22}" "${DEPLOY_USER:-deploy}@${HOST}" "deploy $TAG files"
+      - name: Check from the outside
+        env:
+          DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 10 "https://$DOMAIN/healthz"; then echo; exit 0; fi
+            sleep 5
+          done
+          echo "https://$DOMAIN/healthz did not answer" >&2
+          exit 1

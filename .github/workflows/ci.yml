@@ -1,0 +1,251 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Why every job checks out with plain git instead of actions/checkout: this repository uses the SHA-256 object format,
+# and actions/checkout always initialises a SHA-1 repository, which cannot fetch from it. The step below asks the remote
+# which format it has, so it keeps working if the repository is ever converted to SHA-1.
+
+jobs:
+  hub:
+    name: Hub and CLI tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - name: Check out
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Hub tests
+        working-directory: server
+        run: npm test
+      - name: CLI tests
+        working-directory: cli
+        run: npm test
+
+  public-check:
+    name: Nothing private in the public repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Scan tracked files for secrets, key files, local paths and device identifiers
+        env:
+          # Extra project-private patterns (names, devices, employer) live in a repository variable, never in this public file.
+          PUBLIC_CHECK_EXTRA: ${{ vars.PUBLIC_CHECK_EXTRA }}
+        run: scripts/check-public.sh
+
+  lint:
+    name: Workflow and shell lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.11/scripts/download-actionlint.bash) 1.7.11 "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" -color
+      - name: shellcheck
+        run: |
+          set -euo pipefail
+          # only the scripts that ship with the product; m0/ holds old zsh experiments that shellcheck cannot parse
+          mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh')
+          shellcheck "${files[@]}"
+
+  container:
+    name: Container image and deploy files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Build the hub image
+        run: docker build --tag unstick-hub:ci server
+      - name: Start the image and register an account against it
+        run: |
+          set -euo pipefail
+          docker volume create hub-ci-data >/dev/null
+          docker run --detach --name hub-ci --publish 18080:8080 --volume hub-ci-data:/data unstick-hub:ci >/dev/null
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18080/healthz; echo
+          curl -fsS -X POST http://127.0.0.1:18080/v1/register -H 'content-type: application/json' -d '{"device_name":"ci"}' | grep -q '"hub_id"'
+          # The database lives on the volume and the container has to be able to restart on it.
+          docker restart hub-ci >/dev/null
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18080/healthz; echo
+      - name: Hub container logs
+        if: always()
+        run: docker logs hub-ci 2>&1 | tail -n 40 || true
+      - name: Compose file and Caddyfile are valid
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/deploy-check"
+          mkdir -p "$work"
+          cp deploy/compose.yml deploy/Caddyfile deploy/litestream.yml "$work"/
+          cp deploy/hub.env.example "$work/hub.env"
+          cp deploy/backup.env.example "$work/backup.env"
+          cp deploy/env.example "$work/.env"
+          docker compose --project-directory "$work" --file "$work/compose.yml" config --quiet
+          docker run --rm -e HUB_DOMAIN=hub.example.com -v "$work/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+      - name: Deploy script tests (fake docker)
+        run: deploy/test/run.sh
+      - name: Backup and restore round trip (real Litestream, file replica)
+        run: deploy/test/backup-roundtrip.sh unstick-hub:ci
+
+  ios:
+    name: iOS app (build, unit, contract, UI)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        shell: bash
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
+          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
+          git init --quiet --object-format="$fmt" .
+          git remote add origin "$REPO_URL"
+          git fetch --quiet --depth=1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Select the newest Xcode 26
+        run: |
+          set -euo pipefail
+          xcode=$(printf '%s\n' /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          sudo xcode-select --switch "$xcode"
+          xcodebuild -version
+      - name: Install XcodeGen and generate the project
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Pick a simulator
+        run: |
+          set -euo pipefail
+          sim=$(xcrun simctl list devices available --json | node ios/scripts/pick-simulator.mjs)
+          echo "Using simulator: $sim"
+          echo "UNSTICK_SIM=$sim" >> "$GITHUB_ENV"
+          # A hosted runner has no Apple account. Ad-hoc signing ("-") still embeds the entitlements, which the Keychain and
+          # App Group tests need in the simulator; fully unsigned builds fail those tests.
+          echo "UNSTICK_XCODEBUILD_ARGS=CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=" >> "$GITHUB_ENV"
+      - name: Unit tests
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086  # UNSTICK_XCODEBUILD_ARGS is a space-separated list of build settings on purpose
+          xcodebuild -project Unstick.xcodeproj -scheme Unstick -destination "$UNSTICK_SIM" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
+            -only-testing:UnstickTests $UNSTICK_XCODEBUILD_ARGS test 2>&1 | tee "$RUNNER_TEMP/unit.log" | tail -n 25
+      - name: Contract test (Swift client against a real hub)
+        env:
+          UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
+        run: node ios/scripts/contract-test.mjs
+      - name: UI tests
+        env:
+          UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
+        run: node ios/scripts/ui-test.mjs
+      - name: Release build for a device (unsigned; proves the phone, Watch and extension targets compile)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          xcodebuild -project Unstick.xcodeproj -scheme Unstick -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd-release" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -n 15
+      - name: Keep the test results when something failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-results
+          path: |
+            ${{ runner.temp }}/unit.log
+            ${{ runner.temp }}/unit.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
+
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [hub, public-check, lint, container, ios]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job must have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "not green: $r"; exit 1; }
+          done

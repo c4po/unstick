@@ -1,0 +1,15 @@
+# Continuous replication of the hub's SQLite database to an S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3, MinIO…).
+# Values come from backup.env. For AWS S3 leave LITESTREAM_ENDPOINT empty.
+dbs:
+  - path: /data/hub.db
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: unstick/hub
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: ${LITESTREAM_REGION}
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        retention: 336h        # keep 14 days of history
+        snapshot-interval: 6h
+        sync-interval: 10s     # about how much data a sudden loss of the host can cost

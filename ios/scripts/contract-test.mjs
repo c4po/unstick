@@ -4,6 +4,7 @@
 // Boots a throw-away in-memory hub, signs up a user, has an "agent" ask four questions, runs the XCTest
 // (UnstickTests/ContractTests) on the iPhone Air simulator with the hub's URL/credentials in its environment,
 // then checks the hub's side: every answer arrived, with the right shape.
+// Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +50,7 @@ try {
   const env = { ...process.env, TEST_RUNNER_UNSTICK_CONTRACT_URL: base, TEST_RUNNER_UNSTICK_CONTRACT_CRED: reg.device.credential, TEST_RUNNER_UNSTICK_CONTRACT_HUB_ID: reg.hub_id };
   for (const [k, v] of Object.entries(ids)) env[`TEST_RUNNER_UNSTICK_CONTRACT_ASK_${k}`] = v;
   const code = await new Promise((resolve) => {
-    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, '-only-testing:UnstickTests/ContractTests', 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const x = spawn('xcodebuild', ['-project', 'Unstick.xcodeproj', '-scheme', 'Unstick', '-destination', destination, '-derivedDataPath', derived, '-only-testing:UnstickTests/ContractTests', ...(process.env.UNSTICK_XCODEBUILD_ARGS ? process.env.UNSTICK_XCODEBUILD_ARGS.split(' ').filter(Boolean) : []), 'test'], { cwd: iosDir, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     x.stdout.on('data', (c) => (out += c));
     x.stderr.on('data', (c) => (out += c));

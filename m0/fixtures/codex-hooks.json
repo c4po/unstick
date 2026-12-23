@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node /Users/USER/workspaces/c4po/smarthome/approval-hub/m0/lab/hook-logger.mjs --log-only", "timeout": 30 } ] }
+    ],
+    "PermissionRequest": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node /Users/USER/workspaces/c4po/smarthome/approval-hub/m0/lab/hook-logger.mjs", "timeout": 300 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node /Users/USER/workspaces/c4po/smarthome/approval-hub/m0/lab/hook-logger.mjs --log-only", "timeout": 30 } ] }
+    ]
+  }
+}

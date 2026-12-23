@@ -1,0 +1,59 @@
+# XcodeGen spec for the M0 lab app.  Generate:  xcodegen generate   then open ApprovalLab.xcodeproj in Xcode.
+#
+# This default spec has NO push entitlement and NO extension, so it signs with a FREE Apple ID
+# (local-notification tests T1-T7 + T9). For remote-push tests (T8) use project-push.yml with a PAID account.
+#
+# Set your team in Xcode (Signing & Capabilities) or put your Team ID in DEVELOPMENT_TEAM below.
+name: ApprovalLab
+options:
+  bundleIdPrefix: lab.approvalhub
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: "M7EFW5NX5H"   # <- your Team ID
+targets:
+  ApprovalLab:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: lab.approvalhub.m0lab
+    entitlements:
+      path: App/ApprovalLab.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Approval M0
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes: [remote-notification]
+        # Lets the lab POST to a plain-http server on your LAN (T9). Lab only - never ship this.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: M0 lab posts notification actions to a server on your LAN.
+  ApprovalLabUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: ApprovalLab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: lab.approvalhub.m0lab.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ApprovalLab:
+    build:
+      targets:
+        ApprovalLab: all
+    test:
+      targets: [ApprovalLabUITests]

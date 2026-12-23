@@ -1,0 +1,53 @@
+# iOS Simulator (iPhone Air, iOS 26.1) — XCUITest-driven notification experiments, 2026-12-22T19:58:57Z
+M0|permission alert: none (already decided)
+M0|[two] app sent to background (state=4); polling for banner
+M0|[two] banner seen=true after 8623 ms
+M0|[two] buttons after swipe-down on banner: ["Approve", "Deny", "T1 two actions", "now, T1 two actions, Deploy build 4711 to prod? (M0 lab) — sent 2:54:38 PM"]
+M0|[two] tapped 'Approve'
+M0|permission alert: none (already decided)
+M0|[four] app sent to background (state=4); polling for banner
+M0|[four] banner seen=true after 8533 ms
+M0|[four] buttons after swipe-down on banner: ["Option A", "Option B", "Option C", "Option D", "T2 four actions", "now, T2 four actions, Deploy build 4711 to prod? (M0 lab) — sent 2:55:13 PM"]
+M0|[four] tapped 'Option C'
+M0|permission alert: none (already decided)
+M0|[text] app sent to background (state=4); polling for banner
+M0|[text] banner seen=true after 8577 ms
+M0|[text] buttons after swipe-down on banner: ["OK", "Reply…", "T3 text input", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:55:35 PM"]
+M0|[text] tapped 'Reply…'
+M0|permission alert: none (already decided)
+M0|[fg] app sent to background (state=4); polling for banner
+M0|[fg] banner seen=true after 8475 ms
+M0|[fg] buttons after swipe-down on banner: ["Background", "Open app", "T5 fg/bg", "now, T5 fg/bg, Deploy build 4711 to prod? (M0 lab) — sent 2:56:01 PM"]
+M0|[fg] tapped 'Background'
+M0|permission alert: none (already decided)
+M0|[fg] app sent to background (state=4); polling for banner
+M0|[fg] banner seen=true after 8584 ms
+M0|[fg] buttons after swipe-down on banner: ["Background", "Open app", "T5 fg/bg", "now, T5 fg/bg, Deploy build 4711 to prod? (M0 lab) — sent 2:56:23 PM"]
+M0|[fg] tapped 'Open app'
+M0|permission alert: none (already decided)
+M0|[text] app sent to background (state=4); polling for banner
+M0|[text] banner seen=true after 8522 ms
+M0|[text] buttons after swipe-down on banner: ["OK", "Reply…", "T3 text input", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:57:02 PM"]
+M0|[text] after tapping 'Reply…': textFields=0 textViews=3 secure=0 buttons=["Next keyboard", "Dictate", "Send", "shift", "Emoji", "return", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:57:02 PM", "OK", "Reply…", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:57:02 PM", "T3 text input"]
+M0|[text] typed text; buttons now: ["Next keyboard", "Dictate", "Send", "shift", "Emoji", "return", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:57:02 PM", "OK", "Reply…", "now, T3 text input, Deploy build 4711 to prod? (M0 lab) — sent 2:57:02 PM", "T3 text input"]
+M0|[text] tapped Send
+M0|[text] tapped 'Reply…'
+
+# echo-server received:
+2026-12-22T19:54:53.081Z POST /act from 127.0.0.1 {"action":"approve","notif":"T1 two actions-1797969278","t_ms":1797969293027} app->server 54 ms
+2026-12-22T19:55:27.781Z POST /act from 127.0.0.1 {"notif":"T2 four actions-1797969313","action":"C","t_ms":1797969327757} app->server 24 ms
+2026-12-22T19:56:15.779Z POST /act from 127.0.0.1 {"action":"bg","t_ms":1797969375756,"notif":"T5 fg\/bg-1797969361"} app->server 23 ms
+2026-12-22T19:56:38.184Z POST /act from 127.0.0.1 {"notif":"T5 fg\/bg-1797969383","t_ms":1797969398166,"action":"open"} app->server 18 ms
+2026-12-22T19:57:22.419Z POST /act from 127.0.0.1 {"action":"reply","notif":"T3 text input-1797969422","t_ms":1797969442398} app->server 21 ms
+
+# app-side log (UserDefaults 'log'):
+    33 => "14:54:53.027  RESPONSE action=approve notif=T1 two actions-1797969278 cat=m0.two appState=background"
+    34 => "14:54:53.103  POST http://127.0.0.1:8099/act -> 200 in 75 ms"
+    38 => "14:55:27.757  RESPONSE action=C notif=T2 four actions-1797969313 cat=m0.four appState=background"
+    39 => "14:55:27.783  POST http://127.0.0.1:8099/act -> 200 in 25 ms"
+    46 => "14:56:15.756  RESPONSE action=bg notif=T5 fg/bg-1797969361 cat=m0.fg appState=background"
+    47 => "14:56:15.782  POST http://127.0.0.1:8099/act -> 200 in 24 ms"
+    51 => "14:56:38.166  RESPONSE action=open notif=T5 fg/bg-1797969383 cat=m0.fg appState=inactive"
+    52 => "14:56:38.186  POST http://127.0.0.1:8099/act -> 200 in 19 ms"
+    56 => "14:57:22.398  RESPONSE action=reply notif=T3 text input-1797969422 cat=m0.text appState=background text="too risky""
+    57 => "14:57:22.421  POST http://127.0.0.1:8099/act -> 200 in 23 ms"

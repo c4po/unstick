@@ -1,0 +1,1 @@
+{ "mcpServers": { "slow": { "command": "node", "args": ["/Users/USER/workspaces/c4po/smarthome/approval-hub/m0/lab/slow-mcp-server.mjs"], "env": { "M0_LOG": "/Users/USER/.claude/jobs/a6f41340/tmp/m0-lab/e6-6c-slow12-default-server.jsonl" } } } }

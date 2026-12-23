@@ -1,0 +1,67 @@
+15:20:51.160  launch state=background options=[]
+15:20:56.482  permission granted=true err=-
+15:21:12.058  permission granted=true err=-
+15:21:12.924  permission granted=true err=-
+15:21:36.318  launch state=background options=[]
+15:21:36.350  permission granted=true err=-
+15:21:36.373  probe http://192.168.0.10:8099/act -> -1 The Internet connection appears to be offline.
+15:22:01.294  launch state=background options=[]
+15:22:01.339  probe http://192.168.0.10:8099/act -> -1 The Internet connection appears to be offline.
+15:22:35.910  launch state=background options=[]
+15:22:35.969  probe https://example.com/ -> -1 A server with the specified hostname could not be found.
+15:25:14.676  SEQUENCE started: 6 notifications, first in 20 s, then every 45 s
+15:25:14.685  scheduled T1 two actions-1797971114 in 20s err=-
+15:25:14.692  scheduled T2 four actions-1797971114 in 65s err=-
+15:25:14.696  scheduled T3 text input-1797971114 in 110s err=-
+15:25:14.700  scheduled T4 auth action-1797971114 in 155s err=-
+15:25:14.704  scheduled T5 fg/bg-1797971114 in 200s err=-
+15:25:14.709  scheduled T6 plain (no actions)-1797971114 in 245s err=-
+15:25:15.036  SEQUENCE started: 6 notifications, first in 20 s, then every 45 s
+15:25:15.048  scheduled T1 two actions-1797971115 in 20s err=-
+15:25:15.055  scheduled T2 four actions-1797971115 in 65s err=-
+15:25:15.061  scheduled T3 text input-1797971115 in 110s err=-
+15:25:15.067  scheduled T4 auth action-1797971115 in 155s err=-
+15:25:15.073  scheduled T5 fg/bg-1797971115 in 200s err=-
+15:25:15.079  scheduled T6 plain (no actions)-1797971115 in 245s err=-
+15:26:54.815  RESPONSE action=C notif=T2 four actions-1797971115 cat=m0.four appState=background
+15:26:54.853  POST failed: A server with the specified hostname could not be found.
+15:28:03.765  RESPONSE action=approve-auth notif=T4 auth action-1797971114 cat=m0.auth appState=background
+15:28:03.796  POST failed: A server with the specified hostname could not be found.
+15:28:12.008  RESPONSE action=approve-auth notif=T4 auth action-1797971115 cat=m0.auth appState=background
+15:28:12.021  POST failed: A server with the specified hostname could not be found.
+15:28:53.913  RESPONSE action=bg notif=T5 fg/bg-1797971114 cat=m0.fg appState=background
+15:28:53.921  POST failed: A server with the specified hostname could not be found.
+15:28:56.684  RESPONSE action=bg notif=T5 fg/bg-1797971115 cat=m0.fg appState=background
+15:28:56.694  POST failed: A server with the specified hostname could not be found.
+15:30:01.375  RESPONSE action=com.apple.UNNotificationDefaultActionIdentifier notif=T3 text input-1797971114 cat=m0.text appState=inactive
+15:30:01.398  POST failed: A server with the specified hostname could not be found.
+15:33:45.142  launch state=background options=[]
+15:33:45.185  in-NC: "T1 two actions" delivered=15:25:34
+15:33:45.185  in-NC: "T1 two actions" delivered=15:25:35
+15:33:45.185  in-NC: "T2 four actions" delivered=15:26:19
+15:33:45.185  in-NC: "T3 text input" delivered=15:27:05
+15:33:50.372  SEQUENCE round2 started: 4 notifications, first in 20 s, then every 40 s
+15:33:50.383  scheduled R2-1 two actions-1797971630 in 20s err=-
+15:33:50.387  scheduled R2-2 text input-1797971630 in 60s err=-
+15:33:50.391  scheduled R2-3 four actions-1797971630 in 100s err=-
+15:33:50.395  scheduled R2-4 two actions-1797971630 in 140s err=-
+15:34:20.279  RESPONSE action=approve notif=R2-1 two actions-1797971630 cat=m0.two appState=background
+15:35:33.519  RESPONSE action=reply notif=R2-2 text input-1797971630 cat=m0.text appState=background text="Too risky"
+15:35:56.913  RESPONSE action=D notif=R2-3 four actions-1797971630 cat=m0.four appState=background
+15:36:25.261  RESPONSE action=approve notif=R2-4 two actions-1797971630 cat=m0.two appState=background
+15:41:20.206  launch state=background options=[]
+15:41:20.232  in-NC: "T1 two actions" delivered=15:25:34
+15:41:20.232  in-NC: "T1 two actions" delivered=15:25:35
+15:41:20.232  in-NC: "T2 four actions" delivered=15:26:19
+15:41:20.232  in-NC: "T3 text input" delivered=15:27:05
+15:41:27.678  SEQUENCE round3 started: 3 notifications, first in 20 s, then every 60 s
+15:41:27.688  scheduled R3-1 killed-app action-1797972087 in 20s err=-
+15:41:27.693  scheduled R3-2 NORMAL (expect silent in DND)-1797972087 in 80s err=-
+15:41:27.701  scheduled R3-3 TIME-SENSITIVE (expect to break through DND)-1797972087 in 140s err=-
+15:41:55.335  launch state=background options=[]
+15:41:55.367  RESPONSE action=approve notif=R3-1 killed-app action-1797972087 cat=m0.two appState=background
+15:41:55.368  in-NC: "T1 two actions" delivered=15:25:34
+15:41:55.368  in-NC: "T1 two actions" delivered=15:25:35
+15:41:55.368  in-NC: "T2 four actions" delivered=15:26:19
+15:41:55.368  in-NC: "T3 text input" delivered=15:27:05
+15:41:55.403  POST failed: A server with the specified hostname could not be found.

@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node /Users/USER/workspaces/c4po/smarthome/approval-hub/m0/lab/hook-logger.mjs", "timeout": 30, "statusMessage": "M0 lab hook running" } ] }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+# secrets and local state — never commit
+*.p8
+.env*
+*.pem
+*.p12
+*.mobileprovision
+*.db
+*.db-*
+data/
+
+# dependencies / build output
+node_modules/
+.DS_Store
+*.tmp
+*.out
+
+# Xcode (generated from project.yml by xcodegen)
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+ios/build/
+
+# local-only
+archive-old-tests/
+
+# superseded single-tenant prototype (kept locally; history lives in git)
+/archive/

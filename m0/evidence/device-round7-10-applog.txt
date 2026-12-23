@@ -1,0 +1,132 @@
+# Device rounds 7–10 (T8 APNs+NSE, T9 locked-phone network, T10 category merge) — app log, 2026-12-22 16:21–16:45
+# APNs token redacted. Lines before 16:21 are in device-round1..6.
+
+16:22:12.757  RESPONSE action=ok notif=T3 text input-1797971115 cat=m0.text appState=background
+16:22:13.167  POST[1] https://example.com/ -> 405 in 408 ms (waitsForConnectivity)
+16:22:17.582  RESPONSE action=A notif=T2 four actions-1797971114 cat=m0.four appState=background
+16:22:17.832  POST[1] https://example.com/ -> 405 in 250 ms (waitsForConnectivity)
+16:23:34.413  RESPONSE action=approve notif=8F67863D-EA32-4585-80AB-607CC99F5916 cat=m0.two appState=background
+16:24:00.137  POST[1] failed after 25722 ms: The request timed out.
+16:25:01.723  launch state=background options=[]
+16:25:01.760  settings: auth=2 alert=2 lockScreen=2 notifCenter=2 sound=2 timeSensitive=2 (0=notSupported 1=disabled 2=enabled)
+16:25:01.761  RESPONSE action=approve notif=541859E8-1EA6-4864-82D5-8734A45F3698 cat=m0.two appState=background
+16:25:01.762  in-NC: "T1 two actions" delivered=15:25:34
+16:25:01.762  in-NC: "T1 two actions" delivered=15:25:35
+16:25:01.762  in-NC: "[NSE ran] T8b NSE dynamic" delivered=16:24:59
+16:25:01.764  APNs token: <apns-token-redacted>
+16:25:01.768  probe https://example.com/ -> 200 in 9 ms 
+16:25:01.824  probe https://1.1.1.1/ -> 200 in 64 ms 
+16:25:01.864  probe https://www.apple.com/ -> 200 in 103 ms 
+16:25:26.987  POST[1] failed after 25225 ms: The request timed out.
+16:25:28.503  RESPONSE action=approve notif=9F9A7DEB-F0E9-4F01-956B-BDC8A79CF50A cat=m0.dyn.8155679448853654324 appState=background
+16:25:53.979  POST[2] failed after 52218 ms: The request timed out.
+16:25:53.980  POST[1] failed after 25476 ms: The request timed out.
+16:34:05.938  launch state=background options=[] locked=false lowPower=false
+16:34:05.977  settings: auth=2 alert=2 lockScreen=2 notifCenter=2 sound=2 timeSensitive=2 (0=notSupported 1=disabled 2=enabled)
+16:34:05.981  in-NC: "T1 two actions" delivered=15:25:34
+16:34:05.981  in-NC: "T1 two actions" delivered=15:25:35
+16:34:05.981  in-NC: "T9b Watch Approve" delivered=16:29:57
+16:34:05.981  in-NC: "[NSE ran] T9c Watch dynamic Yes" delivered=16:30:01
+16:34:05.981  in-NC: "T9d unlocked Approve" delivered=16:30:06
+16:34:05.986  probe https://example.com/ -> 200 in 9 ms 
+16:34:06.063  RESPONSE action=com.apple.UNNotificationDefaultActionIdentifier notif=AABF7856-84E4-444B-8C65-28DFDBF6DDD7 cat=m0.two appState=inactive
+16:34:06.071  APNs token: <apns-token-redacted>
+16:34:06.072  [AABF7856] env locked=false lowPower=false path=satisfied ifs=[wifi,wifi,cellular,other] expensive=false constrained=false ipv4=true ipv6=false dns=true
+16:34:06.073  BGPOST[AABF7856] enqueued (task 1)
+16:34:06.076  in-NC after tap com.apple.UNNotificationDefaultActionIdentifier: "T1 two actions"@15:25:34 | "T1 two actions"@15:25:35 | "T9b Watch Approve"@16:29:57 | "[NSE ran] T9c Watch dynamic Yes"@16:30:01 | "T9d unlocked Approve"@16:30:06
+16:34:06.079  probe https://1.1.1.1/ -> 200 in 103 ms 
+16:34:06.269  probe https://www.apple.com/ -> 200 in 292 ms 
+16:34:06.399  [AABF7856 fg#1] metrics proto=? reused=false cellular=false expensive=false dnsMs=- connectMs=- tlsMs=- reqToRespMs=0 fetch=3
+16:34:06.399  [AABF7856 fg#1] metrics proto=h3 reused=false cellular=true expensive=true dnsMs=1 connectMs=225 tlsMs=224 reqToRespMs=76 fetch=1
+16:34:06.399  POST[AABF7856 fg#1] -> 405 in 320 ms
+16:34:54.954  RESPONSE action=approve notif=E0B63EDD-CF8A-4106-807F-D567CEBEE16D cat=m0.two appState=background
+16:34:54.961  [E0B63EDD] env locked=true lowPower=false path=satisfied ifs=[wifi,wifi,cellular,other] expensive=false constrained=false ipv4=true ipv6=false dns=true
+16:34:54.965  in-NC after tap approve: "T1 two actions"@15:25:34 | "T1 two actions"@15:25:35 | "[NSE ran] T9c Watch dynamic Yes"@16:30:01 | "T9d unlocked Approve"@16:30:06
+16:34:54.975  BGPOST[E0B63EDD] enqueued (task 2)
+16:34:54.984  [E0B63EDD fg#1] task is WAITING for connectivity
+16:35:03.544  [E0B63EDD fg#1] metrics proto=? reused=false cellular=false expensive=false dnsMs=- connectMs=- tlsMs=- reqToRespMs=0 fetch=3
+16:35:03.545  [E0B63EDD fg#1] metrics proto=h3 reused=false cellular=true expensive=true dnsMs=1 connectMs=253 tlsMs=252 reqToRespMs=52 fetch=1
+16:35:03.545  POST[E0B63EDD fg#1] -> 405 in 8565 ms
+16:35:53.236  RESPONSE action=approve notif=4BF0AD14-097E-44AD-9AEF-1CD93ED93931 cat=m0.two appState=background
+16:35:53.245  [4BF0AD14] env locked=false lowPower=false path=satisfied ifs=[wifi,wifi,cellular,other] expensive=false constrained=false ipv4=true ipv6=false dns=true
+16:35:53.248  in-NC after tap approve: "T1 two actions"@15:25:34 | "T1 two actions"@15:25:35 | "[NSE ran] T9c Watch dynamic Yes"@16:30:01
+16:35:53.254  BGPOST[4BF0AD14] enqueued (task 3)
+16:35:53.260  [4BF0AD14 fg#1] task is WAITING for connectivity
+16:35:53.709  [4BF0AD14 fg#1] metrics proto=? reused=false cellular=false expensive=false dnsMs=- connectMs=- tlsMs=- reqToRespMs=0 fetch=3
+16:35:53.709  [4BF0AD14 fg#1] metrics proto=h3 reused=false cellular=true expensive=true dnsMs=0 connectMs=266 tlsMs=265 reqToRespMs=94 fetch=1
+16:35:53.710  POST[4BF0AD14 fg#1] -> 405 in 453 ms
+16:41:05.602  launch state=background options=[] locked=false lowPower=false
+16:41:05.634  settings: auth=2 alert=2 lockScreen=2 notifCenter=2 sound=2 timeSensitive=2 (0=notSupported 1=disabled 2=enabled)
+16:41:05.635  BGPOST[SELF] enqueued (task 4)
+16:41:05.644  in-NC: "T1 two actions" delivered=15:25:34
+16:41:05.645  in-NC: "T1 two actions" delivered=15:25:35
+16:41:05.645  probe https://example.com/ -> 200 in 9 ms 
+16:41:05.750  probe https://1.1.1.1/ -> 200 in 114 ms 
+16:41:05.779  APNs token: <apns-token-redacted>
+16:41:05.848  probe https://www.apple.com/ -> 200 in 212 ms 
+16:41:06.634  BG tasks (launch): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.634  BG tasks (launch): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.634  BG tasks (launch): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.634  BG tasks (launch): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.912  BG tasks (didBecomeActive): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.913  BG tasks (didBecomeActive): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.913  BG tasks (didBecomeActive): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:41:06.913  BG tasks (didBecomeActive): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:29.452  launch state=background options=[] locked=false lowPower=false
+16:42:29.488  settings: auth=2 alert=2 lockScreen=2 notifCenter=2 sound=2 timeSensitive=2 (0=notSupported 1=disabled 2=enabled)
+16:42:29.490  in-NC: "T1 two actions" delivered=15:25:34
+16:42:29.490  in-NC: "T1 two actions" delivered=15:25:35
+16:42:29.497  probe https://example.com/ -> 200 in 9 ms 
+16:42:29.550  probe https://1.1.1.1/ -> 200 in 62 ms 
+16:42:29.566  APNs token: <apns-token-redacted>
+16:42:29.637  probe https://www.apple.com/ -> 200 in 149 ms 
+16:42:30.485  BG tasks (launch): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.485  BG tasks (launch): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.485  BG tasks (launch): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.486  BG tasks (launch): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.781  BG tasks (didBecomeActive): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.781  BG tasks (didBecomeActive): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.782  BG tasks (didBecomeActive): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:42:30.783  BG tasks (didBecomeActive): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:17.066  launch state=background options=[] locked=false lowPower=false
+16:44:17.080  categories BEFORE app set: [m0.auth, m0.dyn.7038809497638053800, m0.fg, m0.four, m0.text, m0.two]
+16:44:17.080  categories AFTER merge: kept 1 NSE-registered + 5 static
+16:44:17.126  settings: auth=2 alert=2 lockScreen=2 notifCenter=2 sound=2 timeSensitive=2 (0=notSupported 1=disabled 2=enabled)
+16:44:17.127  BGPOST[SELF-caches] enqueued (task 5)
+16:44:17.131  BGPOST[SELF-tmp] enqueued (task 6)
+16:44:17.135  BGPOST[SELF-download] enqueued (task 7)
+16:44:17.145  in-NC: "T1 two actions" delivered=15:25:34
+16:44:17.146  in-NC: "T1 two actions" delivered=15:25:35
+16:44:17.146  in-NC: "[NSE ran] T10 dynamic Yes/No/Later" delivered=16:43:34
+16:44:17.151  probe https://example.com/ -> 200 in 16 ms 
+16:44:17.250  probe https://1.1.1.1/ -> 200 in 115 ms 
+16:44:17.269  APNs token: <apns-token-redacted>
+16:44:17.306  probe https://www.apple.com/ -> 200 in 171 ms 
+16:44:17.316  BG download task 7 finished (252085 bytes)
+16:44:17.316  [BGPOST[SELF-download]] metrics proto=h2 reused=false cellular=false expensive=false dnsMs=19 connectMs=42 tlsMs=34 reqToRespMs=31 fetch=1
+16:44:17.316  BGPOST[SELF-download] -> 200 completed 181 ms after the tap (system-managed background session)
+16:44:18.110  BG tasks (launch): id=5 desc=SELF-caches|1797975857.1264858 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.111  BG tasks (launch): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.111  BG tasks (launch): id=6 desc=SELF-tmp|1797975857.131003 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.112  BG tasks (launch): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.112  BG tasks (launch): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.112  BG tasks (launch): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.353  BG tasks (didBecomeActive): id=5 desc=SELF-caches|1797975857.1264858 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.354  BG tasks (didBecomeActive): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.356  BG tasks (didBecomeActive): id=6 desc=SELF-tmp|1797975857.131003 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.356  BG tasks (didBecomeActive): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.357  BG tasks (didBecomeActive): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:18.357  BG tasks (didBecomeActive): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.335  RESPONSE action=yes notif=324FF1A8-8C4A-4DA6-8BA1-60EF83D95150 cat=m0.dyn.7038809497638053800 appState=active
+16:44:31.346  [324FF1A8] env locked=false lowPower=false path=satisfied ifs=[wifi,wifi,cellular,other] expensive=false constrained=false ipv4=true ipv6=false dns=true
+16:44:31.347  BG tasks (tap): id=5 desc=SELF-caches|1797975857.1264858 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.347  BG tasks (tap): id=1 desc=AABF7856|1797975246.073458 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.347  BG tasks (tap): id=6 desc=SELF-tmp|1797975857.131003 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.347  BG tasks (tap): id=2 desc=E0B63EDD|1797975294.975313 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.347  BG tasks (tap): id=3 desc=4BF0AD14|1797975353.254225 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.347  BG tasks (tap): id=4 desc=SELF|1797975665.6350698 state=0 (0=running 1=suspended 2=canceling 3=completed) sent=0/0 err=-
+16:44:31.349  in-NC after tap yes: "T1 two actions"@15:25:34 | "T1 two actions"@15:25:35
+16:44:31.350  BGPOST[324FF1A8] enqueued (task 8)
+16:44:31.703  [324FF1A8 fg#1] metrics proto=? reused=false cellular=false expensive=false dnsMs=- connectMs=- tlsMs=- reqToRespMs=0 fetch=3
+16:44:31.703  [324FF1A8 fg#1] metrics proto=h3 reused=false cellular=true expensive=true dnsMs=1 connectMs=264 tlsMs=263 reqToRespMs=59 fetch=1
+16:44:31.704  POST[324FF1A8 fg#1] -> 405 in 347 ms

@@ -1,0 +1,5 @@
+=== 6f-long150 rc=0 dur=153s envs= extra=--allowedTools=mcp__slow__*
+ result: "The tool returned: \"M0: slept 150s and finished normally\""
+ denials: [] turns: 3
+ hook fired: 0
+ server: recv@1062[meta:{"claudecode/toolUseId":"toolu_01PDFLryTkm4w5kUd8gxcHzA","progressToken":2}] , call-finished@151064 , signal:SIGINT@151662

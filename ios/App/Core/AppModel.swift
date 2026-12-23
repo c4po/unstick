@@ -236,6 +236,42 @@ final class AppModel: ObservableObject {
         await reportRefusals(results, push: push)
     }
 
+    // MARK: voice (Siri / AirPods)
+
+    /// Siri can run an intent in a process that never opened a window, so nothing has bootstrapped. Read the stored
+    /// credential without any network call.
+    func loadStoredCredentials() {
+        guard credential == nil, let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get(SharedConfig.credentialAccount) else { return }
+        hubURL = u
+        credential = c
+        hubId = defaults.string(forKey: "hubId")
+    }
+
+    /// The pending requests as the hub sees them right now (a voice command never trusts the list on screen).
+    func voicePending() async -> Result<[Ask], VoiceRefusal> {
+        loadStoredCredentials()
+        guard let client else { return .failure(.notConnected) }
+        do { return .success(try await client.pending()) } catch { return .failure(.unreachable) }
+    }
+
+    func voiceTarget(_ command: VoiceCommand) async -> Result<Ask, VoiceRefusal> {
+        switch await voicePending() {
+        case .failure(let r): return .failure(r)
+        case .success(let asks): return VoicePolicy.target(for: command, in: asks)
+        }
+    }
+
+    /// Queue first, then deliver (like every other answer). nil = could not be sent yet (it stays queued).
+    func voiceAnswer(_ ask: Ask, action: String, optionId: String?, text: String? = nil) async -> DeliveryResult? {
+        guard let nonce = ask.nonce else { return .rejected(askId: ask.id, code: "no_nonce") }
+        let results = await submit(askId: ask.id, nonce: nonce, action: action, optionId: optionId, text: text, via: "siri")
+        return results.first { r in
+            switch r {
+            case .delivered(let id), .settled(let id, _), .rejected(let id, _): return id == ask.id
+            }
+        }
+    }
+
     /// An answer given on a notification has no screen to show an error on. If the hub refuses it for good (too long, wrong
     /// nonce…), say so with a local notification that opens the ask, instead of letting the answer vanish silently.
     private func reportRefusals(_ results: [DeliveryResult], push: HubPush) async {

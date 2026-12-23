@@ -21,9 +21,9 @@
 | --- | --- | --- |
 | **分支与审阅** | 代码要合进 `main`；之后不能直接推 main | PR #1 已合并，`main` 为默认分支。CI 全绿后给 `main` 加最小保护（必须走 PR + 必须通过 `CI passed`，禁止强推/删除；**不要求他人审批**，因为只有你一个人，管理员可绕过）。 |
 | **仓库是公开的** | 密钥、`.p8`、本机路径、设备 ID、雇主信息一旦推上去就删不掉 | `scripts/check-public.sh` 在每个 PR 里扫描；个人专属的关键字放在仓库变量 `PUBLIC_CHECK_EXTRA`，不写进公开文件。GitHub 的 secret scanning + push protection 已开。 |
-| **SHA-256 仓库** | 这个仓库用 SHA-256 对象格式（非默认）；`actions/checkout` 总是初始化 SHA-1 仓库，预计无法从它拉取；Dependabot、CodeQL、Xcode Cloud 等的支持情况我没有逐一验证，按不可用处理 | workflow 里用**纯 git** 检出（自动识别 SHA-1/SHA-256）。代价：失去 Dependabot（action 版本和基础镜像要手工升级）。**是否转回 SHA-1 由你决定**（第 5 节 #8）。 |
+| **仓库对象格式** | 仓库最初是 SHA-256 格式（非默认），`actions/checkout`、Dependabot 等不能用 | **已转换为 SHA-1**（2026-12-23）：历史用 `git fast-export` 加 `git fast-import` 原样迁移（32 个提交，作者/日期/说明/文件树逐项核对一致，提交哈希会变）。旧仓库改名为 `c4po/unstick-sha256-archive` 留作存档，没有删除；旧仓库里的 PR/评论不会迁移。现在使用官方 `actions/checkout`（固定到提交 SHA），并启用 Dependabot。 |
 | **供应链** | CI 里的第三方 action 可被篡改 | 只用 2 个官方 action，且**固定到提交 SHA**；其余全部用系统自带命令（docker、git、curl）。`GITHUB_TOKEN` 默认只读；只有推镜像的 job 有 `packages: write`。不使用 `pull_request_target`。 |
-| **构建产物** | 部署的是什么、怎么回滚 | 镜像 `ghcr.io/c4po/unstick-hub:sha-<12位提交>`（另有滚动的 `main`）。回滚 = 重新部署旧标签。服务器只认标签，不接受任意镜像名。 |
+| **构建产物** | 部署的是什么、怎么回滚 | 镜像 `ghcr.io/c4po/unstick/hub:sha-<12位提交>`（另有滚动的 `main`）。回滚 = 重新部署旧标签。服务器只认标签，不接受任意镜像名。 |
 | **服务器选择** | 在哪里跑 | **推荐一台普通 VPS + Docker Compose**（任何厂商，Ubuntu 24.04，1 vCPU/1 GB 够用；离大多数用户近的区域，延迟不敏感因为靠推送）。备选 Fly.io（`server/fly.toml` 还在，省运维，但没有 Litestream 的持续备份）。 |
 | **单实例** | SQLite + 内存里的长轮询等待者 | 就是一台机器、一个进程、一个库文件。不做集群；要扩容先换 Postgres（设计文档 §9）。 |
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | Caddy 自动申请/续期 Let's Encrypt 证书。你需要加一条 A 记录（**我不会动 bonesoul.com 的 DNS**）。长轮询不缓冲（`flush_interval -1`），请求体上限 1 MB，HSTS。 |
@@ -55,7 +55,7 @@
  PR ──▶ ci.yml ──────────────────────────────▶ 必须全绿才能合并到 main
                   hub/CLI · 公开扫描 · lint · 容器+备份恢复 · iOS 构建与测试
 
- main ─▶ deploy-hub.yml ─▶ 构建镜像 ─▶ ghcr.io/…/unstick-hub:sha-<提交>
+ main ─▶ deploy-hub.yml ─▶ 构建镜像 ─▶ ghcr.io/…/unstick/hub:sha-<提交>
                               │
                               └▶ [DEPLOY_ENABLED=true 且 你批准 production] ─ SSH ─▶ unstick-deploy deploy <tag> files
                                     拉镜像 → 装配置 → 起新版本 → 等 healthy → 失败则恢复旧版本和旧配置
@@ -81,7 +81,7 @@
 - 三个 workflow（actionlint 通过）、`scripts/check-public.sh`、`ios/ExportOptions.plist`、`ios/scripts/pick-simulator.mjs`。
 - iOS 在**无 Apple 账号的环境**里的构建方式已在本机验证：模拟器单元测试用 ad-hoc 签名（`CODE_SIGN_IDENTITY=-`）76 项通过；完全不签名会让钥匙串/App Group 测试失败，所以没有用。
 
-只能在 GitHub 上验证（PR 里的 CI 会跑）：纯 git 检出在 SHA-256 仓库上能否工作、`macos-26` runner、容器与备份恢复往返、actionlint 安装脚本。
+CI 在 GitHub 上已全绿（含 `macos-26` runner、容器与备份恢复往返）。macOS runner 有时拿不到机器，job 会在约 15 分钟后被放弃；`CI passed` 此时给出警告而不是失败，重跑该 job 即可。
 
 **没有做、也不会替你做**：创建服务器/桶/DNS、App Store Connect 里的 App 记录、API key、商标检索、隐私政策上线。
 
@@ -96,7 +96,7 @@
 | 5 | **注册策略** | 先邀请制（设 `HUB_REGISTER_TOKEN`）。 |
 | 6 | **GitHub 设置**：environments `production`/`testflight`（必须你批准、仅 main）、secrets、变量 | 见 deploy/README.md 与 APPSTORE.md。 |
 | 7 | **许可证**（现在是"未选择"，公开仓库默认保留所有权利） | 你决定；自托管是产品目标之一，通常选 Apache-2.0 或 MIT；是否与雇主 IP 政策冲突由你自己判断。 |
-| 8 | **仓库是否从 SHA-256 转回 SHA-1** | 建议转：默认格式兼容性最好，能用官方 `actions/checkout`，也不必担心某个工具不支持。转换需要新建仓库并迁移历史，我不会删除 GitHub 上的任何东西，所以由你决定和操作。现状（纯 git 检出）可以继续工作。 |
+| 8 | ~~仓库从 SHA-256 转回 SHA-1~~ | **已完成**。旧仓库 `c4po/unstick-sha256-archive` 可以由你决定何时归档或删除（我不会删除 GitHub 上的东西）。 |
 | 9 | App Store 相关（名称、图标、隐私政策、联系邮箱、年龄分级…） | 见 [APPSTORE.md](APPSTORE.md)。 |
 
 ## 6. 首次上线顺序
@@ -112,6 +112,6 @@
 - `/healthz` 不检查数据库；后续加 `/readyz`。
 - 镜像只构建 `linux/amd64`；ARM 服务器需要换 runner 或加多架构构建。
 - Litestream 固定在 0.3.13（稳定、已测）；0.5 系列已发布，升级是单独的评估。
-- 没有 Dependabot（SHA-256 限制）：action 的固定 SHA 与基础镜像需要定期手工更新。
+- Dependabot 每周为固定的 action SHA、基础镜像和 compose 里的镜像版本提 PR；合并前仍要看 CI。
 - 备份在账号被删除后最长保留 14 天，隐私政策里要如实写明。
 - 还没有集中日志/指标；单机用 `docker compose logs` 够用，用户多了再加。

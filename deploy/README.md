@@ -44,8 +44,8 @@ and holds long-poll requests in memory, so it must not be scaled out.
    environment secrets `DEPLOY_SSH_KEY` (private key from step 1) and `DEPLOY_KNOWN_HOSTS`
    (`ssh-keyscan -t ed25519 <server>`; compare the fingerprint with the one your provider shows before you save it);
    repository variables `DEPLOY_HOST`, `DEPLOY_DOMAIN`, and finally `DEPLOY_ENABLED=true`.
-7. **Make the image pullable**: the first CI run on `main` pushes `ghcr.io/<owner>/unstick-hub`. In GitHub → your profile →
-   Packages → unstick-hub → Package settings, set the visibility to Public (the code is public anyway), so the server can pull
+7. **Make the image pullable**: the first CI run on `main` pushes `ghcr.io/<owner>/unstick/hub`. In GitHub → your profile →
+   Packages → unstick/hub → Package settings, set the visibility to Public (the code is public anyway), so the server can pull
    without credentials.
 8. **Run the "Deploy hub" workflow**, approve it, and check `https://<your domain>/healthz`.
 

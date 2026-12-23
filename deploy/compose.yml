@@ -16,7 +16,7 @@ services:
     restart: "no"
 
   hub:
-    image: ${HUB_IMAGE:-ghcr.io/c4po/unstick-hub}:${HUB_TAG:-main}
+    image: ${HUB_IMAGE:-ghcr.io/c4po/unstick/hub}:${HUB_TAG:-main}
     restart: unless-stopped
     depends_on:
       restore:

@@ -275,6 +275,20 @@ describe('APNs channel (per-user routing, F7)', () => {
     assert.equal(await categoryFor('high'), 'APPROVAL_HIGH');
   });
 
+  test('a high-risk alert says where to act on it, since it has no buttons (the Watch only shows the text)', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    const bodyFor = async (risk) => {
+      apns.received.length = 0;
+      await t.ask({ title: `hint ${risk}`, risk, action: { kind: 'bash', command: `echo ${risk}` } });
+      await until(() => apns.received.length >= 1);
+      return apns.received[0].payload.aps.alert.body;
+    };
+    assert.match(await bodyFor('high'), /Face ID/);
+    assert.doesNotMatch(await bodyFor('low'), /Face ID/);
+    assert.doesNotMatch(await bodyFor('medium'), /Face ID/);
+  });
+
   test('resolving replaces the alert in place: same collapse id, passive, no sound', async () => {
     const t = await h.signup({ reachable: false });
     await setToken(t, TOKEN_B);

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import http2 from 'node:http2';
-import { renderAsk, renderResolved } from '../render.mjs';
+import { renderAsk, renderResolved, strings } from '../render.mjs';
 
 const HOSTS = { production: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
 const DEAD_REASONS = new Set(['Unregistered', 'BadDeviceToken', 'DeviceTokenNotForTopic']);
@@ -124,9 +124,11 @@ export class ApnsNotifier {
 
   requestPayload(ask, { reminder }) {
     const r = renderAsk(ask, this.lang, { reminder });
+    // A high-risk approval has no buttons (the Watch only shows the text), so say where to act on it.
+    const body = ask.type === 'approval' && ask.risk === 'high' ? `${r.body}\n${strings(this.lang).highHint}` : r.body;
     return {
       aps: {
-        alert: { title: r.title, subtitle: r.subtitle, body: r.body },
+        alert: { title: r.title, subtitle: r.subtitle, body },
         sound: reminder ? undefined : 'default',
         // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
         // high: no buttons at all, the tap opens the app (Face ID there). The app registers all four categories.

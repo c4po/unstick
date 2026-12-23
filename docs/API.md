@@ -12,7 +12,7 @@ Three kinds of caller, three kinds of credential. Credentials are 256-bit random
 |---|---|---|---|
 | **Agent** (Claude Code hook, script, CI) | send-only key `ahk_…` + the account's public `hub_id` | `Authorization: Basic base64(hub_id:key)` | create / read / cancel **its own** asks; send notices; set presence. **Never** answer, never manage keys/devices (P11) |
 | **Device** (the phone/watch app) | device credential `dvc_…` | `Authorization: Bearer dvc_…` | see pushed asks, answer, manage keys / devices / account |
-| **Public** | — | — | `GET /healthz`, `GET /v1/capabilities`, `POST /v1/register`, `POST /d/…` (signed link) |
+| **Public** | — | — | `GET /healthz`, `GET /v1/capabilities`, `POST /v1/register`, `GET`/`POST /d/…` (signed link) |
 
 `hub_id` is shown as `K7M2-9QXR-4T3` (10 Crockford-base32 characters + 1 check character); dashes, case and the look-alikes O/I/L are normalised. It only routes — it grants nothing.
 
@@ -29,8 +29,8 @@ Credentials never go in a URL or query string.
 | Status | `code` | Meaning |
 |---|---|---|
 | 400 | `invalid_request`, `payload_hash_mismatch` | malformed or out-of-range input; `message` says which field |
-| 401 | `unauthorized` | **one identical answer** for unknown hub id, wrong key, revoked key, wrong kind of credential (F2: no way to probe which part was wrong). Carries `WWW-Authenticate` |
-| 403 | `scope`, `key_paused`, `bad_nonce`, `bad_signature`, `needs_device`, `registration_closed` | authenticated, but not allowed |
+| 401 | `unauthorized` | **one identical answer** for unknown hub id, wrong key, revoked key, deleted account (F2: no way to probe which part was wrong). Carries `WWW-Authenticate`. Only *failures* are rate-limited (per source address and per hub id), so a valid credential is never refused because someone else guessed wrong; behind a reverse proxy run the hub with `HUB_TRUST_PROXY=1` so the address is the client's, not the proxy's |
+| 403 | `forbidden`, `scope`, `key_paused`, `bad_nonce`, `bad_signature`, `needs_device`, `registration_closed` | authenticated, but not allowed. `forbidden` = a *valid* credential of the wrong kind (an agent key on a device endpoint, or the reverse) |
 | 404 | `not_found` | no such ask **or** it belongs to someone else (F7: indistinguishable) |
 | 409 | `paused`, `already_<status>`, `version_conflict`, `waiter_conflict`, `channel_unavailable` | state conflict; first writer wins |
 | 424 | `undeliverable` | `require_delivery` was set and no device/channel is reachable; `state` holds the ask (status `undeliverable`) |
@@ -132,7 +132,7 @@ Rules worth knowing:
 
 ### `POST /v1/asks/{id}/cancel` — withdraw (agent)
 
-`{"reason": "agent | answered_locally | session_ended | agent_gone"}` (closed set; other reasons are recorded as `agent`). Idempotent: cancelling a settled ask returns its current state. If the ask had already reached the phone, the phone gets a quiet "resolved" replacement notification and the prompt turns into "handled on the computer".
+`{"reason": "agent | answered_locally | session_ended | agent_gone"}` (closed set; any other value is `400 invalid_request`). Idempotent: cancelling a settled ask returns its current state. If the ask had already reached the phone, the phone gets a quiet "resolved" replacement notification and the prompt turns into "handled on the computer".
 
 ### `POST /v1/asks/{id}/ack` — acknowledge a notice (agent)
 
@@ -161,6 +161,12 @@ First valid answer wins; everyone else gets `409 already_<status>` with the winn
 
 Used by the transitional ntfy channel. The signature binds (ask, option, nonce); only approvals up to `HUB_LINK_MAX_RISK` (default `medium`) can be answered this way — `high` risk asks answer `403 needs_device`.
 
+A link can be opened by anything — mail scanners, chat previews, browsers prefetching — so **opening it decides nothing**:
+
+* `GET /d/{ask}/{option}?s=…` returns a small HTML confirmation page (what is being approved, risk, binding code, expiry) with one `<form method="post">` button. No state or audit row changes. Every shown string is HTML-escaped; the page carries `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'` (no scripts at all), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`. A bad signature is a `403` page without a button; an answered, expired, high-risk or non-approval ask shows a one-line explanation and no button.
+* `POST` to the same URL answers. With `Accept: text/html` (the form on the confirmation page) the result is an HTML page — also for errors (`403`, `409 already_answered`/`already_expired`); anything else gets JSON.
+* A link is invalid (`403 bad_signature`) until the ask has actually been pushed, and it only ever works for its own ask: the signature covers the ask id, option id and the ask's private nonce.
+
 ## 3. Account
 
 | | |
@@ -170,7 +176,7 @@ Used by the transitional ntfy channel. The signature binds (ask, option, nonce);
 | `DELETE /v1/me` *(device)* | Deletes the account and everything under it (cascade); open long-polls are woken |
 | `POST /v1/pause` *(device)* | `{paused: bool}` — account-wide off switch: new asks get `409 paused` and hooks fall back to local prompts |
 | `PUT /v1/presence` *(device or ask-scope key)* | `{away: bool, for_sec?: 60..604800}` — away ⇒ no grace period. Grants nothing, so agents may set it |
-| `PUT /v1/channels/ntfy` *(device)* | `{topic}` or `{topic: null}` — transitional push channel (8–64 chars `[A-Za-z0-9_-]`) |
+| `PUT /v1/channels/ntfy` *(device)* | `{topic}`, `{topic: null}` or `{generate: true}` — transitional push channel. The topic is a bearer secret (anyone who knows it can read your questions), so it must be 24–64 chars `[A-Za-z0-9_-]` and **unique** across accounts (`409 topic_in_use`). `{generate: true}` makes the hub pick one with 128 random bits and returns `{ok, topic}` |
 | `GET/POST /v1/keys` *(device)* | list / create `{name, scope: ask\|notify_only, rate_per_min?, daily_quota?}` |
 | `POST /v1/keys/{id}/rotate` | new secret, old one valid for 24 h more |
 | `POST /v1/keys/{id}/pause` | `{paused: bool}`; pausing cancels the key's queued asks |
@@ -197,8 +203,13 @@ Used by the transitional ntfy channel. The signature binds (ask, option, nonce);
 | Harness event | CLI | Hub traffic |
 |---|---|---|
 | Claude `PermissionRequest` / Codex `PermissionRequest` | `approve hook claude` / `codex` | `POST /v1/asks` (`source: hook`, `thread` = session, `corr` = hash(session, tool, input), `require_delivery`) → long-poll → print **allow**/**deny** only for an explicit human accept/decline; everything else prints nothing |
+| Any tool named `mcp__unstick__*` / `mcp__approval-hub__*` | same hooks | none: the hub's own tools ask the human themselves (A16) |
 | Claude `PostToolUse` | `approve hook claude-post` | none if nothing is pending locally; else `POST …/cancel` (`answered_locally`) |
 | Claude `Stop` / `SessionEnd` | `approve hook claude-stop` | none if nothing is pending locally; else `POST …/cancel` (`session_ended`) for each |
 | `SIGTERM` to the hook (local deny, hook timeout, `/exit` — F3) | — | `POST …/cancel` (`answered_locally`) |
 
 Hook exit code is always `0`. Local state lives under `${XDG_STATE_HOME:-~/.local/state}/approval-hub/` (`off` switch file, `pending/` files).
+
+`approve register` creates an account and prints the agent key. It refuses to run without a terminal, or when it detects an agent environment (`CLAUDECODE`, `CLAUDE_CODE_*`, `CODEX_*`), unless `APPROVAL_HUB_ALLOW_REGISTER=1`; and the device credential — the one that can answer — is never printed unless `--show-device-credential` is given. Accounts are meant to be created from the phone app; this command exists for tests and self-hosting.
+
+Limitation worth knowing: an agent that can rewrite its own hook configuration can point the hook somewhere else. The hooks are a convenience for the human, not a sandbox boundary around the agent.

@@ -1,6 +1,6 @@
-# Unstick（工作名 Approval Hub）— 设计与执行计划（v0.5 草案，待审核）
+# Unstick（工作名 Approval Hub）— 设计与执行计划（v0.5，已批准）
 
-> 状态：**v0.5 草案：在 v0.4（M0 结论 + "辅助而非闸门"定位）之上，新增你提出的"多用户服务"要求（第 3.7 节、第 8 节 F 组）。等待你的审核，通过前不进入 M1 开发。** v0.3/v0.4 原文存于 `docs/archive/`。
+> 状态：**v0.5：在 v0.4（M0 结论 + "辅助而非闸门"定位）之上，新增你提出的"多用户服务"要求（第 3.7 节、第 8 节 F 组）。你已于 2026-12-22 审核并批准，M1 已开发完成自动化部分，进度见第 13 节。** v0.3/v0.4 原文存于 `docs/archive/`。
 > 日期：2026-12-22
 > 标记：✅(F#) = M0 已在你的设备/版本上实测（证据见 FINDINGS.md 与 `m0/evidence/`）；⚠️待验证 = 仍未实测，不要当作已确认的事实。
 > 关联：[RESEARCH.md](RESEARCH.md)（同类项目调研与对比）· [FINDINGS.md](FINDINGS.md)（M0 实测结果与证据）
@@ -652,10 +652,24 @@ M0 验证实验 ──► M1 核心 hub ──► M2 iOS+Watch ──► M3 丰�
 | 28 | **品牌与 Bundle ID** | **已决定（你 2026-12-22）：产品名 Unstick；Bundle ID `com.bonesoul.unstick`（派生 `.nse`、`.watchkitapp`、`group.com.bonesoul.unstick`）；官方服务 `unstick.bonesoul.com`。** 筛选记录：网页/App Store 搜索未发现同名应用（不是商标检索）；已排除 Waitless、Greenlit/Greenlight（同赛道已有 Greenlight AI）、Unstuck / UnstuckAI（App Store 已有多个同名应用）；同赛道已有 Agent Approve、Preloop、AgentLock、OpenLeash、Leash、Greenlight AI、Permission Slip、Agent Tick、Pushary，起名与文案避开 leash / greenlight / approve / permission / lock 等词。**仍待办（都需先经你批准）**：① 在你的 Apple 开发者账号注册 App ID（`com.bonesoul.unstick` 及其 `.nse`、`.watchkitapp`、App Group）；② 在 App Store Connect 创建 App 记录以确认"Unstick"名称可用（名称唯一性只能在这里确认；若被占用则用"Unstick: …"带限定词，Bundle ID 不受影响）；③ 商标检索；④ 创建 DNS 记录（见第 9 节）。当前 `lab.approvalhub.m0lab` 仅为实验用，M0 的 sandbox `.p8` 是按 Team 签发的，只要创建时没有限制 Topic，就可沿用到新 Bundle ID（⚠️待验证；production 待测）。**换 Bundle ID = 新 App**，推送 token 与 App Attest 都要重来，所以 M2 开始前这些必须落地 |
 | 29 | **首批用户范围与合规** | 隐私政策、数据保留、数据出境等随用户所在地区不同；请你确认首批用户范围（我只列检查项，不给法律结论） |
 
-## 13. 现有原型（仅供参考，不代表已批准的实现）
+## 13. M1 实现状态（2026-12-22；自动化部分完成，等你真机验收）
 
-位置：`approval-hub/server`、`approval-hub/cli`、`approval-hub/integrations`。内容：仅 approve/deny 的 hub、CLI 与 Claude/Codex hook 适配器、ntfy 过渡通道、APNs 客户端、29 个服务端测试 + 18 个 CLI 测试（本机通过）。**未部署、未构建镜像、没有修改你真实的 `~/.claude` 与 `~/.codex` 配置。**
+> 本节取代原先的"现有原型"说明。原型（单租户、approve/deny 二选一）已备份为 `archive/prototype-v0/`（仅本机，不入库）；M1 在其基础设施层之上按本设计重写了领域层。
 
-调研与 M0 后发现原型里有三处需要在 M1 修正：**① 请求 ID 只有 64 位随机数**（应 ≥128 位）；**② ntfy 过渡通道在 iOS 上是否可用未证实**（见 C8；F16 仍未证实）；**③ 违背 D0 的默认行为**：CLI 的 `onTimeout` **默认是 `deny`**（`cli/approve.mjs:45`；`integrations/config.example.json` 也写了 `"onTimeout": "deny"`），并保留了 `onError: deny` 选项。应改为只回落本地提示——`onTimeout: ask`（交还本地提示）的行为原型里已存在且有测试，M1 把它变成唯一行为并删掉 deny 选项。原型还缺 lease、回执、签名、choice/text、绑定码、`seq`/`version`、`defer`、`PostToolUse`/`Stop` 撤销、宽限期推送、MCP 适配器、最小载荷等本设计中的大部分能力，所以第 8 题的建议是保留壳、重写领域层。
+**位置**：`approval-hub/server`（hub）、`approval-hub/cli`（`approve` 命令与 hook 适配器）、`approval-hub/integrations`（Claude Code / Codex 配置片段）。仓库：`c4po/unstick`（公开，分支 `initial-import`）。零依赖，Node ≥ 22.13（服务端用 `node:sqlite`）。**未部署、未构建镜像、没有修改你真实的 `~/.claude` 与 `~/.codex` 配置、没有向 Apple 后台注册任何东西。**
 
-**多用户（v0.5）**：原型是**单租户**——`integrations/config.example.json` 只有一个 `url` 加一枚 agent `token`，数据库里没有用户维度。好消息是它的 `tokens` 表已区分 `agent` / `device` 两种类型、只存 sha256 哈希、支持吊销与 `last_used_at`，与 3.7 的凭证分权同构；M1 重写领域层时直接加上 `user_id`（P10）。
+**已实现（M1 范围）**
+
+- 多租户数据模型：`user / device / key / ask / audit`，每用户 `seq`、每 Ask `version`；`hub_id` + `ahk_` 发送密钥（Basic）+ `dvc_` 设备凭证（Bearer）；发送密钥永远不能回答或管理账号（P11）；统一 401（F2）；跨租户 404（F7）；开户 `POST /v1/register`（限速、可关闭、可要邀请码）。
+- Ask 模型：`approval / choice / text / notify`；状态机 `pending → answered | expired | cancelled | superseded | undeliverable`；`accept / decline / defer`；≥128 位 ID、2 位绑定码、单一等待者、幂等键、`replaces`、`thread`、长轮询、lease（`agent_gone`）、重启恢复。
+- D0 语义：hook 在任何失败下**什么都不输出**并以 0 退出，只有人类显式的 accept/decline 才会输出 allow/deny；超时/不可达/未答/defer 一律回落本地提示。`PostToolUse`、`Stop`、`SessionEnd`、`SIGTERM` 撤销已发出的手机提问；本机待办文件使这些事件在没有待办时**零网络**；宽限期（30 s）+ 手动离开模式 + `approve off`。
+- 安全：文本脱敏与清洗（线性时间）、风险分级与上调、payload hash、nonce、一次性签名链接（GET 只出确认页，POST 才决定；high 风险拒绝链接）、配额与限速、反向代理后的来源地址处理。
+- 通道：APNs（多租户路由、替换式撤回、410 标记不可达）、ntfy 过渡通道（纯文字 + 链接，主题为 ≥ 24 位全库唯一的秘密）。
+- 文档：[API.md](API.md)（线上格式）、[M1-PROGRESS.md](M1-PROGRESS.md)（决定、覆盖矩阵、评审）、[RUNBOOK-M1.md](RUNBOOK-M1.md)（真机验收）。
+- 测试：服务端 215（单元、集成、混沌、状态机属性、跨租户契约、评审回归）；CLI 65（含真实载荷、真实子进程与信号）。独立评审的发现见 M1-PROGRESS"评审"。
+
+**原型的三个问题**：① 请求 ID 64 位 → **已改为 128 位**；② ntfy 在 iOS 上是否可用 → **仍未证实（F16）**，所以每条消息都带文字链接，并以确认页兜底，待你真机验收；③ 违背 D0 的 deny-on-timeout/error → **选项已删除**，"绝不输出 deny，除非人类拒绝"有测试断言。
+
+**M1 有意没做的**：App / NSE / Watch（M2）；PreToolUse 硬规则、grant、服务端放行策略；App Attest 与旧账号清理（M2）；`extend`（B16，M2）；MCP 适配器与 `AskUserQuestion` 代答（M3）；L2 设备签名、自动"离开"判定、熔断与折叠摘要（M4）；Ask/审计保留期与清理（M5，**公开开放注册前必须完成**）；设备凭证轮换/吊销流程（M2）。ntfy 通道无法撤回已发出的文字（APNs 通道会替换）。
+
+**已知限制**：能改写自己 hook 配置文件的 agent 可以把 hook 指向别处；hook 是给人用的便利，不是约束 agent 的沙箱。

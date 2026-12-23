@@ -44,9 +44,24 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: 批准高风险操作前，用 Face ID 确认是你本人。
+        NSLocalNetworkUsageDescription: 连接你放在局域网里的 Unstick 服务（自托管或测试用）。
+        # Lets the app talk to a plain-http hub on the local network (self-hosting / testing); every other host must be https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     dependencies:
       - target: UnstickNSE
       - target: UnstickWatch
+  UnstickTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Unstick
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.tests
+        GENERATE_INFOPLIST_FILE: YES
   UnstickNSE:
     type: app-extension
     platform: iOS
@@ -85,3 +100,11 @@ targets:
         CFBundleDisplayName: Unstick
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.bonesoul.unstick
+schemes:
+  Unstick:
+    build:
+      targets:
+        Unstick: all
+        UnstickTests: [test]
+    test:
+      targets: [UnstickTests]

@@ -50,7 +50,7 @@
 
 ## 测试与 edge case 对应（M1 行所列的 ID）
 
-测试：`cd server && npm test`（215）；`cd cli && npm test`（65，约 30 s，含一个真实等 10 s 的过期用例）。
+测试：`cd server && npm test`（216）；`cd cli && npm test`（65，约 30 s，含一个真实等 10 s 的过期用例）。
 
 | edge case | 覆盖 |
 |---|---|

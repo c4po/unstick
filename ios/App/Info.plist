@@ -22,6 +22,15 @@
 	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>批准高风险操作前，用 Face ID 确认是你本人。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>连接你放在局域网里的 Unstick 服务（自托管或测试用）。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

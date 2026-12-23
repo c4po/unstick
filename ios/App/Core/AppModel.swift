@@ -1,0 +1,265 @@
+import Foundation
+import UIKit
+import UserNotifications
+
+/// All app state. Main-actor isolated; the network and the queue do their work off it.
+@MainActor
+final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    enum Phase { case loading, needsSetup, ready }
+
+    @Published var phase: Phase = .loading
+    @Published var asks: [Ask] = []
+    @Published var cache: [String: Ask] = [:]
+    @Published var hubURL: URL?
+    @Published var hubId: String?
+    @Published var error: String?
+    @Published var busy = false
+    @Published var apnsToken: String?
+    @Published var tokenRegistered = false
+    @Published var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @Published var queueCount = 0
+    @Published var openAskId: String?
+    @Published var newAccount: RegisterResponse?
+    @Published var lastSync: Date?
+
+    let queue: AnswerQueue
+    private var credential: String?
+    private let defaults: UserDefaults
+
+    #if DEBUG
+    static let apnsEnv = "sandbox"       // a development-signed build gets sandbox tokens
+    #else
+    static let apnsEnv = "production"
+    #endif
+
+    init(queue: AnswerQueue = AnswerQueue(fileURL: AnswerQueue.defaultURL()), defaults: UserDefaults = .standard) {
+        self.queue = queue
+        self.defaults = defaults
+    }
+
+    var client: HubClient? {
+        guard let hubURL, let credential else { return nil }
+        return HubClient(baseURL: hubURL, credential: credential)
+    }
+
+    // MARK: lifecycle
+
+    func bootstrap() async {
+        if let s = defaults.string(forKey: "hubURL"), let u = URL(string: s), let c = Keychain.get("device-credential") {
+            hubURL = u
+            credential = c
+            hubId = defaults.string(forKey: "hubId")
+            phase = .ready
+            await refreshNotificationStatus()
+            await sync()
+        } else {
+            phase = .needsSetup
+        }
+    }
+
+    /// Everything that should be true whenever the app comes to the front.
+    func sync() async {
+        await flushQueue()
+        await refresh()
+        await registerTokenIfNeeded()
+    }
+
+    // MARK: account
+
+    func createAccount(urlText: String, registerToken: String) async {
+        guard let url = HubClient.normalizeURL(urlText) else { error = "服务器地址不对"; return }
+        await run {
+            let c = HubClient(baseURL: url, credential: nil)
+            let r = try await c.register(deviceName: UIDevice.current.name, apnsToken: self.apnsToken, apnsEnv: Self.apnsEnv, registerToken: registerToken)
+            self.store(url: url, credential: r.device.credential, hubId: r.hubId)
+            self.tokenRegistered = self.apnsToken != nil
+            self.newAccount = r
+        }
+        if phase == .ready { await afterSetup() }
+    }
+
+    func connect(urlText: String, credential: String) async {
+        guard let url = HubClient.normalizeURL(urlText) else { error = "服务器地址不对"; return }
+        let cred = credential.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cred.hasPrefix("dvc_") else { error = "设备凭证以 dvc_ 开头"; return }
+        await run {
+            let me = try await HubClient(baseURL: url, credential: cred).me()
+            self.store(url: url, credential: cred, hubId: me.hubId)
+        }
+        if phase == .ready { await afterSetup() }
+    }
+
+    func disconnect() async {
+        Keychain.delete("device-credential")
+        defaults.removeObject(forKey: "hubURL")
+        defaults.removeObject(forKey: "hubId")
+        credential = nil
+        hubURL = nil
+        hubId = nil
+        asks = []
+        cache = [:]
+        tokenRegistered = false
+        await queue.clear()
+        queueCount = 0
+        phase = .needsSetup
+    }
+
+    private func store(url: URL, credential: String, hubId: String) {
+        _ = Keychain.set(credential, for: "device-credential")
+        defaults.set(url.absoluteString, forKey: "hubURL")
+        defaults.set(hubId, forKey: "hubId")
+        self.credential = credential
+        self.hubURL = url
+        self.hubId = hubId
+        self.phase = .ready
+    }
+
+    private func afterSetup() async {
+        _ = await NotificationCoordinator.shared.requestAuthorization()
+        await refreshNotificationStatus()
+        await sync()
+    }
+
+    // MARK: push token
+
+    func onToken(_ hex: String) {
+        apnsToken = hex
+        tokenRegistered = false
+        Task { await registerTokenIfNeeded() }
+    }
+
+    func registerTokenIfNeeded() async {
+        guard let client, let token = apnsToken, !tokenRegistered else { return }
+        do {
+            try await client.setApnsToken(token, env: Self.apnsEnv, name: UIDevice.current.name)
+            tokenRegistered = true
+        } catch {
+            self.error = "推送注册失败：\(error.localizedDescription)"
+        }
+    }
+
+    func refreshNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        if notificationStatus == .authorized || notificationStatus == .provisional {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    // MARK: asks
+
+    func refresh() async {
+        guard let client else { return }
+        do {
+            let list = try await client.pending()
+            asks = list.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
+            for a in list { cache[a.id] = a }
+            lastSync = Date()
+            if error?.hasPrefix("无法连接") == true { error = nil }
+        } catch let e as HubError where e.isUnauthorized {
+            error = "设备凭证已失效，请断开后重新连接"
+        } catch {
+            self.error = "无法连接服务器：\(error.localizedDescription)"
+        }
+    }
+
+    func load(_ id: String) async {
+        guard let client else { return }
+        if let a = try? await client.ask(id) { cache[id] = a }
+    }
+
+    func openAsk(_ id: String) {
+        openAskId = id
+        Task { await refresh(); await load(id) }
+    }
+
+    func ask(_ id: String) -> Ask? { cache[id] ?? asks.first { $0.id == id } }
+
+    /// The human answered. Queue first (so a tap is never lost), then deliver.
+    @discardableResult
+    func submit(askId: String, nonce: String, action: String, optionId: String?, text: String? = nil, via: String) async -> [DeliveryResult] {
+        await queue.enqueue(askId: askId, nonce: nonce, action: action, optionId: optionId, text: text, via: via)
+        queueCount = await queue.count
+        let results = await flushQueue()
+        await load(askId)
+        await refresh()
+        return results
+    }
+
+    @discardableResult
+    func flushQueue() async -> [DeliveryResult] {
+        guard let client else { return [] }
+        let results = await BackgroundTime.run("flush answers") { await self.queue.flush(using: client) }
+        queueCount = await queue.count
+        return results
+    }
+
+    // MARK: notification entry points
+
+    func answerFromNotification(_ push: HubPush, buttonId: String) async {
+        guard credential != nil, let nonce = push.nonce, let (action, optionId) = PushAction.answer(forButton: buttonId) else { return }
+        await submit(askId: push.askId, nonce: nonce, action: action, optionId: optionId, via: "notification")
+    }
+
+    func sendReceipt(_ askId: String, kind: String) async {
+        try? await client?.receipt(askId, kind: kind)
+    }
+
+    // MARK: diagnostics (D12)
+
+    func diagnose() async -> [String] {
+        guard let url = hubURL else { return ["没有配置服务器"] }
+        var lines = ["服务器：\(url.absoluteString)"]
+        let started = Date()
+        do { try await HubClient(baseURL: url, credential: nil).health(); lines.append("✓ 服务器可达（\(Int(Date().timeIntervalSince(started) * 1000)) ms）") }
+        catch { lines.append("✗ 服务器不可达：\(error.localizedDescription)") }
+        if let c = client {
+            do { let me = try await c.me(); lines.append("✓ 凭证有效（账号 \(me.hubId)\(me.paused ? "，已暂停" : "")）") }
+            catch { lines.append("✗ 凭证检查失败：\(error.localizedDescription)") }
+        }
+        lines.append("通知权限：\(notificationStatus.label)")
+        lines.append(apnsToken == nil ? "✗ 还没有拿到推送 token" : (tokenRegistered ? "✓ 推送 token 已登记到服务器" : "… 推送 token 尚未登记"))
+        lines.append("待发送的答案：\(queueCount)")
+        return lines
+    }
+
+    // MARK: helpers
+
+    private func run(_ work: () async throws -> Void) async {
+        busy = true
+        error = nil
+        defer { busy = false }
+        do { try await work() } catch { self.error = error.localizedDescription }
+    }
+}
+
+extension UNAuthorizationStatus {
+    var label: String {
+        switch self {
+        case .authorized: return "已允许"
+        case .provisional: return "临时允许"
+        case .ephemeral: return "临时"
+        case .denied: return "已拒绝（到系统设置里打开）"
+        default: return "尚未询问"
+        }
+    }
+}
+
+/// F27: an action tapped on a locked phone gets little time and a slow network. Ask iOS to keep us alive while we deliver.
+enum BackgroundTime {
+    private final class Box { var id = UIBackgroundTaskIdentifier.invalid }
+
+    @MainActor
+    static func run<T>(_ name: String, _ work: () async -> T) async -> T {
+        let box = Box()
+        box.id = UIApplication.shared.beginBackgroundTask(withName: name) {
+            UIApplication.shared.endBackgroundTask(box.id)
+            box.id = .invalid
+        }
+        defer {
+            if box.id != .invalid { UIApplication.shared.endBackgroundTask(box.id) }
+        }
+        return await work()
+    }
+}

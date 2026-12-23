@@ -1,0 +1,45 @@
+{
+  "hub_id": "SV4W-1S32-RX5",
+  "paused": false,
+  "away": false,
+  "away_until": null,
+  "created_at": "2027-01-15T08:00:00.000Z",
+  "keys": [
+    {
+      "id": "key_XMBZYR5P15BXJVVG26C0",
+      "name": "default",
+      "scope": "ask",
+      "paused": false,
+      "rate_per_min": null,
+      "daily_quota": null,
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "rotating_until": null
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_EKPFKK4QDE6Q9JPP8PPG",
+      "name": "fixture phone",
+      "apns_env": null,
+      "reachable": false,
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "last_seen_at": "2027-01-15T08:00:00.000Z"
+    }
+  ],
+  "usage": {
+    "pending": 0,
+    "asks_24h": 0,
+    "limits": {
+      "max_pending_per_key": 50,
+      "max_pending_per_user": 200,
+      "rate_per_min": 60,
+      "daily_quota": 2000
+    }
+  },
+  "notifiers": [
+    "rec"
+  ],
+  "ntfy_topic_set": false
+}

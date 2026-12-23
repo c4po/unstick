@@ -1,21 +1,37 @@
 import SwiftUI
 
-// Placeholder: M2 builds the real app (onboarding, pending list, detail, answer, key management).
-// This shell exists so Xcode can register the identifiers and signing profiles.
-@main
-struct UnstickApp: App {
-    var body: some Scene {
-        WindowGroup { ContentView() }
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Must happen before launch finishes: a tap on a notification button can be what launched us (F20/F26).
+        UNUserNotificationCenter.current().delegate = NotificationCoordinator.shared
+        NotificationCoordinator.shared.registerCategories()
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
+        Task { @MainActor in AppModel.shared.onToken(hex) }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Task { @MainActor in AppModel.shared.error = "无法注册推送：\(error.localizedDescription)" }
     }
 }
 
-struct ContentView: View {
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "hand.tap").font(.system(size: 48))
-            Text("Unstick").font(.largeTitle.bold())
-            Text("M2 placeholder").foregroundStyle(.secondary)
+@main
+struct UnstickApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var model = AppModel.shared
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(model)
+                .task { await model.bootstrap() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active, model.phase == .ready { Task { await model.refreshNotificationStatus(); await model.sync() } }
+                }
         }
-        .padding()
     }
 }

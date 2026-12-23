@@ -3,7 +3,7 @@ import SwiftUI
 struct OnboardingView: View {
     @EnvironmentObject var model: AppModel
     @State private var mode = 0
-    @State private var url = ""
+    @State private var url = BuildConfig.defaultHubURL()
     @State private var inviteToken = ""
     @State private var credential = ""
 

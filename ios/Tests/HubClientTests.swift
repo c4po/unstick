@@ -48,6 +48,36 @@ final class HubClientTests: XCTestCase {
         XCTAssertNil(b["text"])
     }
 
+    func testSendTestRequestPostsTheTypeWithTheDeviceCredential() async throws {
+        StubURLProtocol.handler = { _ in (201, json(["id": "ask_TEST", "status": "pending"])) }
+        let r = try await client().sendTestRequest(type: "choice")
+        XCTAssertEqual(r.id, "ask_TEST")
+        XCTAssertNil(r.deduplicated)
+        let seen = try XCTUnwrap(StubURLProtocol.seen.first)
+        XCTAssertEqual(seen.request.httpMethod, "POST")
+        XCTAssertEqual(seen.request.url?.path, "/v1/test-request")
+        XCTAssertEqual(seen.request.value(forHTTPHeaderField: "authorization"), "Bearer dvc_TEST")
+        XCTAssertEqual(jsonBody(seen.body)["type"] as? String, "choice")
+    }
+
+    func testSendTestRequestReportsAnAlreadyWaitingSample() async throws {
+        StubURLProtocol.handler = { _ in (200, json(["id": "ask_TEST", "status": "pending", "deduplicated": true])) }
+        let r = try await client().sendTestRequest()
+        XCTAssertEqual(r.deduplicated, true)
+        XCTAssertEqual(jsonBody(try XCTUnwrap(StubURLProtocol.seen.first).body)["type"] as? String, "approval", "default type")
+    }
+
+    func testSendTestRequestRateLimitIsAHubError() async {
+        StubURLProtocol.handler = { _ in (429, json(["error": ["code": "rate_limited", "message": "too many test requests"]])) }
+        do {
+            _ = try await client().sendTestRequest()
+            XCTFail("expected an error")
+        } catch let e as HubError {
+            XCTAssertEqual(e.status, 429)
+            XCTAssertEqual(e.code, "rate_limited")
+        } catch { XCTFail("wrong error \(error)") }
+    }
+
     func testErrorEnvelopeBecomesHubError() async {
         StubURLProtocol.handler = { _ in (409, json(["error": ["code": "already_answered", "message": "this ask is already answered"]])) }
         do {

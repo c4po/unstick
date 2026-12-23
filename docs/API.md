@@ -184,6 +184,15 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | `DELETE /v1/keys/{id}` | revoke; queued asks cancelled (`key_revoked`) |
 | `GET/PUT /v1/devices`, `DELETE /v1/devices/{id}` | manage devices / APNs tokens (the last device cannot be removed). The list marks the asking device with `current: true` |
 
+### `POST /v1/test-request` — send yourself a sample ask *(device only)*
+
+Body (optional): `{ "type": "approval" | "choice" | "text" }`, default `approval`. The hub creates a sample ask for **this account's own devices** and pushes it
+through the normal path, so a person (and App Review) can try the notification buttons, the Watch, the AirPods read-out and the in-app list without an agent.
+The ask is attributed to a built-in sender called **Unstick test**: a key that was born revoked, so no secret exists for it, nothing can authenticate as it,
+and it is not in the key list. Samples are low risk, `mode: async` (no agent lease, so they are not cancelled as `agent_gone`), expire after 10 minutes, and
+nothing is ever run: the answer is only recorded. The text follows `HUB_LANG`. Answers: `201` with the ask (agent view); `200` with `deduplicated: true` (and the existing ask) if a
+sample of that type is still waiting, so pressing the button twice does not pile requests onto the phone; `400` unknown type; `403` agent credentials; `409 paused`; `429 rate_limited` (default 30 per account per hour, `HUB_TEST_REQUESTS_PER_HOUR`).
+
 ### Push content
 
 What the hub puts in an APNs push is a server setting, `HUB_PUSH_CONTENT`:

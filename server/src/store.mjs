@@ -258,6 +258,13 @@ export class Store {
     return out;
   }
 
+  /** A waiting, unexpired ask of this type from this key, if there is one (the app's test requests use it so samples do not pile up). */
+  pendingOfType(keyId, type) {
+    return this.db
+      .prepare(`SELECT * FROM asks WHERE key_id = ? AND type = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 1`)
+      .get(keyId, type, this.now());
+  }
+
   #checkQuotas(user, key, now) {
     const c = this.cfg;
     const perMin = key.rate_per_min ?? c.ratePerMin;

@@ -78,6 +78,39 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(late.categoryIdentifier, PushCategory.open)
     }
 
+    func testTestRequestAgainstTheRealHub() async throws {
+        let baseString = try env("UNSTICK_CONTRACT_URL")
+        let base = try XCTUnwrap(URL(string: baseString))
+        let reg = try await HubClient(baseURL: base, credential: nil).register(deviceName: "contract test-request", apnsToken: nil, apnsEnv: "sandbox", registerToken: nil)
+        let app = HubClient(baseURL: base, credential: reg.device.credential)
+
+        let sent = try await app.sendTestRequest(type: "choice")
+        let pending = try await app.pending()
+        let ask = try XCTUnwrap(pending.first { $0.id == sent.id }, "the sample is in the device's pending list")
+        XCTAssertEqual(ask.type, "choice")
+        XCTAssertEqual(ask.origin?.keyName, "Unstick test")
+        XCTAssertEqual(ask.options?.count, 3)
+
+        // the same sample again while it waits is not a second request
+        let again = try await app.sendTestRequest(type: "choice")
+        XCTAssertEqual(again.id, sent.id)
+        XCTAssertEqual(again.deduplicated, true)
+
+        // the hidden sender is not one of the account's keys, and an unknown type is refused
+        let me = try await app.me()
+        XCTAssertEqual(me.keys?.map(\.name), ["default"])
+        do { _ = try await app.sendTestRequest(type: "notify"); XCTFail("notify is not a test type") }
+        catch let e as HubError { XCTAssertEqual(e.status, 400) }
+
+        // and it can be answered like any other ask, through the same queue code path
+        let view = try await app.ask(sent.id)
+        let opt = try XCTUnwrap(view.options?.first)
+        let q = QueuedAnswer(askId: sent.id, nonce: try XCTUnwrap(view.nonce), action: "accept", optionId: opt.id, text: nil, via: "app", idempotencyKey: UUID().uuidString, createdAt: Date())
+        _ = try await app.answer(q)
+        let done = try await app.ask(sent.id)
+        XCTAssertEqual(done.status, "answered")
+    }
+
     func testAccountManagementAgainstTheRealHub() async throws {
         let baseString = try env("UNSTICK_CONTRACT_URL")
         let base = try XCTUnwrap(URL(string: baseString))

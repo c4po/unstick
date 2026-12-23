@@ -31,6 +31,8 @@ final class AppModel: ObservableObject {
     @Published var issuedKey: IssuedKey?
     /// Errors of account actions are shown next to those actions, not in the ask list.
     @Published var accountError: String?
+    /// The outcome of the last "send a test request", shown next to the buttons.
+    @Published var testRequestNote: String?
 
     let queue: AnswerQueue
     private var credential: String?
@@ -304,6 +306,16 @@ final class AppModel: ObservableObject {
     func setAway(_ away: Bool, hours: Int? = nil) async { await perform { try await $0.setAway(away, forSeconds: hours.map { $0 * 3600 }) } }
 
     func setAnnounce(_ on: Bool) async { await perform { try await $0.setAnnounce(on) } }
+
+    /// "Send a test request": a sample ask arrives like a real one (push, Watch, the list). The result is shown next to the button.
+    func sendTestRequest(_ type: String) async {
+        testRequestNote = nil
+        var result: TestRequestResult?
+        let ok = await perform { result = try await $0.sendTestRequest(type: type) }
+        guard ok, let result else { return }
+        testRequestNote = result.deduplicated == true ? "已经有一条测试请求在等你回答了。" : "已发送，几秒内会收到通知；也可以直接在列表里打开。"
+        await sync()
+    }
 
     func removeDevice(_ device: DeviceInfo) async { await perform { try await $0.removeDevice(device.id) } }
 

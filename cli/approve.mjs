@@ -343,7 +343,7 @@ export function decisionToHookOutput(ask, { source }) {
   if (!ask || ask.status !== 'answered' || !ask.answer) return '';
   if (ask.type !== undefined && ask.type !== 'approval') return ''; // a notice the hub auto-completed is not a permission
   const a = ask.answer;
-  if (a.human === false) return ''; // only a person's answer counts, never a system transition
+  if (a.human !== true) return ''; // only a person's answer counts; anything that does not positively say so (system transitions, future answer kinds) is no opinion
   if (a.action === 'accept') return hookOut({ behavior: 'allow' });
   if (a.action === 'decline') {
     const d = { behavior: 'deny', message: declineMessage(a) };
@@ -358,6 +358,9 @@ export function decisionToHookOutput(ask, { source }) {
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
 /** PermissionRequest hook. `signals: true` only for the real process (tests drive the pure path). */
+/** Tools that belong to the hub itself (its MCP server, M3). A permission question about asking a human is never itself put to a human. */
+export const SELF_TOOLS = /^mcp__(?:approval-hub|unstick)__/;
+
 export async function runPermissionHook(source, { stdin, cfg, log = (m) => console.error(`approve: ${m}`), signals = false }) {
   let input;
   try {
@@ -368,6 +371,7 @@ export async function runPermissionHook(source, { stdin, cfg, log = (m) => conso
   }
   if (!input || typeof input !== 'object' || Array.isArray(input) || typeof input.tool_name !== 'string' || !input.tool_name) return ''; // not a tool-permission payload: never invent a question
   if (input.hook_event_name && input.hook_event_name !== 'PermissionRequest') return '';
+  if (SELF_TOOLS.test(input.tool_name)) return ''; // A16: the hub's own tools ask the human themselves; wrapping them would ask twice about asking
   if (isOff(cfg)) return '';
   if (!isConfigured(cfg)) {
     log('not configured; stepping aside (local prompt only)');
@@ -659,6 +663,9 @@ async function cmdDoctor(cfg, env) {
     const has = (needle) => text.includes(needle);
     const hasMain = /approve hook claude(?![-\w])/.test(text);
     hasMain ? ok('Claude Code: PermissionRequest hook found in ~/.claude/settings.json') : note('Claude Code: no `approve hook claude` in ~/.claude/settings.json (may be configured per project; see integrations/claude-code/settings.snippet.json)');
+    if (/"Bash\(\s*(?:\S*\/)?approve[^"]*\)"/.test(text)) {
+      note('⚠ ~/.claude/settings.json has an allow rule for the `approve` command. Agents could then run `approve` without asking you; remove it (the hooks do not need it).');
+    }
     if (hasMain) {
       has('approve hook claude-post') || note('Claude Code: add the PostToolUse hook (`approve hook claude-post`) so answering locally withdraws the phone prompt');
       has('approve hook claude-stop') || note('Claude Code: add the Stop/SessionEnd hook (`approve hook claude-stop`) to withdraw leftovers when a session ends');
@@ -675,8 +682,18 @@ async function cmdDoctor(cfg, env) {
   return bad ? EXIT.error : EXIT.ok;
 }
 
+/** Environment variables an agent harness sets for the commands it runs. */
+export const looksLikeAgent = (env) => Object.keys(env).some((k) => /^(CLAUDECODE$|CLAUDE_CODE_|CODEX_)/.test(k));
+
 async function cmdRegister(cfg, rest, env) {
-  const v = parseOr(rest, { url: { type: 'string' }, 'device-name': { type: 'string' }, token: { type: 'string' }, force: { type: 'boolean' }, 'agent-name': { type: 'string' } });
+  const v = parseOr(rest, { url: { type: 'string' }, 'device-name': { type: 'string' }, token: { type: 'string' }, force: { type: 'boolean' }, 'agent-name': { type: 'string' }, 'show-device-credential': { type: 'boolean' } });
+  // Sign-up creates an account and rewrites the config that every hook trusts. A prompt-injected agent that can run
+  // this command could point the hooks at an account it controls and approve its own actions, so only a person at a
+  // terminal may do it. (Scripts/CI can opt in explicitly.)
+  const person = process.stdin.isTTY && process.stdout.isTTY && !looksLikeAgent(env);
+  if (!person && env.APPROVAL_HUB_ALLOW_REGISTER !== '1') {
+    throw new Error('`approve register` must be run by a person in a terminal, not by an agent or a script: it creates an account and rewrites the config your hooks trust (set APPROVAL_HUB_ALLOW_REGISTER=1 to override for CI)');
+  }
   const url = (v.url ?? cfg.url).replace(/\/+$/, '');
   if (!url) throw new Error('--url is required');
   if (existsSync(cfg.configFile) && !v.force) throw new Error(`${cfg.configFile} already exists; use --force to replace it`);
@@ -688,21 +705,34 @@ async function cmdRegister(cfg, rest, env) {
   writeFileSync(cfg.configFile, `${JSON.stringify(conf, null, 2)}\n`, { mode: 0o600 });
   chmodSync(cfg.configFile, 0o600);
   console.log(`signed up: hub ${r.body.hub_id}\nagent key saved to ${cfg.configFile} (mode 600). It can ask and notify, but never answer.`);
-  console.log(`\nDEVICE CREDENTIAL (shown once — this belongs on your phone, NOT on agent machines):\n${r.body.device.credential}`);
+  if (v['show-device-credential']) {
+    console.log(`\nDEVICE CREDENTIAL (shown once — this belongs on your phone, NOT on agent machines):\n${r.body.device.credential}`);
+  } else {
+    console.log('\nA device credential (the thing that can ANSWER questions) was created but not shown: it must never sit on a machine that runs agents. The app creates its own account; use --show-device-credential only for development.');
+  }
   void env;
   return EXIT.ok;
 }
 
-async function readStdin(timeoutMs = 10_000) {
-  if (process.stdin.isTTY) return '';
-  return Promise.race([
-    (async () => {
-      let s = '';
-      for await (const c of process.stdin) s += c;
-      return s;
-    })(),
-    sleep(timeoutMs).then(() => ''),
-  ]);
+/** Reads a hook payload. UTF-8 is decoded across chunk boundaries (a multibyte character can straddle two chunks). */
+export async function readStdin(stream = process.stdin, timeoutMs = 10_000) {
+  if (stream.isTTY) return '';
+  stream.setEncoding?.('utf8');
+  let timer;
+  try {
+    return await Promise.race([
+      (async () => {
+        let s = '';
+        for await (const c of stream) s += c;
+        return s;
+      })(),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(''), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function main(argv, env = process.env, { stdin } = {}) {

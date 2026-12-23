@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { PassThrough } from 'node:stream';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { closeAll, sleep, startHub, until } from '../../server/test/helpers.mjs';
 import {
   actionFromTool, awaitAsk, buildAskFromHook, canonical, corrKey, decisionToHookOutput, declineMessage, isOff,
-  loadConfig, parseDuration, runPermissionHook, runPostToolUse, runSessionEnd,
+  loadConfig, looksLikeAgent, parseDuration, readStdin, runPermissionHook, runPostToolUse, runSessionEnd,
 } from '../approve.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -45,9 +46,11 @@ function spawnCli(args, { env = {}, input } = {}) {
   });
   if (input !== undefined) child.stdin.end(typeof input === 'string' ? input : JSON.stringify(input));
   else child.stdin.end();
-  return { child, done };
+  return { child, done, stderr: () => stderr };
 }
 const run = (args, opts) => spawnCli(args, opts).done;
+/** Waits until the process has said (on stderr) that it is waiting — the line is printed right after its signal handlers are installed. */
+const waiting = (proc) => until(() => /check code/.test(proc.stderr()), 5000);
 
 /** Real payloads captured from Claude Code in M0 (e4): the PermissionRequest and the PostToolUse of the same call. */
 const evidence = readFileSync(join(ROOT, 'm0', 'evidence', 'e4.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).input).filter(Boolean);
@@ -94,6 +97,8 @@ const waitPhone = async (t, n = 1) => {
   await until(async () => (await t.phonePending()).length >= n, 5000);
   return t.phonePending();
 };
+/** `approve register` insists on a person at a terminal; tests are scripts, so they opt in explicitly. */
+const OPT_IN = { APPROVAL_HUB_ALLOW_REGISTER: '1' };
 const decision = (stdout) => JSON.parse(stdout).hookSpecificOutput.decision;
 
 // ───────────────────────── pure helpers ─────────────────────────
@@ -149,7 +154,7 @@ describe('real payloads + correlation', () => {
 });
 
 describe('decision → hook output (only an explicit human answer prints anything)', () => {
-  const ans = (answer, status = 'answered') => ({ status, answer });
+  const ans = (answer, status = 'answered') => ({ status, answer: answer && { human: true, ...answer } }); // the hub marks a person's answer human:true
 
   test('accept → allow, identical shape for Claude Code and Codex', () => {
     for (const source of ['claude-code', 'codex']) {
@@ -191,6 +196,8 @@ describe('decision → hook output (only an explicit human answer prints anythin
       assert.equal(decisionToHookOutput({ status: 'answered', type: 'notify', answer: { action: 'accept', human: false } }, { source }), '', 'a delivered notice is not a permission');
       assert.equal(decisionToHookOutput({ status: 'answered', type: 'choice', answer: { action: 'accept', human: true } }, { source }), '', 'only approvals can allow');
       assert.equal(decisionToHookOutput({ status: 'answered', type: 'approval', answer: { action: 'accept', human: false } }, { source }), '', 'a system transition is not a person');
+      assert.equal(decisionToHookOutput({ status: 'answered', type: 'approval', answer: { action: 'accept' } }, { source }), '', 'an answer that does not positively say a person gave it is no opinion');
+      assert.equal(decisionToHookOutput({ status: 'answered', type: 'approval', answer: { action: 'decline', human: 'yes' } }, { source }), '');
       assert.equal(decisionToHookOutput(null, { source }), '');
       assert.equal(decisionToHookOutput(undefined, { source }), '');
     }
@@ -247,6 +254,27 @@ describe('config + local switch', () => {
     writeFileSync(join(cfg.stateDir, 'off'), String(Date.now() - 1));
     assert.equal(isOff(cfg), false);
     assert.equal(existsSync(join(cfg.stateDir, 'off')), false, 'expired switch is tidied up');
+  });
+
+  test('readStdin decodes UTF-8 across chunk boundaries (a split multibyte character must not become U+FFFD)', async () => {
+    const text = `${'€'.repeat(30_000)}日本語🙂${'€'.repeat(10)}`;
+    const bytes = Buffer.from(text);
+    const stream = new PassThrough();
+    // chunks of 7 bytes: guaranteed to cut through 3- and 4-byte characters
+    for (let i = 0; i < bytes.length; i += 7) stream.write(bytes.subarray(i, i + 7));
+    stream.end();
+    const got = await readStdin(stream, 5000);
+    assert.equal(got.length, text.length);
+    assert.equal(got.includes('\uFFFD'), false);
+    assert.equal(got, text);
+    assert.equal(await readStdin(Object.assign(new PassThrough(), { isTTY: true })), '');
+  });
+
+  test('looksLikeAgent recognises harness environments', () => {
+    assert.equal(looksLikeAgent({ CLAUDECODE: '1' }), true);
+    assert.equal(looksLikeAgent({ CLAUDE_CODE_ENTRYPOINT: 'cli' }), true);
+    assert.equal(looksLikeAgent({ CODEX_SANDBOX: 'seatbelt' }), true);
+    assert.equal(looksLikeAgent({ HOME: '/x', PATH: '/bin' }), false);
   });
 
   test('parseDuration', () => {
@@ -479,6 +507,23 @@ describe('hook — every failure falls back to the local prompt (prints nothing,
     assert.match(r.stderr, /not configured/);
   });
 
+  test("the hub's own MCP tools are exempt (A16): no question, no pending file, no network", async () => {
+    const t = await tenant(hub);
+    const before = (await t.phonePending()).length;
+    for (const tool_name of ['mcp__unstick__ask_human', 'mcp__approval-hub__ask_human', 'mcp__unstick__notify']) {
+      const r = await run(['hook', 'claude'], { env: t.env, input: perm(sid(), 'ignored', { tool_name, tool_input: { question: 'ok?' } }) });
+      silent(r, tool_name);
+    }
+    assert.deepEqual(t.pendingFiles(), []);
+    assert.equal((await t.phonePending()).length, before, 'nothing was sent to the hub');
+    // look-alikes are NOT exempt: only the hub's own server prefix is
+    const other = hookOf('claude', t, perm(sid(), 'ignored', { tool_name: 'mcp__unstick-evil__run', tool_input: { x: 1 } }));
+    const [ask] = await waitPhone(t);
+    assert.match(ask.title + JSON.stringify(ask.action), /unstick-evil/);
+    assert.equal((await t.answer(ask.id, { action: 'decline', option_id: 'deny' })).status, 200);
+    await other.done;
+  });
+
   test('hub unreachable (nothing listening)', async () => {
     const t = await tenant(hub, { env: { APPROVAL_HUB_URL: 'http://127.0.0.1:9' } });
     const r = await run(['hook', 'claude'], { env: t.env, input: perm(sid(), 'ls') });
@@ -550,6 +595,7 @@ describe('hook — every failure falls back to the local prompt (prints nothing,
     await run(['on'], { env: live.env });
     const h = hookOf('claude', live, perm(sid(), 'ls'));
     await waitPhone(live);
+    await waiting(h);
     h.child.kill('SIGTERM');
     await h.done;
   });
@@ -637,6 +683,7 @@ describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s 
     const t = await tenant(hub);
     const h = hookOf('claude', t, perm(sid(), 'rm -rf build'));
     const [ask] = await waitPhone(t);
+    await waiting(h);
     h.child.kill('SIGTERM');
     const r = await h.done;
     assert.equal(r.code, 0);
@@ -650,6 +697,7 @@ describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s 
     const t = await tenant(hub);
     const h = hookOf('codex', t, perm(sid(), 'echo hi'));
     const [ask] = await waitPhone(t);
+    await waiting(h); // the ask is visible on the hub a moment before the CLI has its response and has installed its handlers
     h.child.kill('SIGINT');
     await h.done;
     const v = (await t.view(ask.id)).body;
@@ -772,6 +820,7 @@ describe('approve ask / notify / away / status / doctor / register', () => {
     const t = await tenant(hub);
     const a = spawnCli(['ask', '--title', 'Hold on', '--detail', 'x'], { env: t.env });
     const [ask] = await waitPhone(t);
+    await waiting(a);
     a.child.kill('SIGINT');
     const r = await a.done;
     assert.equal(r.code, 130);
@@ -857,10 +906,20 @@ describe('approve ask / notify / away / status / doctor / register', () => {
     assert.match(r.stdout, /add the Stop\/SessionEnd hook/);
   });
 
+  test('doctor warns when an allow rule would let agents run `approve` without asking', async () => {
+    const t = await tenant(hub);
+    mkdirSync(join(t.home, '.claude'), { recursive: true });
+    writeFileSync(join(t.home, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['Bash(approve:*)'] }, hooks: { PermissionRequest: [{ hooks: [{ type: 'command', command: 'approve hook claude' }] }] } }));
+    const r = await run(['doctor'], { env: t.env });
+    assert.match(r.stdout, /⚠.*allow rule for the `approve` command/);
+    writeFileSync(join(t.home, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['Bash(git status:*)'] } }));
+    assert.doesNotMatch((await run(['doctor'], { env: t.env })).stdout, /allow rule for the `approve`/);
+  });
+
   test('register: signs up, writes a 0600 config, keeps the device credential OUT of it, refuses to overwrite', async () => {
     const home = mkdtempSync(join(base, 'unstick-reg-'));
     const env = { HOME: home };
-    let r = await run(['register', '--url', hub.base, '--agent-name', 'claude-code@testbox'], { env });
+    let r = await run(['register', '--url', hub.base, '--agent-name', 'claude-code@testbox', '--show-device-credential'], { env: { ...env, ...OPT_IN } });
     assert.equal(r.code, 0, r.stderr);
     const file = join(home, '.config', 'approval-hub', 'config.json');
     assert.equal(statSync(file).mode & 0o777, 0o600);
@@ -879,16 +938,39 @@ describe('approve ask / notify / away / status / doctor / register', () => {
     r = await run(['status'], { env });
     assert.equal(r.code, 0, r.stderr);
     assert.match(r.stdout, /^ok /);
-    r = await run(['register', '--url', hub.base], { env });
+    r = await run(['register', '--url', hub.base], { env: { ...env, ...OPT_IN } });
     assert.equal(r.code, 3);
     assert.match(r.stderr, /--force/);
-    r = await run(['register', '--url', hub.base, '--force'], { env });
+    r = await run(['register', '--url', hub.base, '--force'], { env: { ...env, ...OPT_IN } });
     assert.equal(r.code, 0);
+  });
+
+  test('register is for a person at a terminal: refused for agents and non-interactive callers, never prints the device credential by default', async () => {
+    const home = mkdtempSync(join(base, 'unstick-reg-'));
+    const file = join(home, '.config', 'approval-hub', 'config.json');
+    // no terminal (as when an agent runs it through a shell tool) → refused, nothing created
+    let r = await run(['register', '--url', hub.base], { env: { HOME: home } });
+    assert.equal(r.code, 3);
+    assert.match(r.stderr, /must be run by a person/);
+    assert.equal(existsSync(file), false);
+    // an agent environment is refused even with the CI opt-in missing, and even when the opt-in is present it is a deliberate act
+    r = await run(['register', '--url', hub.base], { env: { HOME: home, CLAUDECODE: '1' } });
+    assert.equal(r.code, 3);
+    assert.equal(existsSync(file), false);
+    const before = (await hub.api('GET', '/v1/capabilities')).status;
+    assert.equal(before, 200);
+    // opted in: works, but the credential that can ANSWER is not printed unless asked for
+    r = await run(['register', '--url', hub.base], { env: { HOME: home, ...OPT_IN } });
+    assert.equal(r.code, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /dvc_/);
+    assert.match(r.stdout, /not shown/);
+    assert.equal(existsSync(file), true);
+    secrets.add(JSON.parse(readFileSync(file, 'utf8')).key);
   });
 
   test('register respects a closed hub', async () => {
     const closed = await startHub({ realTime: true, env: { HUB_REGISTRATION: 'closed' } });
-    const r = await run(['register', '--url', closed.base], { env: { HOME: mkdtempSync(join(base, 'unstick-reg-')) } });
+    const r = await run(['register', '--url', closed.base], { env: { HOME: mkdtempSync(join(base, 'unstick-reg-')), ...OPT_IN } });
     assert.equal(r.code, 3);
     assert.match(r.stderr, /registration_closed|closed/);
   });

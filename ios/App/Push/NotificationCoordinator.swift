@@ -1,14 +1,19 @@
 import Foundation
 import UIKit
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Owns the notification centre: categories (merged, F26/D13), permission, and what happens when the human taps.
+///
+/// Main-actor isolated ON PURPOSE. The delegate methods below are `async`; if the class is not isolated, Swift runs them
+/// on a background thread and then calls UserNotifications' completion handler from that thread, and UIKit asserts
+/// "Call must be made on main thread" - the app crashed after EVERY notification tap or button (device crash logs, 2026-12-23).
+@MainActor
 final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationCoordinator()
 
     /// F26: `setNotificationCategories` REPLACES the whole set. Always merge with what is already registered (a future
     /// notification extension registers per-ask categories), otherwise taps on those notifications reach nobody.
-    func registerCategories() {
+    nonisolated func registerCategories() {   // its callbacks arrive on a background queue
         let center = UNUserNotificationCenter.current()
         let ours = Self.categories()
         let ourIds = Set(ours.map(\.identifier))
@@ -18,7 +23,7 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         }
     }
 
-    static func categories() -> Set<UNNotificationCategory> {
+    nonisolated static func categories() -> Set<UNNotificationCategory> {
         let allow = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [])
         let allowUnlocked = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [.authenticationRequired])
         let deny = UNNotificationAction(identifier: PushAction.deny, title: "拒绝", options: [.destructive])
@@ -33,7 +38,7 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
 
     func requestAuthorization() async -> Bool {
         let ok = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-        if ok { await MainActor.run { UIApplication.shared.registerForRemoteNotifications() } }
+        if ok { UIApplication.shared.registerForRemoteNotifications() }
         return ok
     }
 
@@ -42,7 +47,7 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let push = HubPush(userInfo: notification.request.content.userInfo)
         Log.event("willPresent ask=\(push?.askId ?? "-") resolved=\(push?.resolved ?? false)")
-        await MainActor.run { Task { await AppModel.shared.refresh() } }
+        Task { await AppModel.shared.refresh() }
         if push?.resolved == true { return [.list] }   // the quiet "handled elsewhere" replacement
         return [.banner, .list, .sound]
     }
@@ -52,7 +57,7 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         Log.event("didReceive action=\(response.actionIdentifier) route=\(route)")
         switch route {
         case .open(let id):
-            await MainActor.run { AppModel.shared.openAsk(id) }
+            AppModel.shared.openAsk(id)
         case .answer(let push, let buttonId):
             // Approve / Deny pressed on the notification (lock screen, banner, or the Watch).
             await AppModel.shared.answerFromNotification(push, buttonId: buttonId)

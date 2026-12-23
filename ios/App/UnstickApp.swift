@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Log.event("didFinishLaunching options=\(launchOptions?.keys.map(\.rawValue) ?? [])")
@@ -11,11 +12,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
-        Task { @MainActor in AppModel.shared.onToken(hex) }
+        AppModel.shared.onToken(hex)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Task { @MainActor in AppModel.shared.error = "无法注册推送：\(error.localizedDescription)" }
+        AppModel.shared.error = "无法注册推送：\(error.localizedDescription)"
     }
 }
 

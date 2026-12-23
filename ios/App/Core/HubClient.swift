@@ -94,6 +94,34 @@ struct HubClient {
 
     func me() async throws -> MeResponse { try await request("GET", "v1/me") }
 
+    // MARK: account (device credential only)
+
+    func createKey(name: String, scope: String) async throws -> KeySecret {
+        try await request("POST", "v1/keys", body: ["name": name, "scope": scope])
+    }
+
+    func rotateKey(_ id: String) async throws -> KeySecret { try await request("POST", "v1/keys/\(id)/rotate") }
+
+    func pauseKey(_ id: String, paused: Bool) async throws -> KeyInfo {
+        try await request("POST", "v1/keys/\(id)/pause", body: ["paused": paused])
+    }
+
+    func revokeKey(_ id: String) async throws { let _: OkResponse = try await request("DELETE", "v1/keys/\(id)") }
+
+    /// The account-wide off switch: new asks are refused and agents fall back to their local prompts.
+    func setPaused(_ paused: Bool) async throws { let _: OkResponse = try await request("POST", "v1/pause", body: ["paused": paused]) }
+
+    /// Away mode only removes the push grace period. `forSeconds` nil = until switched off.
+    func setAway(_ away: Bool, forSeconds: Int? = nil) async throws {
+        var body: [String: Any] = ["away": away]
+        if away, let forSeconds { body["for_sec"] = forSeconds }
+        let _: OkResponse = try await request("PUT", "v1/presence", body: body)
+    }
+
+    func removeDevice(_ id: String) async throws { let _: OkResponse = try await request("DELETE", "v1/devices/\(id)") }
+
+    func deleteAccount() async throws { let _: OkResponse = try await request("DELETE", "v1/me") }
+
     func pending() async throws -> [Ask] {
         let list: AskList = try await request("GET", "v1/asks?status=pending")
         return list.asks

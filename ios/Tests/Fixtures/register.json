@@ -1,13 +1,13 @@
 {
-  "hub_id": "SV4W-1S32-RX5",
+  "hub_id": "KK0E-EVFV-DTK",
   "agent_key": {
-    "id": "key_XMBZYR5P15BXJVVG26C0",
+    "id": "key_P7DTV6SDNRR6AR47WT70",
     "name": "default",
     "scope": "ask",
     "secret": "ahk_FIXTURE_ONLY_NOT_A_REAL_KEY_000000000000000"
   },
   "device": {
-    "id": "dev_EKPFKK4QDE6Q9JPP8PPG",
+    "id": "dev_N54FQQJZZ8WP23JT1PHG",
     "credential": "dvc_FIXTURE_ONLY_NOT_A_REAL_CREDENTIAL_0000000"
   },
   "note": "The agent key secret and the device credential are shown once and cannot be recovered."

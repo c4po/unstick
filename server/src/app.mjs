@@ -273,7 +273,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
     send(res, 200, {
       ...common,
       keys: accounts.listKeys(user),
-      devices: accounts.listDevices(user),
+      devices: accounts.listDevices(user).map((d) => ({ ...d, current: d.id === auth.device.id })),
       usage: accounts.usage(user),
       notifiers: notifier.channels,
       ntfy_topic_set: !!user.ntfy_topic,
@@ -334,7 +334,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
 
   // ───────────────────────── devices ─────────────────────────
 
-  route('GET', '/v1/devices', ['device'], async ({ res, auth }) => send(res, 200, { devices: accounts.listDevices(auth.user) }));
+  route('GET', '/v1/devices', ['device'], async ({ res, auth }) => send(res, 200, { devices: accounts.listDevices(auth.user).map((d) => ({ ...d, current: d.id === auth.device.id })) }));
 
   route('PUT', '/v1/devices', ['device'], async ({ req, res, auth }) => {
     const b = await readJson(req);

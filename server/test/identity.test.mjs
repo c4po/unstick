@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { startHub, closeAll } from './helpers.mjs';
+import { newDeviceCredential, sha256 } from '../src/util.mjs';
 
 after(closeAll);
 
@@ -224,6 +225,22 @@ describe('devices and account (F9, F10)', () => {
     await h.api('PUT', '/v1/devices', { device: u.device, body: { apns_token: tok, apns_env: 'sandbox' } });
     assert.equal(h.hub.accounts.pushTargets(t.user.id).length, 0);
     assert.equal(h.hub.accounts.pushTargets(u.user.id).length, 1);
+  });
+
+  test('the device list says which device is asking (so the app never removes itself by accident)', async () => {
+    const t = await h.signup();
+    const ipad = newDeviceCredential();
+    h.db
+      .prepare('INSERT INTO devices(id, user_id, name, cred_hash, created_at, last_seen_at) VALUES(?,?,?,?,?,?)')
+      .run('dev_SECOND00000000000000', t.user.id, 'iPad', sha256(ipad), 1_900_000_000_000, 1_900_000_000_000);
+    for (const path of ['/v1/me', '/v1/devices']) {
+      const first = (await h.api('GET', path, { device: t.device })).body.devices;
+      assert.deepEqual(first.map((d) => [d.name, d.current]), [['test phone', true], ['iPad', false]], path);
+      const second = (await h.api('GET', path, { device: ipad })).body.devices;
+      assert.deepEqual(second.map((d) => [d.name, d.current]), [['test phone', false], ['iPad', true]], path);
+    }
+    // an agent key never sees the device list at all
+    assert.equal((await h.api('GET', '/v1/devices', { agent: t.agent })).status, 403);
   });
 
   test('you cannot revoke your only device', async () => {

@@ -9,6 +9,106 @@ final class ContractTests: XCTestCase {
         return v
     }
 
+    /// An agent, speaking plain HTTP exactly as a CLI would, to prove what the app's key management really does to it.
+    private func agentAsk(_ base: URL, hubId: String, secret: String) async throws -> (status: Int, code: String?) {
+        var req = URLRequest(url: base.appendingPathComponent("v1/asks"))
+        req.httpMethod = "POST"
+        req.setValue("Basic " + Data("\(hubId):\(secret)".utf8).base64EncodedString(), forHTTPHeaderField: "authorization")
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        // unique every time: the hub deduplicates identical asks (200 instead of 201)
+        let unique = UUID().uuidString
+        req.httpBody = json(["type": "approval", "title": "contract probe \(unique)", "action": ["kind": "bash", "command": "echo \(unique)"]])
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]).flatMap { ($0["error"] as? [String: Any])?["code"] as? String }
+        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, code)
+    }
+
+    func testAccountManagementAgainstTheRealHub() async throws {
+        let baseString = try env("UNSTICK_CONTRACT_URL")
+        let base = try XCTUnwrap(URL(string: baseString))
+        // its own account, so the asks it creates do not disturb the other test's pending list
+        let reg = try await HubClient(baseURL: base, credential: nil).register(deviceName: "contract keys", apnsToken: nil, apnsEnv: "sandbox", registerToken: nil)
+        let app = HubClient(baseURL: base, credential: reg.device.credential)
+        let hubId = reg.hubId
+
+        // the account as the app will draw it
+        var me = try await app.me()
+        XCTAssertEqual(me.keys?.map(\.name), ["default"])
+        XCTAssertEqual(me.devices?.map(\.isCurrent), [true])
+
+        // create a key; the agent can use it at once
+        let made = try await app.createKey(name: "contract-agent", scope: "ask")
+        var (status, _) = try await agentAsk(base, hubId: hubId, secret: made.secret)
+        XCTAssertEqual(status, 201)
+        me = try await app.me()
+        XCTAssertEqual(Set(me.keys?.map(\.name) ?? []), ["default", "contract-agent"])
+        XCTAssertNotNil(me.keys?.first { $0.name == "contract-agent" }?.lastUsedAt, "the app can show when a key was last used")
+        do { _ = try await app.createKey(name: "contract-agent", scope: "ask"); XCTFail("duplicate name") }
+        catch let e as HubError { XCTAssertEqual(e.code, "name_taken") }
+
+        // pause refuses new asks; resume restores them
+        let paused = try await app.pauseKey(made.id, paused: true)
+        XCTAssertTrue(paused.paused)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: made.secret)
+        XCTAssertEqual(status, 403)
+        _ = try await app.pauseKey(made.id, paused: false)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: made.secret)
+        XCTAssertEqual(status, 201)
+
+        // rotation: the new secret works, the old one still does for the overlap window
+        let rotated = try await app.rotateKey(made.id)
+        XCTAssertNotEqual(rotated.secret, made.secret)
+        XCTAssertNotNil(rotated.oldKeyValidUntil)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: rotated.secret)
+        XCTAssertEqual(status, 201)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: made.secret)
+        XCTAssertEqual(status, 201, "old key is valid during the overlap")
+        me = try await app.me()
+        XCTAssertNotNil(me.keys?.first { $0.id == made.id }?.rotationEnds)
+
+        // the account-wide off switch
+        try await app.setPaused(true)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: rotated.secret)
+        XCTAssertEqual(status, 409)
+        let pausedMe = try await app.me()
+        XCTAssertTrue(pausedMe.paused)
+        try await app.setPaused(false)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: rotated.secret)
+        XCTAssertEqual(status, 201)
+
+        // away mode
+        try await app.setAway(true, forSeconds: 3600)
+        me = try await app.me()
+        XCTAssertTrue(me.away)
+        XCTAssertNotNil(me.awayEnd)
+        try await app.setAway(false)
+        let backMe = try await app.me()
+        XCTAssertFalse(backMe.away)
+
+        // revoking kills the key for good
+        try await app.revokeKey(made.id)
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: rotated.secret)
+        XCTAssertEqual(status, 401)
+        let afterRevoke = try await app.me()
+        XCTAssertEqual(afterRevoke.keys?.map(\.name), ["default"])
+
+        // the only device cannot be removed (the app must never strand an account)
+        let meNow = try await app.me()
+        let only = try XCTUnwrap(meNow.devices?.first)
+        do { try await app.removeDevice(only.id); XCTFail("last device") }
+        catch let e as HubError { XCTAssertEqual(e.code, "last_device") }
+
+        // deleting the account: the phone's own credential stops working, and so does the default key
+        let defaultKey = reg.agentKey.secret
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: defaultKey)
+        XCTAssertEqual(status, 201)
+        try await app.deleteAccount()
+        do { _ = try await app.me(); XCTFail("credential should be dead") }
+        catch let e as HubError { XCTAssertTrue(e.isUnauthorized) }
+        (status, _) = try await agentAsk(base, hubId: hubId, secret: defaultKey)
+        XCTAssertEqual(status, 401)
+    }
+
     func testAppClientAgainstTheRealHub() async throws {
         let baseString = try env("UNSTICK_CONTRACT_URL")   // read first: a skip thrown inside XCTUnwrap would be reported as a failure
         let base = try XCTUnwrap(URL(string: baseString))

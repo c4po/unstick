@@ -172,7 +172,7 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | | |
 |---|---|
 | `POST /v1/register` *(public)* | Body `{device_name?, apns_token?, apns_env?}` (+ header `x-register-token` if the server demands an invitation). `201` → `{hub_id, agent_key:{id,name,scope,secret}, device:{id,credential}}`. **Secrets are shown once.** Rate-limited per address; closed with `HUB_REGISTRATION=closed` |
-| `GET /v1/me` | Agent: hub id, own key, paused/away, channels. Device: also keys, devices, usage |
+| `GET /v1/me` | Agent: hub id, own key, paused/away, channels. Device: also keys, devices (each with `current: true` for the device that is asking), usage |
 | `DELETE /v1/me` *(device)* | Deletes the account and everything under it (cascade); open long-polls are woken |
 | `POST /v1/pause` *(device)* | `{paused: bool}` — account-wide off switch: new asks get `409 paused` and hooks fall back to local prompts |
 | `PUT /v1/presence` *(device or ask-scope key)* | `{away: bool, for_sec?: 60..604800}` — away ⇒ no grace period. Grants nothing, so agents may set it |
@@ -181,7 +181,7 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | `POST /v1/keys/{id}/rotate` | new secret, old one valid for 24 h more |
 | `POST /v1/keys/{id}/pause` | `{paused: bool}`; pausing cancels the key's queued asks |
 | `DELETE /v1/keys/{id}` | revoke; queued asks cancelled (`key_revoked`) |
-| `GET/PUT /v1/devices`, `DELETE /v1/devices/{id}` | manage devices / APNs tokens (the last device cannot be removed) |
+| `GET/PUT /v1/devices`, `DELETE /v1/devices/{id}` | manage devices / APNs tokens (the last device cannot be removed). The list marks the asking device with `current: true` |
 
 ## 4. Discovery and health
 

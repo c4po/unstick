@@ -85,10 +85,96 @@ struct RegisterResponse: Codable {
     var device: Device
 }
 
-struct MeResponse: Codable {
+/// What the device sees of one agent key. The secret is never part of it (shown once, at creation/rotation).
+struct KeyInfo: Codable, Equatable, Identifiable {
+    var id: String
+    var name: String
+    var scope: String                 // "ask" | "notify_only"
+    var paused: Bool
+    var ratePerMin: Int?
+    var dailyQuota: Int?
+    var createdAt: String?
+    var lastUsedAt: String?
+    var lastUsedIp: String?
+    var rotatingUntil: String?        // the previous secret still works until then
+
+    var canAsk: Bool { scope == "ask" }
+    var scopeLabel: String { canAsk ? "可提问，也可发通知" : "只能发通知" }
+    var lastUsed: Date? { lastUsedAt.flatMap(Iso.parse) }
+    var rotationEnds: Date? { rotatingUntil.flatMap(Iso.parse) }
+}
+
+struct DeviceInfo: Codable, Equatable, Identifiable {
+    var id: String
+    var name: String?
+    var apnsEnv: String?
+    var reachable: Bool
+    var createdAt: String?
+    var lastSeenAt: String?
+    var current: Bool?                // the device that is asking (this phone)
+
+    var isCurrent: Bool { current == true }
+    var lastSeen: Date? { lastSeenAt.flatMap(Iso.parse) }
+}
+
+struct Usage: Codable, Equatable {
+    var pending: Int   // (the hub also sends asks_24h; digits make snake-case decoding brittle and the app does not show it)
+}
+
+/// `GET /v1/me` as a device sees it. The account lists are absent when an agent key asks, hence optional.
+struct MeResponse: Codable, Equatable {
     var hubId: String
     var paused: Bool
     var away: Bool
+    var awayUntil: String?
+    var keys: [KeyInfo]?
+    var devices: [DeviceInfo]?
+    var usage: Usage?
+
+    var awayEnd: Date? { awayUntil.flatMap(Iso.parse) }
+}
+
+/// A new secret, returned exactly once: by creating a key (`scope`, `hubId`) or rotating it (`oldKeyValidUntil`).
+struct KeySecret: Codable, Equatable {
+    var id: String
+    var name: String
+    var scope: String?
+    var secret: String
+    var hubId: String?
+    var oldKeyValidUntil: String?
+}
+
+/// Something the human must copy now, because the hub will never show it again.
+struct IssuedKey: Identifiable, Equatable {
+    var id: String
+    var hubId: String
+    var name: String
+    var secret: String
+    var agentLabel: String
+    /// e.g. "the old key keeps working until …" after a rotation.
+    var note: String?
+
+    init(register r: RegisterResponse) {
+        id = r.device.id
+        hubId = r.hubId
+        name = r.agentKey.name
+        secret = r.agentKey.secret
+        agentLabel = "claude-code@my-mac"
+        note = nil
+    }
+
+    init(secret s: KeySecret, hubId fallbackHubId: String, rotated: Bool) {
+        id = s.id + (rotated ? "-rotated" : "")
+        hubId = s.hubId ?? fallbackHubId
+        name = s.name
+        secret = s.secret
+        agentLabel = s.name
+        if rotated, let until = s.oldKeyValidUntil.flatMap(Iso.parse) {
+            note = "旧密钥在 \(until.formatted(date: .abbreviated, time: .shortened)) 之前仍然有效，到时自动失效。"
+        } else {
+            note = nil
+        }
+    }
 }
 
 struct OkResponse: Codable { var ok: Bool? }

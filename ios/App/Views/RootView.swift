@@ -12,8 +12,7 @@ struct RootView: View {
         case .ready:
             AskListView()
                 .sheet(item: Binding(get: { model.newAccount }, set: { model.newAccount = $0 })) { acct in
-                    AgentSetupView(account: acct)
-                        .interactiveDismissDisabled()
+                    AgentSetupView(key: IssuedKey(register: acct))
                 }
         }
     }

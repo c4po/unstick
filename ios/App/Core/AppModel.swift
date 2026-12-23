@@ -25,6 +25,12 @@ final class AppModel: ObservableObject {
     @Published var showSettings = false
     @Published var newAccount: RegisterResponse?
     @Published var lastSync: Date?
+    /// The account as the hub sees it: keys, devices, pause/away. Loaded when the settings screens open.
+    @Published var account: MeResponse?
+    /// A secret the human has to copy now (new or rotated key); the hub never shows it again.
+    @Published var issuedKey: IssuedKey?
+    /// Errors of account actions are shown next to those actions, not in the ask list.
+    @Published var accountError: String?
 
     let queue: AnswerQueue
     private var credential: String?
@@ -103,6 +109,9 @@ final class AppModel: ObservableObject {
         hubId = nil
         asks = []
         cache = [:]
+        account = nil
+        issuedKey = nil
+        accountError = nil
         tokenRegistered = false
         await queue.clear()
         queueCount = 0
@@ -210,6 +219,65 @@ final class AppModel: ObservableObject {
 
     func sendReceipt(_ askId: String, kind: String) async {
         try? await client?.receipt(askId, kind: kind)
+    }
+
+    // MARK: account management (keys, pause/away, devices)
+
+    func refreshAccount() async {
+        guard let client else { return }
+        do { account = try await client.me() }
+        catch let e as HubError where e.isUnauthorized { accountError = "设备凭证已失效，请断开后重新连接" }
+        catch { accountError = "读取账号失败：\(error.localizedDescription)" }
+    }
+
+    /// Runs one account action, then re-reads the account so the screen shows what the hub now says.
+    @discardableResult
+    private func perform(_ work: (HubClient) async throws -> Void) async -> Bool {
+        guard let client else { return false }
+        busy = true
+        accountError = nil
+        defer { busy = false }
+        do {
+            try await work(client)
+            await refreshAccount()
+            return true
+        } catch {
+            accountError = error.localizedDescription
+            return false
+        }
+    }
+
+    func createKey(name: String, scope: String) async -> Bool {
+        let hub = hubId ?? ""
+        return await perform { client in
+            let k = try await client.createKey(name: name.trimmingCharacters(in: .whitespacesAndNewlines), scope: scope)
+            self.issuedKey = IssuedKey(secret: k, hubId: hub, rotated: false)
+        }
+    }
+
+    func rotateKey(_ key: KeyInfo) async {
+        let hub = hubId ?? ""
+        await perform { client in
+            let k = try await client.rotateKey(key.id)
+            self.issuedKey = IssuedKey(secret: k, hubId: hub, rotated: true)
+        }
+    }
+
+    func setKeyPaused(_ key: KeyInfo, _ paused: Bool) async { await perform { _ = try await $0.pauseKey(key.id, paused: paused) } }
+
+    func revokeKey(_ key: KeyInfo) async -> Bool { await perform { try await $0.revokeKey(key.id) } }
+
+    func setAccountPaused(_ paused: Bool) async { await perform { try await $0.setPaused(paused) } }
+
+    func setAway(_ away: Bool, hours: Int? = nil) async { await perform { try await $0.setAway(away, forSeconds: hours.map { $0 * 3600 }) } }
+
+    func removeDevice(_ device: DeviceInfo) async { await perform { try await $0.removeDevice(device.id) } }
+
+    /// Irreversible: the hub deletes the account and everything under it. Afterwards this phone forgets it too.
+    func deleteAccount() async -> Bool {
+        let ok = await perform { try await $0.deleteAccount() }
+        if ok { await disconnect() }
+        return ok
     }
 
     // MARK: diagnostics (D12)

@@ -6,14 +6,27 @@ struct SettingsView: View {
     @State private var report: [String] = []
     @State private var checking = false
     @State private var confirmDisconnect = false
+    @State private var deviceToRemove: DeviceInfo?
+
+    private var account: MeResponse? { model.account }
 
     var body: some View {
         NavigationStack {
             Form {
+                if let e = model.accountError {
+                    Section { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
+                }
                 Section("账号") {
                     LabeledContent("服务器", value: model.hubURL?.absoluteString ?? "—")
                     LabeledContent("标识码", value: model.hubId ?? "—")
+                    NavigationLink {
+                        AgentKeysView()
+                    } label: {
+                        LabeledContent("Agent 密钥", value: account?.keys.map { "\($0.count) 把" } ?? "")
+                    }
                 }
+                controls
+                devices
                 Section("通知") {
                     LabeledContent("权限", value: model.notificationStatus.label)
                     LabeledContent("推送 token", value: model.apnsToken.map { String($0.prefix(8)) + "…" } ?? "未获取")
@@ -36,15 +49,84 @@ struct SettingsView: View {
                 }
                 Section {
                     Button("断开连接", role: .destructive) { confirmDisconnect = true }
+                    NavigationLink("删除账号…") { DeleteAccountView() }.foregroundStyle(.red)
                 } footer: {
-                    Text("只清除这台设备上的凭证；账号和 agent 密钥仍在服务器上。")
+                    Text("「断开连接」只清除这台设备上的凭证，账号和 agent 密钥仍在服务器上；「删除账号」会删掉服务器上的一切。")
                 }
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
+            .task { await model.refreshAccount() }
+            .refreshable { await model.refreshAccount() }
             .confirmationDialog("断开后这台设备不再收到请求，也无法回答。", isPresented: $confirmDisconnect, titleVisibility: .visible) {
                 Button("断开连接", role: .destructive) { Task { await model.disconnect(); dismiss() } }
+            }
+            .confirmationDialog(
+                deviceToRemove.map { "移除「\($0.name ?? "未命名设备")」？它将不再收到请求。" } ?? "",
+                isPresented: Binding(get: { deviceToRemove != nil }, set: { if !$0 { deviceToRemove = nil } }),
+                titleVisibility: .visible,
+                presenting: deviceToRemove
+            ) { d in
+                Button("移除", role: .destructive) { Task { await model.removeDevice(d) } }
+            }
+        }
+    }
+
+    // MARK: pause and away
+
+    @ViewBuilder private var controls: some View {
+        Section {
+            Toggle("暂停所有请求", isOn: Binding(
+                get: { account?.paused ?? false },
+                set: { v in Task { await model.setAccountPaused(v) } }
+            ))
+            .disabled(account == nil || model.busy)
+            if account?.away == true {
+                LabeledContent("离开模式") {
+                    if let end = account?.awayEnd { Text("到 \(end.formatted(date: .omitted, time: .shortened))") } else { Text("已开启") }
+                }
+                Button("关闭离开模式") { Task { await model.setAway(false) } }
+            } else {
+                Menu("开启离开模式") {
+                    Button("4 小时") { Task { await model.setAway(true, hours: 4) } }
+                    Button("8 小时") { Task { await model.setAway(true, hours: 8) } }
+                    Button("24 小时") { Task { await model.setAway(true, hours: 24) } }
+                    Button("直到我关闭") { Task { await model.setAway(true) } }
+                }
+                .disabled(account == nil || model.busy)
+            }
+        } header: { Text("开关") } footer: {
+            Text("暂停：agent 的新请求不再推送给你，回到各自的本地确认。离开模式：请求不再等 30 秒宽限期，立刻推送到手机。")
+        }
+    }
+
+    // MARK: devices
+
+    @ViewBuilder private var devices: some View {
+        if let list = account?.devices, !list.isEmpty {
+            Section {
+                ForEach(list) { d in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(d.name ?? "未命名设备")
+                            if d.isCurrent { Text("这台").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.blue.opacity(0.15), in: Capsule()) }
+                        }
+                        HStack(spacing: 6) {
+                            Text(d.reachable ? "可接收推送" : "收不到推送")
+                            if let seen = d.lastSeen { Text("· 最近活动 ") + Text(seen, style: .relative) + Text("前") }
+                        }
+                        .font(.caption)
+                        .foregroundStyle(d.reachable ? Color.secondary : Color.orange)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        if !d.isCurrent && list.count > 1 {
+                            Button("移除", role: .destructive) { deviceToRemove = d }
+                        }
+                    }
+                }
+            } header: { Text("设备") } footer: {
+                Text(list.count > 1 ? "左滑移除其它设备；这台设备要用「断开连接」。" : "")
             }
         }
     }

@@ -1,12 +1,12 @@
 {
-  "hub_id": "SV4W-1S32-RX5",
+  "hub_id": "KK0E-EVFV-DTK",
   "paused": false,
-  "away": false,
-  "away_until": null,
+  "away": true,
+  "away_until": "2027-01-15T09:00:00.000Z",
   "created_at": "2027-01-15T08:00:00.000Z",
   "keys": [
     {
-      "id": "key_XMBZYR5P15BXJVVG26C0",
+      "id": "key_P7DTV6SDNRR6AR47WT70",
       "name": "default",
       "scope": "ask",
       "paused": false,
@@ -16,16 +16,29 @@
       "last_used_at": null,
       "last_used_ip": null,
       "rotating_until": null
+    },
+    {
+      "id": "key_5KTQJ1ARQZ9M6R85XAK0",
+      "name": "codex@laptop",
+      "scope": "notify_only",
+      "paused": true,
+      "rate_per_min": null,
+      "daily_quota": null,
+      "created_at": "2027-01-15T08:00:00.000Z",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "rotating_until": "2027-01-16T08:00:00.000Z"
     }
   ],
   "devices": [
     {
-      "id": "dev_EKPFKK4QDE6Q9JPP8PPG",
+      "id": "dev_N54FQQJZZ8WP23JT1PHG",
       "name": "fixture phone",
       "apns_env": null,
       "reachable": false,
       "created_at": "2027-01-15T08:00:00.000Z",
-      "last_seen_at": "2027-01-15T08:00:00.000Z"
+      "last_seen_at": "2027-01-15T08:00:00.000Z",
+      "current": true
     }
   ],
   "usage": {

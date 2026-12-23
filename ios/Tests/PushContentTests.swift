@@ -147,6 +147,87 @@ final class PushContentTests: XCTestCase {
         XCTAssertEqual(out.categoryIdentifier, PushCategory.approvalHigh)
     }
 
+    // MARK: choice buttons
+
+    private func choicePush(_ ask: Ask) -> UNNotificationContent { minimalPush(askId: ask.id, category: PushCategory.open, extra: ["type": "choice"]) }
+
+    private static func encode(_ ask: Ask) throws -> Data {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return try e.encode(ask)
+    }
+
+    private func choiceAsk(options: [(String, String)], multi: Bool = false, risk: String = "low") throws -> Ask {
+        var ask = try Fixture.decode(Ask.self, "ask-choice-pending")
+        ask.options = options.map { AskOption(id: $0.0, label: $0.1) }
+        ask.spec = AskSpec(multi: multi)
+        ask.risk = risk
+        return ask
+    }
+
+    func testAShortLowRiskChoiceBecomesRealButtons() async throws {
+        let ask = try choiceAsk(options: [("staging", "Staging"), ("prod", "Production")])
+        let data = try Self.encode(ask)
+        StubURLProtocol.handler = { _ in (200, data) }
+        var registered: [UNNotificationCategory] = []
+        let b = PushContentBuilder(config: { self.cfg }, session: StubURLProtocol.session, language: "zh", registerCategory: { registered.append($0) })
+        let (out, outcome) = await b.build(choicePush(ask))
+        XCTAssertEqual(outcome, .rendered)
+        let cat = try XCTUnwrap(registered.first)
+        XCTAssertEqual(registered.count, 1)
+        XCTAssertTrue(cat.identifier.hasPrefix(PushCategory.dynamicPrefix))
+        XCTAssertEqual(out.categoryIdentifier, cat.identifier)
+        XCTAssertEqual(cat.actions.map(\.identifier), ["opt:staging", "opt:prod"])
+        XCTAssertEqual(cat.actions.map(\.title), ["Staging", "Production"])
+    }
+
+    func testTheCategoryIdentifierIsStableAndDependsOnTheOptions() throws {
+        let a = try XCTUnwrap(PushContentBuilder.choiceCategory(for: choiceAsk(options: [("a", "A"), ("b", "B")])))
+        let again = try XCTUnwrap(PushContentBuilder.choiceCategory(for: choiceAsk(options: [("a", "A"), ("b", "B")])))
+        let other = try XCTUnwrap(PushContentBuilder.choiceCategory(for: choiceAsk(options: [("a", "A"), ("c", "B")])))
+        let relabelled = try XCTUnwrap(PushContentBuilder.choiceCategory(for: choiceAsk(options: [("a", "A"), ("b", "Bee")])))
+        XCTAssertEqual(a.identifier, again.identifier, "the same question must not pile up categories")
+        XCTAssertNotEqual(a.identifier, other.identifier)
+        XCTAssertNotEqual(a.identifier, relabelled.identifier, "buttons show labels, so a new label is a new category")
+        XCTAssertEqual(a.identifier.count, PushCategory.dynamicPrefix.count + 16)
+    }
+
+    func testChoicesThatDoNotFitStayOpenOnly() throws {
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: try choiceAsk(options: [("a", "A")])), "one option is not a choice")
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: try choiceAsk(options: [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D")])), "the Watch shows two buttons without scrolling")
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: try choiceAsk(options: [("a", "A"), ("b", "B")], multi: true)), "multi-select needs the app")
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: try choiceAsk(options: [("a", "A"), ("b", "B")], risk: "medium")))
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: try choiceAsk(options: [("a", "A"), ("b", "B")], risk: "high")))
+        var approval = try pendingFixture(); approval.risk = "low"
+        XCTAssertNil(PushContentBuilder.choiceCategory(for: approval), "approvals keep Approve / Deny")
+    }
+
+    func testLongLabelsAreClippedForTheButton() throws {
+        let cat = try XCTUnwrap(PushContentBuilder.choiceCategory(for: choiceAsk(options: [("a", "部署到生产环境并且通知团队里所有的人"), ("b", "No")])))
+        XCTAssertLessThanOrEqual(cat.actions[0].title.count, PushContentBuilder.maxButtonTitle)
+        XCTAssertTrue(cat.actions[0].title.hasSuffix("…"))
+        XCTAssertEqual(cat.actions[1].title, "No")
+    }
+
+    func testDangerOptionsAreDestructiveButtons() throws {
+        var ask = try choiceAsk(options: [("go", "Go"), ("stop", "Stop")])
+        ask.options?[1].style = "danger"
+        let cat = try XCTUnwrap(PushContentBuilder.choiceCategory(for: ask))
+        XCTAssertFalse(cat.actions[0].options.contains(.destructive))
+        XCTAssertTrue(cat.actions[1].options.contains(.destructive))
+    }
+
+    func testAFailedFetchNeverRegistersButtons() async throws {
+        let ask = try choiceAsk(options: [("a", "A"), ("b", "B")])
+        StubURLProtocol.handler = { _ in (500, Data()) }
+        var registered: [UNNotificationCategory] = []
+        let b = PushContentBuilder(config: { self.cfg }, session: StubURLProtocol.session, language: "zh", registerCategory: { registered.append($0) })
+        let (out, outcome) = await b.build(choicePush(ask))
+        guard case .fetchFailed = outcome else { return XCTFail("expected fetchFailed, got \(outcome)") }
+        XCTAssertTrue(registered.isEmpty)
+        XCTAssertEqual(out.categoryIdentifier, PushCategory.open, "never a button on content that was not seen")
+    }
+
     func testSharedConfigRoundTrip() {
         let savedURL = Keychain.get(SharedConfig.urlAccount)
         let savedCred = Keychain.get(SharedConfig.credentialAccount)

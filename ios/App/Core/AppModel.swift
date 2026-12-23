@@ -225,7 +225,28 @@ final class AppModel: ObservableObject {
 
     func answerFromNotification(_ push: HubPush, buttonId: String) async {
         guard credential != nil, let nonce = push.nonce, let (action, optionId) = PushAction.answer(forButton: buttonId) else { return }
-        await submit(askId: push.askId, nonce: nonce, action: action, optionId: optionId, via: "notification")
+        let results = await submit(askId: push.askId, nonce: nonce, action: action, optionId: optionId, via: "notification")
+        await reportRefusals(results, push: push)
+    }
+
+    /// The human typed or dictated the answer to a free-text question on the notification (the Watch's text input, or inline on the iPhone).
+    func answerTextFromNotification(_ push: HubPush, text: String) async {
+        guard credential != nil, let nonce = push.nonce else { return }
+        let results = await submit(askId: push.askId, nonce: nonce, action: "accept", optionId: nil, text: text, via: "notification")
+        await reportRefusals(results, push: push)
+    }
+
+    /// An answer given on a notification has no screen to show an error on. If the hub refuses it for good (too long, wrong
+    /// nonce…), say so with a local notification that opens the ask, instead of letting the answer vanish silently.
+    private func reportRefusals(_ results: [DeliveryResult], push: HubPush) async {
+        for case .rejected(let id, let code) in results where id == push.askId {
+            let c = UNMutableNotificationContent()
+            c.title = "回答没有送达"
+            c.body = "服务器拒绝了这个回答（\(code)）。点开重新回答。"
+            c.userInfo = ["hub": ["v": 1, "id": push.askId, "type": push.type ?? "text", "resolved": true]]
+            let req = UNNotificationRequest(identifier: "refused-\(push.askId)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
+            try? await UNUserNotificationCenter.current().add(req)
+        }
     }
 
     func sendReceipt(_ askId: String, kind: String) async {

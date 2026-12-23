@@ -27,12 +27,15 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         let allow = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [])
         let allowUnlocked = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [.authenticationRequired])
         let deny = UNNotificationAction(identifier: PushAction.deny, title: "拒绝", options: [.destructive])
+        let reply = UNTextInputNotificationAction(identifier: PushAction.reply, title: "回答", options: [], textInputButtonTitle: "发送", textInputPlaceholder: "说出或输入你的回答")
         return [
             UNNotificationCategory(identifier: PushCategory.approval, actions: [allow, deny], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: PushCategory.approvalUnlock, actions: [allowUnlocked, deny], intentIdentifiers: [], options: []),
             // High risk: approving is only possible in the app (Face ID). Denying is always safe, so it stays one tap.
             UNNotificationCategory(identifier: PushCategory.approvalHigh, actions: [deny], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: PushCategory.open, actions: [], intentIdentifiers: [], options: []),
+            // Free text: on the Watch the action opens the system input (dictation, scribble or keyboard); on the iPhone an inline field.
+            UNNotificationCategory(identifier: PushCategory.text, actions: [reply], intentIdentifiers: [], options: []),
         ]
     }
 
@@ -53,7 +56,8 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let route = NotificationRouter.route(actionIdentifier: response.actionIdentifier, userInfo: response.notification.request.content.userInfo)
+        let typed = (response as? UNTextInputNotificationResponse)?.userText
+        let route = NotificationRouter.route(actionIdentifier: response.actionIdentifier, userInfo: response.notification.request.content.userInfo, userText: typed)
         Log.event("didReceive action=\(response.actionIdentifier) route=\(route)")
         switch route {
         case .open(let id):
@@ -61,6 +65,8 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
         case .answer(let push, let buttonId):
             // Approve / Deny pressed on the notification (lock screen, banner, or the Watch).
             await AppModel.shared.answerFromNotification(push, buttonId: buttonId)
+        case .answerText(let push, let text):
+            await AppModel.shared.answerTextFromNotification(push, text: text)
         case .ignore:
             break
         }

@@ -133,6 +133,12 @@ final class PushTests: XCTestCase {
     func testCategoriesMatchTheHubAndTheRiskLevels() throws {
         let cats = Dictionary(uniqueKeysWithValues: NotificationCoordinator.categories().map { ($0.identifier, $0) })
         XCTAssertEqual(Set(cats.keys), Set(PushCategory.all))
+        XCTAssertEqual(PushCategory.text, "ASK_TEXT")
+        let text = try XCTUnwrap(cats[PushCategory.text])
+        XCTAssertEqual(text.actions.map(\.identifier), [PushAction.reply])
+        let reply = try XCTUnwrap(text.actions.first as? UNTextInputNotificationAction, "free text must open the system text input (Watch: dictation)")
+        XCTAssertEqual(reply.textInputButtonTitle, "发送")
+        XCTAssertFalse(reply.options.contains(.authenticationRequired), "a text answer is low risk by construction; high risk never gets this category")
         XCTAssertEqual(PushCategory.approval, "APPROVAL")
         XCTAssertEqual(PushCategory.approvalUnlock, "APPROVAL_UNLOCK")
         XCTAssertEqual(PushCategory.approvalHigh, "APPROVAL_HIGH")

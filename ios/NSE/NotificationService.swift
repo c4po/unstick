@@ -13,10 +13,21 @@ final class NotificationService: UNNotificationServiceExtension {
     override func didReceive(_ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
         lock.withLock { handler = contentHandler; best = request.content }
         Task {
-            let (content, outcome) = await PushContentBuilder().build(request.content)
+            let (content, outcome) = await PushContentBuilder(registerCategory: Self.register).build(request.content)
             log.info("nse outcome=\(String(describing: outcome), privacy: .public)")
             finish(Self.annotated(content, outcome))
         }
+    }
+
+    /// Adds one per-question category to the ones already registered (F26: never replace the set), keeping at most a dozen of them.
+    private static let maxDynamicCategories = 12
+    private static func register(_ category: UNNotificationCategory) async {
+        let center = UNUserNotificationCenter.current()
+        var kept = await center.notificationCategories().filter { $0.identifier != category.identifier }
+        let dynamic = kept.filter { $0.identifier.hasPrefix(PushCategory.dynamicPrefix) }
+        for old in dynamic.prefix(max(0, dynamic.count - (maxDynamicCategories - 1))) { kept.remove(old) }
+        kept.insert(category)
+        center.setNotificationCategories(kept)
     }
 
     /// Development builds say on the notification itself why the text could not be fetched; release builds stay silent.

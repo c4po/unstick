@@ -314,6 +314,19 @@ describe('APNs channel, full content (per-user routing, F7)', () => {
     assert.match(apns.received[0].payload.aps.alert.body, /Staging \/ Prod/);
   });
 
+  test('a free-text question can be answered on the notification itself, unless it is high risk', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    apns.received.length = 0;
+    await t.ask({ type: 'text', action: undefined, title: 'commit message?' });
+    await until(() => apns.received.length >= 1);
+    assert.equal(apns.received[0].payload.aps.category, 'ASK_TEXT');
+    apns.received.length = 0;
+    await t.ask({ type: 'text', action: undefined, title: 'the root password?', risk: 'high' });
+    await until(() => apns.received.length >= 1);
+    assert.equal(apns.received[0].payload.aps.category, 'ASK_OPEN');
+  });
+
   test('APNs 410 / BadDeviceToken marks the device unreachable so we stop pushing (F9)', async () => {
     const t = await h.signup({ reachable: false });
     await setToken(t, TOKEN_B);
@@ -532,6 +545,7 @@ describe('APNs channel, minimal content (the default: F12/E1/F16)', () => {
     assert.equal(await cat({ risk: 'medium' }), 'APPROVAL_UNLOCK');
     assert.equal(await cat({ risk: 'high' }), 'APPROVAL_HIGH');
     assert.equal(await cat({ type: 'choice', action: undefined, options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] }), 'ASK_OPEN');
+    assert.equal(await cat({ type: 'text', action: undefined }), 'ASK_TEXT');
   });
 
   test('high risk can still break through Focus (that is risk metadata, not content)', async () => {

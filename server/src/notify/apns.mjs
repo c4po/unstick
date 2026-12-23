@@ -23,8 +23,9 @@ export function alertFor(ask, lang, { reminder = false } = {}) {
  *
  * Push targets always come from the DATABASE, per user — never from the request (F7).
  * Notification categories the iOS app registers:
- *   APPROVAL / APPROVAL_HIGH  -> approve + deny (HIGH: open the app, no inline approve)
- *   ASK_OPEN                  -> "open to answer" for choice/text/notify
+ *   APPROVAL / APPROVAL_UNLOCK / APPROVAL_HIGH -> approve + deny (UNLOCK: approving needs the phone unlocked; HIGH: deny only)
+ *   ASK_TEXT                  -> a text-input action (type or dictate the answer on the notification)
+ *   ASK_OPEN                  -> "open to answer" for choice/notify (a choice with 2-3 options gets buttons from the app's extension)
  * A resolved ask is pushed again with the SAME apns-collapse-id, which makes iOS (and the paired
  * Watch) replace the old alert in place instead of leaving it behind.
  * Default push content is MINIMAL (see minimalRequestPayload); HUB_PUSH_CONTENT=full puts the text in the push itself.
@@ -136,6 +137,8 @@ export class ApnsNotifier {
 
   /** The category the notification should end up with: which buttons the human gets. */
   static categoryFor(ask) {
+    // A free-text question can be answered right on the notification (dictation on the Watch/AirPods-paired phone), unless it is high risk.
+    if (ask.type === 'text') return ask.risk === 'high' ? 'ASK_OPEN' : 'ASK_TEXT';
     if (ask.type !== 'approval') return 'ASK_OPEN';
     // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
     // high: Deny only (always safe); approving means opening the app (Face ID there). The app registers all four categories.

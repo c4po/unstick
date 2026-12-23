@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import UserNotifications
 
@@ -25,6 +26,8 @@ struct PushContentBuilder {
     var config: () -> (url: URL, credential: String)? = SharedConfig.load
     var session: URLSession = PushContentBuilder.defaultSession
     var language: String = NotificationRenderer.language()
+    /// Registers a per-question category with the notification centre (the extension passes the real one; tests pass a recorder).
+    var registerCategory: (UNNotificationCategory) async -> Void = { _ in }
 
     /// No waiting for connectivity: the extension has about 30 s in total and a stale generic alert is better than none.
     static let defaultSession: URLSession = {
@@ -65,6 +68,26 @@ struct PushContentBuilder {
         if let category = push.intendedCategory, PushCategory.all.contains(category) {
             mutable.categoryIdentifier = category
         }
+        // A short, low-risk choice becomes real buttons (Watch: the labels are the answers). Anything else stays "open".
+        if let dynamic = Self.choiceCategory(for: ask) {
+            await registerCategory(dynamic)
+            mutable.categoryIdentifier = dynamic.identifier
+        }
         return (mutable, .rendered)
+    }
+
+    static let maxChoiceButtons = 3
+    static let maxButtonTitle = 14
+
+    /// Buttons for a choice question, or nil when it should just open the app: more than three options (the Watch shows
+    /// two without scrolling), multi-select, or anything above low risk.
+    static func choiceCategory(for ask: Ask) -> UNNotificationCategory? {
+        guard ask.type == "choice", ask.risk == "low", ask.spec?.multi != true, let options = ask.options,
+              (2...maxChoiceButtons).contains(options.count), options.allSatisfy({ !$0.id.isEmpty && !$0.label.isEmpty }) else { return nil }
+        let titled = options.map { (id: $0.id, title: NotificationRenderer.one($0.label, maxButtonTitle), danger: $0.style == "danger") }
+        let key = titled.map { "\($0.id)\u{1F}\($0.title)" }.joined(separator: "\u{1E}")
+        let digest = SHA256.hash(data: Data(key.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        let actions = titled.map { UNNotificationAction(identifier: PushAction.optionButton($0.id), title: $0.title, options: $0.danger ? [.destructive] : []) }
+        return UNNotificationCategory(identifier: PushCategory.dynamicPrefix + digest, actions: actions, intentIdentifiers: [], options: [])
     }
 }

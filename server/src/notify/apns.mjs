@@ -128,7 +128,9 @@ export class ApnsNotifier {
       aps: {
         alert: { title: r.title, subtitle: r.subtitle, body: r.body },
         sound: reminder ? undefined : 'default',
-        category: ask.type === 'approval' ? (ask.risk === 'high' ? 'APPROVAL_HIGH' : 'APPROVAL') : 'ASK_OPEN',
+        // low: one-tap approve/deny anywhere (lock screen, Watch); medium: approving needs the phone unlocked (authFloor 'unlock');
+        // high: no buttons at all, the tap opens the app (Face ID there). The app registers all four categories.
+        category: ask.type === 'approval' ? (ask.risk === 'high' ? 'APPROVAL_HIGH' : ask.risk === 'medium' ? 'APPROVAL_UNLOCK' : 'APPROVAL') : 'ASK_OPEN',
         'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks',
         // Only high-risk asks may break through Focus (5.1); everything else stays a normal alert.
         'interruption-level': ask.risk === 'high' ? 'time-sensitive' : 'active',

@@ -261,6 +261,20 @@ describe('APNs channel (per-user routing, F7)', () => {
     assert.equal(apns.received[0].payload.aps.category, 'APPROVAL');
   });
 
+  test('the category follows the risk: low one-tap, medium needs unlock, high opens the app', async () => {
+    const t = await h.signup({ reachable: false });
+    await setToken(t, TOKEN_A);
+    const categoryFor = async (risk) => {
+      apns.received.length = 0;
+      await t.ask({ title: `risk ${risk}`, risk, action: { kind: 'bash', command: `echo ${risk}` } });
+      await until(() => apns.received.length >= 1);
+      return apns.received[0].payload.aps.category;
+    };
+    assert.equal(await categoryFor('low'), 'APPROVAL');
+    assert.equal(await categoryFor('medium'), 'APPROVAL_UNLOCK');
+    assert.equal(await categoryFor('high'), 'APPROVAL_HIGH');
+  });
+
   test('resolving replaces the alert in place: same collapse id, passive, no sound', async () => {
     const t = await h.signup({ reachable: false });
     await setToken(t, TOKEN_B);

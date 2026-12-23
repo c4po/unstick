@@ -1,0 +1,87 @@
+# XcodeGen spec for the real Unstick app (M2).   Generate:  xcodegen generate   then open Unstick.xcodeproj.
+# The .xcodeproj is generated and git-ignored; this file is the source of truth.
+#
+# Identifiers (DESIGN §12 #28):
+#   com.bonesoul.unstick               iOS app
+#   com.bonesoul.unstick.nse           Notification Service Extension (fetches the content of a minimal-payload push)
+#   com.bonesoul.unstick.watchkitapp   Watch app
+#   group.com.bonesoul.unstick         App Group shared by the app and the NSE
+name: Unstick
+options:
+  bundleIdPrefix: com.bonesoul
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: "M7EFW5NX5H"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Unstick:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: App/Unstick.entitlements
+      properties:
+        aps-environment: development          # production is set by the distribution profile at archive time
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.security.application-groups: [group.com.bonesoul.unstick]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Unstick
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes: [remote-notification]
+        ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - target: UnstickNSE
+      - target: UnstickWatch
+  UnstickNSE:
+    type: app-extension
+    platform: iOS
+    sources: [NSE]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.nse
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: NSE/UnstickNSE.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bonesoul.unstick]
+    info:
+      path: NSE/Info.plist
+      properties:
+        CFBundleDisplayName: Unstick NSE
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+  UnstickWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick.watchkitapp
+    # The App Group makes this an explicit App ID (not covered by the wildcard profile) and lets the Watch app read the
+    # state the iPhone app shares.
+    entitlements:
+      path: Watch/UnstickWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bonesoul.unstick]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Unstick
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.bonesoul.unstick

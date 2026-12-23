@@ -26,6 +26,7 @@ struct SettingsView: View {
                     }
                 }
                 controls
+                airpods
                 devices
                 Section("通知") {
                     LabeledContent("权限", value: model.notificationStatus.label)
@@ -98,6 +99,28 @@ struct SettingsView: View {
             }
         } header: { Text("开关") } footer: {
             Text("暂停：agent 的新请求不再推送给你，回到各自的本地确认。离开模式：请求不再等 30 秒宽限期，立刻推送到手机。")
+        }
+    }
+
+    // MARK: AirPods
+
+    @ViewBuilder private var airpods: some View {
+        Section {
+            Toggle("让 Siri 朗读每条请求", isOn: Binding(
+                get: { account?.announce ?? false },
+                set: { v in Task { await model.setAnnounce(v) } }
+            ))
+            .disabled(account == nil || account?.announce == nil || model.busy)
+            Button("打开 Unstick 的系统通知设置") {
+                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            }
+        } header: { Text("AirPods 朗读") } footer: {
+            Text("""
+            戴着 AirPods、手机锁屏时，Siri 会把通知念给你听，但只念「时效性」通知和你在系统里点名允许的 App。
+            • 打开上面的开关：你能回答的请求（批准、选择、文字）都会变成时效性通知，Siri 直接朗读；代价是它们也会穿透专注模式/勿扰。
+            • 或在 iPhone「设置 → 通知 → 朗读通知」里打开 Unstick。（系统不允许 App 直接跳到那一页，只能手动进入。）
+            开关需要服务器支持，旧服务器上是灰的。
+            """)
         }
     }
 

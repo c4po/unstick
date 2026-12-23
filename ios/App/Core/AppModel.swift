@@ -303,6 +303,8 @@ final class AppModel: ObservableObject {
 
     func setAway(_ away: Bool, hours: Int? = nil) async { await perform { try await $0.setAway(away, forSeconds: hours.map { $0 * 3600 }) } }
 
+    func setAnnounce(_ on: Bool) async { await perform { try await $0.setAnnounce(on) } }
+
     func removeDevice(_ device: DeviceInfo) async { await perform { try await $0.removeDevice(device.id) } }
 
     /// Irreversible: the hub deletes the account and everything under it. Afterwards this phone forgets it too.

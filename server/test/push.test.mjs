@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import http2 from 'node:http2';
 import { after, before, describe, test } from 'node:test';
 import { RecordingChannel, startHub, until, closeAll } from './helpers.mjs';
+import { getMeta, openDb, setMeta } from '../src/db.mjs';
 
 after(closeAll);
 
@@ -577,5 +581,91 @@ describe('APNs channel, minimal content (the default: F12/E1/F16)', () => {
     assert.equal(p.hub.reminder, true);
     assert.equal(p.aps.sound, undefined);
     assert.match(p.aps.alert.body, /仍在等待/);
+  });
+});
+
+describe('announce preference: every answerable question is time-sensitive, so Siri reads it on AirPods', () => {
+  for (const mode of ['minimal', 'full']) {
+    describe(`${mode} content`, () => {
+      let apns;
+      let h;
+      before(async () => {
+        apns = await mockApns();
+        h = await startHub({
+          channel: new RecordingChannel({ silent: true }),
+          env: { APNS_KEY_P8: PEM, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'com.bonesoul.unstick', APNS_HOST_OVERRIDE: apns.url, HUB_PUSH_CONTENT: mode },
+        });
+      });
+      after(async () => {
+        await h.close();
+        await apns.close();
+      });
+
+      const level = async (t, body) => {
+        await h.api('PUT', '/v1/devices', { device: t.device, body: { apns_token: TOKEN_A, apns_env: 'sandbox', name: 'iPhone' } });
+        apns.received.length = 0;
+        await t.ask({ title: `q ${Math.random()}`, action: { kind: 'bash', command: `echo ${Math.random()}` }, ...body });
+        await until(() => apns.received.length >= 1);
+        return apns.received[0].payload.aps['interruption-level'];
+      };
+      const text = { type: 'text', action: undefined };
+      const choice = { type: 'choice', action: undefined, options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
+
+      test('off by default: ordinary questions stay normal alerts', async () => {
+        const t = await h.signup({ reachable: false });
+        assert.equal((await h.api('GET', '/v1/me', { device: t.device })).body.announce, false);
+        assert.equal(await level(t, {}), 'active');
+      });
+
+      test('on: approvals, choices and text are time-sensitive; reminders too', async () => {
+        const t = await h.signup({ reachable: false });
+        const r = await h.api('PUT', '/v1/prefs', { device: t.device, body: { announce: true } });
+        assert.deepEqual([r.status, r.body], [200, { announce: true }]);
+        assert.equal((await h.api('GET', '/v1/me', { device: t.device })).body.announce, true);
+        assert.equal(await level(t, {}), 'time-sensitive');
+        assert.equal(await level(t, text), 'time-sensitive');
+        assert.equal(await level(t, choice), 'time-sensitive');
+        assert.equal(await level(t, { risk: 'medium' }), 'time-sensitive');
+      });
+
+      test('it is per account, and can be turned off again', async () => {
+        const on = await h.signup({ reachable: false });
+        const off = await h.signup({ reachable: false });
+        await h.api('PUT', '/v1/prefs', { device: on.device, body: { announce: true } });
+        assert.equal(await level(off, {}), 'active', 'another account is not affected');
+        assert.equal(await level(on, {}), 'time-sensitive');
+        await h.api('PUT', '/v1/prefs', { device: on.device, body: { announce: false } });
+        assert.equal(await level(on, {}), 'active');
+      });
+
+      test('an agent key cannot make itself louder, and the value must be a boolean', async () => {
+        const t = await h.signup({ reachable: false });
+        assert.equal((await h.api('PUT', '/v1/prefs', { agent: t.agent, body: { announce: true } })).status, 403);
+        assert.equal((await h.api('PUT', '/v1/prefs', { device: t.device, body: { announce: 'yes' } })).status, 400);
+        assert.equal((await h.api('PUT', '/v1/prefs', { device: t.device, body: {} })).status, 400);
+        assert.equal((await h.api('GET', '/v1/me', { device: t.device })).body.announce, false);
+      });
+    });
+  }
+
+  test('an old (v1) database gains the column and keeps its data', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unstick-migrate-'));
+    const file = path.join(dir, 'hub.db');
+    try {
+      const first = openDb(file);
+      first.prepare("INSERT INTO users(id, hub_id, created_at) VALUES('u1', 'HUBID000001', 1)").run();
+      first.exec('ALTER TABLE users DROP COLUMN announce');
+      setMeta(first, 'schema_version', '1');
+      first.close();
+      const migrated = openDb(file);
+      const row = migrated.prepare('SELECT * FROM users WHERE id = ?').get('u1');
+      assert.equal(row.hub_id, 'HUBID000001');
+      assert.equal(row.announce, 0);
+      assert.equal(getMeta(migrated, 'schema_version'), '2');
+      migrated.close();
+      openDb(file).close(); // and opening it again is a no-op
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

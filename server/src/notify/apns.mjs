@@ -151,7 +151,15 @@ export class ApnsNotifier {
    * upgrades the category to `hub.category`. If the extension cannot (no network, killed), the human gets a harmless
    * "open to view" notification instead of an Approve button on something they cannot see.
    */
-  minimalRequestPayload(ask, { reminder }) {
+  /**
+   * Only high-risk asks may break through Focus on their own (5.1). A human who wants to hear every question through AirPods
+   * (Siri announces time-sensitive notifications) can opt in; then everything they can answer is time-sensitive.
+   */
+  static levelFor(ask, announce) {
+    return ask.risk === 'high' || (announce && ['approval', 'choice', 'text'].includes(ask.type)) ? 'time-sensitive' : 'active';
+  }
+
+  minimalRequestPayload(ask, { reminder, announce }) {
     const t = strings(this.lang);
     return {
       aps: {
@@ -159,7 +167,7 @@ export class ApnsNotifier {
         sound: reminder ? undefined : 'default',
         category: 'ASK_OPEN',
         'mutable-content': 1,
-        'interruption-level': ask.risk === 'high' ? 'time-sensitive' : 'active',
+        'interruption-level': ApnsNotifier.levelFor(ask, announce),
         'relevance-score': ask.risk === 'high' ? 1 : 0.7,
       },
       hub: {
@@ -169,8 +177,8 @@ export class ApnsNotifier {
     };
   }
 
-  requestPayload(ask, { reminder }) {
-    if (this.pushContent === 'minimal') return this.minimalRequestPayload(ask, { reminder });
+  requestPayload(ask, { reminder, announce = false }) {
+    if (this.pushContent === 'minimal') return this.minimalRequestPayload(ask, { reminder, announce });
     const alert = alertFor(ask, this.lang, { reminder });
     return {
       aps: {
@@ -178,8 +186,7 @@ export class ApnsNotifier {
         sound: reminder ? undefined : 'default',
         category: ApnsNotifier.categoryFor(ask),
         'thread-id': ask.thread ?? ask.origin?.key_name ?? 'asks',
-        // Only high-risk asks may break through Focus (5.1); everything else stays a normal alert.
-        'interruption-level': ask.risk === 'high' ? 'time-sensitive' : 'active',
+        'interruption-level': ApnsNotifier.levelFor(ask, announce),
         'relevance-score': ask.risk === 'high' ? 1 : 0.7,
       },
       hub: { v: 1, id: ask.id, type: ask.type, nonce: ask.nonce, risk: ask.risk, code: ask.binding_code, expires_at: ask.expires_at },
@@ -187,7 +194,7 @@ export class ApnsNotifier {
   }
 
   requested(ask, { userId, reminder = false } = {}) {
-    return this.fanout(userId, this.requestPayload(ask, { reminder }), {
+    return this.fanout(userId, this.requestPayload(ask, { reminder, announce: this.accounts.announceFor(userId) }), {
       collapseId: ask.id,
       expiresAtSec: Math.floor(Date.parse(ask.expires_at) / 1000),
     });

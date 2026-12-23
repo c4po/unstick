@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * Multi-tenant from the first table (P10): every row hangs off users(id) with ON DELETE CASCADE,
@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users(
   paused      INTEGER NOT NULL DEFAULT 0, -- hub-side "approve off" for this user
   away        INTEGER NOT NULL DEFAULT 0, -- away mode: no grace period, push immediately
   away_until  INTEGER,
+  announce    INTEGER NOT NULL DEFAULT 0, -- every answerable ask is time-sensitive (Siri reads it through AirPods; breaks through Focus). v2
   ntfy_topic  TEXT,                       -- optional transitional text channel
   last_seen_at INTEGER
 );
@@ -128,7 +129,10 @@ export function openDb(path = ':memory:') {
   if (have > SCHEMA_VERSION) {
     throw new Error(`database schema v${have} is newer than this server (v${SCHEMA_VERSION}); refusing to start`);
   }
-  // Future migrations go here: if (have < 2) { …; } — /v1 only grows, so they are additive (D9).
+  // Migrations are additive (D9). A fresh database already has every column, so each step first checks it is missing.
+  if (have < 2 && !db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'announce')) {
+    db.exec('ALTER TABLE users ADD COLUMN announce INTEGER NOT NULL DEFAULT 0');
+  }
   setMeta(db, 'schema_version', String(SCHEMA_VERSION));
   return db;
 }

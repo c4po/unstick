@@ -118,6 +118,9 @@ struct HubClient {
         let _: OkResponse = try await request("PUT", "v1/presence", body: body)
     }
 
+    /// Read every question I can answer out through AirPods (and let it break through Focus): the hub makes them time-sensitive.
+    func setAnnounce(_ on: Bool) async throws { let _: OkResponse = try await request("PUT", "v1/prefs", body: ["announce": on]) }
+
     func removeDevice(_ id: String) async throws { let _: OkResponse = try await request("DELETE", "v1/devices/\(id)") }
 
     func deleteAccount() async throws { let _: OkResponse = try await request("DELETE", "v1/me") }

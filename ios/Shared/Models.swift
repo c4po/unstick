@@ -130,6 +130,7 @@ struct MeResponse: Codable, Equatable {
     var keys: [KeyInfo]?
     var devices: [DeviceInfo]?
     var usage: Usage?
+    var announce: Bool?     // newer hubs only: every answerable request is time-sensitive (Siri reads it on AirPods)
 
     var awayEnd: Date? { awayUntil.flatMap(Iso.parse) }
 }

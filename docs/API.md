@@ -176,6 +176,7 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | `DELETE /v1/me` *(device)* | Deletes the account and everything under it (cascade); open long-polls are woken |
 | `POST /v1/pause` *(device)* | `{paused: bool}` — account-wide off switch: new asks get `409 paused` and hooks fall back to local prompts |
 | `PUT /v1/presence` *(device or ask-scope key)* | `{away: bool, for_sec?: 60..604800}` — away ⇒ no grace period. Grants nothing, so agents may set it |
+| `PUT /v1/prefs` *(device only)* | `{announce: bool}` — every question the human can answer (approval, choice, text) is pushed as **time-sensitive**, so Siri reads it out on AirPods and it breaks through Focus. Default off (only high risk is time-sensitive). Returned as `announce` by `GET /v1/me`. An agent key cannot set it (403) |
 | `PUT /v1/channels/ntfy` *(device)* | `{topic}`, `{topic: null}` or `{generate: true}` — transitional push channel. The topic is a bearer secret (anyone who knows it can read your questions), so it must be 24–64 chars `[A-Za-z0-9_-]` and **unique** across accounts (`409 topic_in_use`). `{generate: true}` makes the hub pick one with 128 random bits and returns `{ok, topic}` |
 | `GET/POST /v1/keys` *(device)* | list / create `{name, scope: ask\|notify_only, rate_per_min?, daily_quota?}` |
 | `POST /v1/keys/{id}/rotate` | new secret, old one valid for 24 h more |

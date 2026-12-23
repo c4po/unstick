@@ -127,6 +127,25 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(try lastRequest().body["for_sec"], "switching off never carries a duration")
     }
 
+    func testAnnouncePreferenceRequest() async throws {
+        StubURLProtocol.handler = { _ in (200, json(["announce": true])) }
+        try await client().setAnnounce(true)
+        var r = try lastRequest()
+        XCTAssertEqual([r.method, r.path], ["PUT", "/v1/prefs"])
+        XCTAssertEqual(r.body["announce"] as? Bool, true)
+        try await client().setAnnounce(false)
+        r = try lastRequest()
+        XCTAssertEqual(r.body["announce"] as? Bool, false)
+    }
+
+    func testMeDecodesTheAnnouncePreferenceAndToleratesItsAbsence() throws {
+        let base: [String: Any] = ["hub_id": "H-1", "paused": false, "away": false]
+        let without = try HubClient.decoder.decode(MeResponse.self, from: json(base))
+        XCTAssertNil(without.announce, "an older hub does not send it; the app greys the switch out")
+        let with = try HubClient.decoder.decode(MeResponse.self, from: json(base.merging(["announce": true]) { $1 }))
+        XCTAssertEqual(with.announce, true)
+    }
+
     func testDeviceAndAccountRequests() async throws {
         StubURLProtocol.handler = { _ in (200, json(["ok": true])) }
         try await client().removeDevice("dev_ABC")

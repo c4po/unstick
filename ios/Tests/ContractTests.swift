@@ -139,6 +139,14 @@ final class ContractTests: XCTestCase {
         let backMe = try await app.me()
         XCTAssertFalse(backMe.away)
 
+        // the AirPods announce preference is stored on the hub and returned with the account
+        let beforeAnnounce = try await app.me()
+        XCTAssertEqual(beforeAnnounce.announce, false)
+        try await app.setAnnounce(true)
+        let afterAnnounce = try await app.me()
+        XCTAssertEqual(afterAnnounce.announce, true)
+        try await app.setAnnounce(false)
+
         // revoking kills the key for good
         try await app.revokeKey(made.id)
         (status, _) = try await agentAsk(base, hubId: hubId, secret: rotated.secret)

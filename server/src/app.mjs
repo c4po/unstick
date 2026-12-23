@@ -275,6 +275,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
       keys: accounts.listKeys(user),
       devices: accounts.listDevices(user).map((d) => ({ ...d, current: d.id === auth.device.id })),
       usage: accounts.usage(user),
+      announce: !!user.announce,
       notifiers: notifier.channels,
       ntfy_topic_set: !!user.ntfy_topic,
     });
@@ -290,6 +291,14 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
     if (typeof b.paused !== 'boolean') throw new HubError(400, 'invalid_request', 'paused must be a boolean');
     accounts.setPaused(auth.user, b.paused);
     send(res, 200, { paused: b.paused });
+  });
+
+  // Notification preferences. Only the human's device may change them (an agent must not be able to make itself louder).
+  route('PUT', '/v1/prefs', ['device'], async ({ req, res, auth }) => {
+    const b = await readJson(req);
+    if (typeof b.announce !== 'boolean') throw new HubError(400, 'invalid_request', 'announce must be a boolean');
+    accounts.setAnnounce(auth.user, b.announce);
+    send(res, 200, { announce: b.announce });
   });
 
   // Away mode only changes the push grace period (5.6); it grants nothing, so ask-scope keys may set it too.

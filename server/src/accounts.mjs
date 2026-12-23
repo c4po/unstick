@@ -258,6 +258,16 @@ export class Accounts {
     }
   }
 
+  /** Opt in to "every question I can answer is time-sensitive": Siri reads it out on AirPods, and it breaks through Focus. */
+  setAnnounce(user, on) {
+    this.db.prepare('UPDATE users SET announce = ? WHERE id = ?').run(on ? 1 : 0, user.id);
+    this.store.audit(user.id, null, on ? 'announce_on' : 'announce_off', 'device');
+  }
+
+  announceFor(userId) {
+    return !!this.db.prepare('SELECT announce FROM users WHERE id = ?').get(userId)?.announce;
+  }
+
   setAway(user, away, forSec) {
     const until = away && forSec ? this.now() + forSec * 1000 : null;
     this.db.prepare('UPDATE users SET away = ?, away_until = ? WHERE id = ?').run(away ? 1 : 0, until, user.id);

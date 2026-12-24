@@ -1,8 +1,12 @@
 # Unstick hub (Go)
 
 The hub is the service agents call to ask a human for a decision. This is the Go implementation: all state in a plain
-PostgreSQL 17, designed to run as N replicas behind a load balancer on any Kubernetes. It speaks the same HTTP API as the Node
-hub in `../server` (see `../docs/API.md`), which stays in place until this one has passed the same acceptance tests.
+PostgreSQL 17, designed to run as N replicas behind a load balancer on any Kubernetes. The wire format is in `../docs/API.md`.
+
+It replaced a first implementation in Node (SQLite, one instance), which was removed once this one had passed the same acceptance
+tests. The last commit that contains it is `6996b0f` (under `server/`). Comments here that say "ported from server/…", and the
+golden files under `testdata/`, refer to it: the goldens were generated once from the Node code and are fixed fixtures now (the
+generator scripts are in that commit).
 
 ## Running several replicas
 
@@ -32,7 +36,7 @@ Replicas are peers: no sticky sessions, no leader. Everything they share is in P
 | `internal/httpapi` | Routes, authentication, request/response handling, long-poll |
 | `internal/hub` | Wires the store, the scheduler and the push channels together |
 | `internal/notify`, `internal/notify/apns` | The push channel interface and the Apple push (APNs) channel; `apnstest` is the stand-in for Apple the tests use |
-| `internal/render` | The text of a notification, byte-identical to the Node hub's and to the iOS app's own renderer |
+| `internal/render` | The text of a notification, identical to the iOS app's own renderer (both are tested against one golden file) |
 | `internal/core` | The state machine and everything that touches the database (asks, accounts, keys, devices) |
 | `internal/metrics` | A small Prometheus text-format registry (no client library) |
 | `internal/validate`, `text`, `classify`, `ids`, `jsre` | Input validation, redaction, risk classification, identifiers, JavaScript-compatible regular expressions |
@@ -65,35 +69,42 @@ points them at another Postgres (CI uses a Postgres 17 service container).
 ## Acceptance tests against the compiled binary
 
 The consumers of the HTTP API were written independently of the hub, so they are the best detector of protocol drift. They run
-against the real `unstick-hub` process, on a fresh Postgres schema per run (the CLI tests, the iOS contract and UI tests) plus a
-differential smoke that sends the same ~230 requests to the Node hub and to this one:
+against the real `unstick-hub` process, on a fresh Postgres schema per run: the CLI tests (65) and the iOS contract (4) and UI (6) tests.
 
 ```sh
 hub/scripts/dev-db.sh start                                   # or any Postgres 17: UNSTICK_TEST_DATABASE_URL
 (cd hub && go build -o /tmp/unstick-bin/ ./cmd/unstick-hub ./cmd/unstick-testdb)
-export HUB_BIN=/tmp/unstick-bin/unstick-hub
+export HUB_BIN=/tmp/unstick-bin/unstick-hub                   # optional: without it the harness builds the hub itself (needs Go)
 
 (cd cli && npm test)                                          # the CLI's 65 tests, over the network
-node scripts/diff-smoke.mjs                                   # Node hub vs Go hub (it boots both)
-node scripts/diff-smoke.mjs --node http://127.0.0.1:8080 --go http://127.0.0.1:8081   # or two hubs that are already running
 node ios/scripts/contract-test.mjs                            # the 4 iOS contract tests (macOS, Xcode; see ios/)
 node ios/scripts/ui-test.mjs                                  # the 6 iOS UI tests (boots a simulator)
 ```
 
-* `HUB_BIN` is a switch of the existing harnesses: `startHub()` in `server/test/helpers.mjs` starts that binary instead of the
-  in-process Node hub, `ios/scripts/hub-process.mjs` does the same for the iOS scripts. Without it nothing changes.
+* The harness is `scripts/hub-harness/`: `go-hub.mjs` starts the binary on a new schema (and drops the schema when the hub stops),
+  `helpers.mjs` is the `startHub()` the CLI tests use, `ios/scripts/hub-process.mjs` is the same for the iOS scripts.
 * The database server is `UNSTICK_TEST_DATABASE_URL` (default: the `dev-db.sh` database). Node has no Postgres driver and the repo
   has no dependencies, so `cmd/unstick-testdb` creates and drops the schema (`create` prints a connection URL whose `search_path`
   selects the new schema; `drop <schema|url>` removes it). **It is a test tool: build it next to the hub for the harness, never
-  copy it into a production image.** The harness looks for it next to `HUB_BIN`, then in `UNSTICK_TESTDB_BIN`, then falls back to
+  copy it into a production image.** The harness looks for it next to the hub binary, then in `UNSTICK_TESTDB_BIN`, then falls back to
   `go run ./cmd/unstick-testdb`.
-* Over the network a test cannot look inside the hub. The CLI tests that inspected the fake push channel read the hub's own log
+* Over the network a test cannot look inside the hub. The CLI tests that inspect the push channel read the hub's own log
   channel instead (`HUB_LOG_NOTIFIER=1`: one `notify` line per push, by ask id), and a tenant that must have no reachable push
   channel lives on a second hub process.
-* `scripts/diff-smoke.mjs` normalises ids, timestamps (it keeps their precision), secrets and nonces, then compares status, the
-  headers that matter and every JSON field. Differences that are design decisions of the Go hub (`text.pattern` is RE2, lengths
-  count code points, NUL in client text is a 400, no ntfy channel, no `/d/` pages) are marked in the script, listed in the report
-  and never fatal; anything else exits 1.
+
+### Where this hub deliberately differs from the Node hub it replaced
+
+Before the Node hub was removed, a differential smoke sent the same 232 requests to both and compared status, headers and every JSON
+field: 214 identical, 18 differences, all of them design decisions (the rest of the API is the same, and the CLI and iOS suites
+pass on this hub):
+
+* `text.pattern` in an ask is a Go (RE2) regular expression, not a JavaScript one.
+* Length limits count code points, not UTF-16 units.
+* A NUL character in client text (`thread`, `corr`, `idempotency_key`, `meta`, answer text, comment, device name) is a `400`.
+* No ntfy channel (`PUT /v1/channels/ntfy`, `ntfy_topic_set` in `/v1/me`) and no `/d/…` decision-link pages.
+
+The smoke could not see one more difference: this hub keeps running on a database a newer hub has migrated (the Node hub refused to
+start on one), so a rolling deploy can migrate first and roll the pods after.
 
 ## Configuration
 

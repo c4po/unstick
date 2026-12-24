@@ -11,24 +11,27 @@ It is an optional **assist, not a gate** (a core design principle): it only mirr
 
 | Path | What |
 |---|---|
-| `server/` | The hub: multi-tenant HTTP API, ask state machine, scheduler, APNs + ntfy channels. Zero dependencies (Node ≥ 22.13, `node:sqlite`). |
+| `hub/` | The hub (Go): multi-tenant HTTP API, ask state machine, scheduler, Apple push. All state in PostgreSQL 17; runs as several replicas behind a load balancer. See [hub/README.md](hub/README.md). |
 | `cli/approve.mjs` | `approve` — CLI plus the Claude Code / Codex hook adapters. One file, zero dependencies, Node ≥ 18. |
 | `ios/` | The iPhone app, notification service extension and Watch app (XcodeGen project; run `xcodegen generate` in `ios/`). |
-| `deploy/` | Running the hub on one small Linux server: Docker Compose (Caddy + hub + Litestream backups), deploy script, tests. See [deploy/README.md](deploy/README.md). |
-| `.github/workflows/` | CI, hub deployment, TestFlight upload. |
+| `.github/workflows/` | CI, TestFlight upload. |
+| `scripts/` | `check-public.sh` (the public-repository scan CI runs) and `hub-harness/` (starts the compiled hub for the CLI and iOS tests). |
 | `integrations/` | Hook configuration snippets and an example CLI config. |
-| `docs/` | [API](docs/API.md) (wire format) · [DEPLOY](docs/DEPLOY.md) (CI/CD and hosting) · [APPSTORE](docs/APPSTORE.md) (release checklist) |
+| `docs/` | [API](docs/API.md) (wire format) · [DEPLOY](docs/DEPLOY.md) (CI/CD and hosting plan) · [APPSTORE](docs/APPSTORE.md) (release checklist) |
 
 ## Try it
 
 ```bash
-# tests (no network, no external services)
-cd server && npm test        # ~7 s
-cd cli    && npm test        # ~30 s, spawns the real CLI against a real hub
+# the hub needs PostgreSQL 17; this starts a throw-away local one (no Docker) and prints its connection string
+hub/scripts/dev-db.sh start
 
-# run a hub locally
-cd server && HUB_DB=./data/hub.db node src/index.mjs
-node src/admin.mjs create-user      # prints hub_id, agent key, device credential — once
+# tests
+cd hub && go test -race ./...     # the hub: unit tests and black-box API tests, each on its own schema
+cd cli && npm test                # the real CLI against the compiled hub (builds it with Go; HUB_BIN=<path> uses a binary you built)
+
+# run a hub locally, and make an account to try the CLI with
+cd hub && HUB_DATABASE_URL="$(scripts/dev-db.sh url)" go run ./cmd/unstick-hub
+cd hub && HUB_DATABASE_URL="$(scripts/dev-db.sh url)" go run ./cmd/unstick-hub admin create-user
 ```
 
 Hook configuration snippets are in `integrations/`; the wire format is in [docs/API.md](docs/API.md).

@@ -26,6 +26,8 @@ import (
 	"github.com/c4po/unstick/hub/internal/httpapi"
 	"github.com/c4po/unstick/hub/internal/hub"
 	"github.com/c4po/unstick/hub/internal/notify"
+	"github.com/c4po/unstick/hub/internal/notify/apns"
+	"github.com/c4po/unstick/hub/internal/notify/apns/apnstest"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -85,6 +87,13 @@ func NewRecording() *Recording { return &Recording{reach: map[string]bool{}, Cha
 
 func (r *Recording) Name() string { return r.ChanName }
 func (r *Recording) Close()       {}
+
+// SetFail makes every following channel call fail (or stops doing so); safe while background deliveries are running.
+func (r *Recording) SetFail(on bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.Fail = on
+}
 
 // SetReachable marks a user as reachable (or not) for require_delivery.
 func (r *Recording) SetReachable(userID string, ok bool) {
@@ -169,6 +178,7 @@ type Env struct {
 	Hub    *hub.Hub
 	Pool   *pgxpool.Pool
 	Chan   *Recording
+	Apple  *apnstest.Fake // the stand-in for Apple's servers when Options.APNs was set
 	Server *httptest.Server
 	Base   string
 	logs   *logSink
@@ -200,6 +210,9 @@ type Options struct {
 	Env      map[string]string // configuration variables, like the real environment
 	RealTime bool              // use the wall clock and let the hub sweep itself (processes talking to the hub over the network)
 	Channel  *Recording
+	// APNs runs the REAL Apple push channel against this stand-in for Apple, next to the recording channel (make that one
+	// Silent to let the Apple channel's counts stand alone). Its settings join Env, so the hub reads them like in production.
+	APNs *apnstest.Fake
 	// Reuse boots the hub over the database (and the clock) of an earlier Env that has been shut down: a process restart. Prefer Env.Restart.
 	Reuse *Env
 }
@@ -244,6 +257,11 @@ func Start(t *testing.T, opts ...Options) *Env {
 		schema = o.Reuse.schema
 	}
 	env := map[string]string{"HUB_DATABASE_URL": url}
+	if o.APNs != nil {
+		for k, v := range o.APNs.Env() {
+			env[k] = v
+		}
+	}
 	for k, v := range o.Env {
 		env[k] = v
 	}
@@ -277,13 +295,25 @@ func Start(t *testing.T, opts ...Options) *Env {
 	}
 	sink := &logSink{}
 	log := slog.New(slog.NewJSONHandler(sink, nil))
-	h := hub.New(cfg, pool, clk, log, nil, rec)
+	channels := []notify.Channel{rec}
+	var apple *apns.Channel
+	if o.APNs != nil {
+		apple, err = apns.New(cfg, log, apns.WithRootCAs(o.APNs.RootCAs()), apns.WithClock(func() time.Time { return time.UnixMilli(clk.NowMS()) }))
+		if err != nil {
+			t.Fatal(err)
+		}
+		channels = append(channels, apple)
+	}
+	h := hub.New(cfg, pool, clk, log, nil, channels...)
+	if apple != nil {
+		apple.Bind(h.Accounts)
+	}
 	api := httpapi.New(h) // before Start: it registers the scheduler's tick hooks
 	if err := h.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(api)
-	e := &Env{T: t, Clock: fake, Cfg: cfg, Hub: h, Pool: pool, Chan: rec, Server: srv, Base: srv.URL, logs: sink, schema: schema, opts: o}
+	e := &Env{T: t, Clock: fake, Cfg: cfg, Hub: h, Pool: pool, Chan: rec, Apple: o.APNs, Server: srv, Base: srv.URL, logs: sink, schema: schema, opts: o}
 	t.Cleanup(func() {
 		e.Shutdown()
 		if owner {
@@ -310,7 +340,7 @@ func (e *Env) Shutdown() {
 func (e *Env) Restart() *Env {
 	e.T.Helper()
 	e.Shutdown()
-	o := Options{Env: e.opts.Env, RealTime: e.opts.RealTime, Reuse: e}
+	o := Options{Env: e.opts.Env, RealTime: e.opts.RealTime, APNs: e.opts.APNs, Reuse: e}
 	return Start(e.T, o)
 }
 
@@ -318,7 +348,7 @@ func (e *Env) Restart() *Env {
 // balancer. Each has its own HTTP server, scheduler, listener and recording channel; use Tenant.On(peer) to talk to it.
 func (e *Env) Peer() *Env {
 	e.T.Helper()
-	return Start(e.T, Options{Env: e.opts.Env, RealTime: e.opts.RealTime, Reuse: e})
+	return Start(e.T, Options{Env: e.opts.Env, RealTime: e.opts.RealTime, APNs: e.opts.APNs, Reuse: e})
 }
 
 // Advance moves the test clock.

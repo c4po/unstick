@@ -29,6 +29,8 @@ import (
 	"github.com/c4po/unstick/hub/internal/httpapi"
 	"github.com/c4po/unstick/hub/internal/hub"
 	"github.com/c4po/unstick/hub/internal/ids"
+	"github.com/c4po/unstick/hub/internal/notify"
+	"github.com/c4po/unstick/hub/internal/notify/apns"
 )
 
 func main() {
@@ -113,7 +115,18 @@ func serve() error {
 		return err
 	}
 
-	h := hub.New(cfg, pool, clock.System{}, log, nil)
+	var channels []notify.Channel
+	var apple *apns.Channel
+	if cfg.APNs != nil {
+		if apple, err = apns.New(cfg, log); err != nil { // a key Apple cannot use stops the hub here, not at the first push
+			return err
+		}
+		channels = append(channels, apple)
+	}
+	h := hub.New(cfg, pool, clock.System{}, log, nil, channels...)
+	if apple != nil {
+		apple.Bind(h.Accounts) // the account store is created inside hub.New
+	}
 	api := httpapi.New(h) // registers its tick hooks, so it must exist before the scheduler starts
 	if err := h.Start(ctx); err != nil {
 		return err
@@ -132,8 +145,6 @@ func serve() error {
 		"registration", cfg.Registration, "graceSec", cfg.GraceSec)
 	if cfg.APNs == nil {
 		log.Warn("no push channel configured (APNs): asks are only logged and require_delivery asks are refused")
-	} else {
-		log.Warn("APNs settings are present, but sending Apple pushes is not part of this build yet: asks are only logged")
 	}
 	if cfg.Registration == "open" && cfg.RegisterToken == "" {
 		log.Warn("sign-up is open without HUB_REGISTER_TOKEN: fine on localhost; before exposing this server set HUB_REGISTER_TOKEN or HUB_REGISTRATION=closed")

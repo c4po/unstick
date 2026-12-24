@@ -70,7 +70,7 @@ async function tenant(hub, { reachable = true, env = {} } = {}) {
   secrets.add(t.device);
   const cliEnv = {
     HOME: home,
-    APPROVAL_HUB_URL: hub.base,
+    APPROVAL_HUB_URL: t.base ?? hub.base, // t.base: only set with HUB_BIN, for a tenant that lives on the second (no push channel) hub process
     APPROVAL_HUB_ID: t.hubId,
     APPROVAL_HUB_KEY: t.agent.key,
     APPROVAL_HUB_WAIT_SEC: '2',
@@ -720,11 +720,13 @@ describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s 
     const session = sid();
     const h = hookOf('claude', t, perm(session, 'echo quick'));
     await until(async () => (await t.agentPending()).length === 1, 5000);
+    const [mine] = await t.agentPending();
     assert.equal((await t.phonePending()).length, 0, 'nothing on the phone during the grace period');
     await run(['hook', 'claude-post'], { env: t.env, input: post(session, 'echo quick') });
     await h.done;
     await sleep(2600); // past the moment the push would have gone out
-    assert.equal(hub.channel.calls.filter((c) => c.userId === t.user.id).length, 0, 'no push was ever sent');
+    // By ask id, not by user: a hub running as a separate process (HUB_BIN) does not say whom a push was for, and this tenant has exactly one ask.
+    assert.equal(hub.channel.calls.filter((c) => c.id === mine.id).length, 0, 'no push was ever sent');
     assert.equal((await t.phonePending()).length, 0);
   });
 
@@ -732,6 +734,7 @@ describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s 
     const t = await tenant(hub, { env: { APPROVAL_HUB_GRACE_SEC: '1' } });
     const h = hookOf('claude', t, perm(sid(), 'echo slow'));
     const [ask] = await waitPhone(t);
+    await until(() => hub.channel.of('requested', ask.id).length >= 1); // with HUB_BIN the push is seen through the hub's log: a moment later
     assert.equal(hub.channel.of('requested', ask.id).length, 1);
     await t.answer(ask.id);
     await h.done;

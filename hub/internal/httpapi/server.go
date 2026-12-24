@@ -10,14 +10,15 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/c4po/unstick/hub/internal/core"
 	"github.com/c4po/unstick/hub/internal/herr"
 	"github.com/c4po/unstick/hub/internal/hub"
 	"github.com/c4po/unstick/hub/internal/ids"
+	"github.com/c4po/unstick/hub/internal/metrics"
 	"github.com/c4po/unstick/hub/internal/model"
 	"github.com/c4po/unstick/hub/internal/testreq"
 	"github.com/c4po/unstick/hub/internal/validate"
@@ -83,8 +84,8 @@ type Server struct {
 	registers    *window
 	testRequests *window
 
-	waitMu      sync.Mutex
-	userWaiters map[string]int
+	requests *metrics.CounterVec
+	latency  *metrics.HistogramVec
 }
 
 // New builds the handler.
@@ -94,8 +95,9 @@ func New(h *hub.Hub) *Server {
 		authFails:    newWindow(h.Clock, 60_000),
 		registers:    newWindow(h.Clock, 3_600_000),
 		testRequests: newWindow(h.Clock, 3_600_000),
-		userWaiters:  map[string]int{},
 	}
+	s.requests = h.Metrics.Counter("unstick_http_requests_total", "HTTP requests by route and status code.", "route", "code")
+	s.latency = h.Metrics.Histogram("unstick_http_request_seconds", "HTTP request duration by route (long-polls included).", metrics.LatencyBuckets, "route")
 	h.TickHooks = append(h.TickHooks, s.authFails.prune, s.registers.prune, s.testRequests.prune)
 	s.routesPublic()
 	s.routesAccount()
@@ -130,6 +132,7 @@ var idScrub = regexp.MustCompile(`ask_[0-9A-Z]{26}|(key|dev)_[0-9A-Z]{20}`)
 // ServeHTTP implements http.Handler.
 func (s *Server) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	t0 := s.now()
+	wall := time.Now()
 	w := &statusWriter{ResponseWriter: rw, status: 200}
 	label := "-"
 	defer func() {
@@ -140,6 +143,8 @@ func (s *Server) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 			}
 		}
 		s.log.Info("req", "method", r.Method, "route", label, "status", w.status, "ms", s.now()-t0)
+		s.requests.Inc(label, strconv.Itoa(w.status))
+		s.latency.Observe(time.Since(wall).Seconds(), label)
 	}()
 	ip := clientIP(r, s.hub.Cfg.TrustedProxyHops)
 	for _, rt := range s.routes {
@@ -232,6 +237,16 @@ func isSpace(b byte) bool {
 func (s *Server) routesPublic() {
 	cfg := s.hub.Cfg
 	s.add("GET", "/healthz", public, func(c *reqCtx) error {
+		send(c.w, 200, map[string]any{"ok": true}, nil)
+		return nil
+	})
+	// Readiness (should the load balancer send traffic here?) is separate from liveness (is the process alive?): a replica whose
+	// database or wake-up listener is down must be taken out of rotation, not restarted.
+	s.add("GET", "/readyz", public, func(c *reqCtx) error {
+		if err := s.hub.Ready(c.r.Context()); err != nil {
+			send(c.w, 503, map[string]any{"ok": false, "error": err.Error()}, nil)
+			return nil
+		}
 		send(c.w, 200, map[string]any{"ok": true}, nil)
 		return nil
 	})
@@ -832,24 +847,6 @@ func (s *Server) getAsk(c *reqCtx) error {
 
 func (s *Server) longPoll(c *reqCtx, askID, userID string, wait int) error {
 	ctx := c.r.Context()
-	s.waitMu.Lock()
-	open := s.userWaiters[userID]
-	if open >= s.hub.Cfg.MaxWaitersPerUsr {
-		s.waitMu.Unlock()
-		return herr.New(429, "too_many_waiters", "too many open long-polls for this account").WithRetryAfter(5)
-	}
-	s.userWaiters[userID] = open + 1
-	s.waitMu.Unlock()
-	defer func() {
-		s.waitMu.Lock()
-		if s.userWaiters[userID] <= 1 {
-			delete(s.userWaiters, userID)
-		} else {
-			s.userWaiters[userID]--
-		}
-		s.waitMu.Unlock()
-	}()
-
 	waiterID := c.r.URL.Query().Get("waiter")
 	if waiterID == "" {
 		var b [6]byte
@@ -858,8 +855,12 @@ func (s *Server) longPoll(c *reqCtx, askID, userID string, wait int) error {
 	}
 	waiterID = truncRunes(waiterID, 64)
 	// Register first, THEN look again: an answer that lands between the caller's read and this registration would otherwise be
-	// missed and the agent would sleep the full wait.
-	w, err := s.hub.Store.Waiters().Register(askID, waiterID)
+	// missed and the agent would sleep the full wait. The registry enforces one waiter per ask and the per-account cap across
+	// every hub instance (409 waiter_conflict / 429 too_many_waiters).
+	w, err := s.hub.Store.Waiters().Register(ctx, core.WaitRequest{
+		AskID: askID, UserID: userID, WaiterID: waiterID,
+		MaxWait: time.Duration(wait) * time.Second, MaxPerUser: s.hub.Cfg.MaxWaitersPerUsr,
+	})
 	if err != nil {
 		return err
 	}

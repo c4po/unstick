@@ -308,39 +308,25 @@ func TestScheduledPushesAreNotLost(t *testing.T) {
 	})
 }
 
-// touchingWaiters renews the ask's lease from inside Has, which ExpireLeases calls between reading the overdue asks and cancelling
-// them: an agent that reconnects in exactly that gap.
-type touchingWaiters struct {
-	core.Waiters
-	touch func(id string)
-}
-
-func (w *touchingWaiters) Has(id string) bool {
-	if w.touch != nil {
-		w.touch(id)
-	}
-	return w.Waiters.Has(id)
-}
-
 func TestLeaseExpiryUsesCurrentEvidence(t *testing.T) {
-	tw := &touchingWaiters{Waiters: core.NewLocalWaiters()}
-	e := Start(t, Options{Waiters: tw})
+	e := Start(t)
 	tn := e.Signup()
 	lease := time.Duration(e.Cfg.LeaseSec) * time.Second
 
 	t.Run("an agent that renewed its lease after the scheduler looked is not cancelled", func(t *testing.T) {
 		id := tn.Ask(uniq(nil)).Str("id")
 		e.Advance(lease + time.Second)
-		tw.touch = func(string) {
-			_, err := e.Pool.Exec(bgCtx(), `UPDATE asks SET lease_until = $1 WHERE id = $2`, e.Clock.NowMS()+int64(e.Cfg.LeaseSec)*1000, id)
-			must(t, err == nil, "touch: %v", err)
-		}
-		e.Tick()
+		rows, err := e.Hub.Store.OverdueLeases(bgCtx()) // the scheduler looks and sees an overdue lease...
+		must(t, err == nil && len(rows) == 1, "overdue: %v %d", err, len(rows))
+		_, err = e.Pool.Exec(bgCtx(), `UPDATE asks SET lease_until = $1 WHERE id = $2`, e.Clock.NowMS()+int64(e.Cfg.LeaseSec)*1000, id) // ...the agent reconnects...
+		must(t, err == nil, "touch: %v", err)
+		cancelled, err := e.Hub.Store.CancelGone(bgCtx(), rows) // ...and only then does the scheduler act
+		must(t, err == nil, "cancel: %v", err)
+		eq(t, len(cancelled), 0, "cancelled on stale evidence")
 		eq(t, tn.View(id).Str("status"), "pending", "status")
 	})
 
 	t.Run("control: with no renewal the same ask is cancelled", func(t *testing.T) {
-		tw.touch = nil
 		e.Advance(lease + time.Second)
 		e.Tick()
 		eq(t, dbInt(t, e, `SELECT COUNT(*) FROM asks WHERE user_id = $1 AND status = 'cancelled' AND status_reason = 'agent_gone'`, tn.User.ID), 1, "cancelled as agent_gone")

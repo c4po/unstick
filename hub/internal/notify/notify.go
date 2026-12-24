@@ -54,6 +54,8 @@ type Notifier struct {
 	channels []Channel
 	store    *core.Store
 	log      *slog.Logger
+	// Observe, when set, is told how every channel call ended (for metrics).
+	Observe func(channel, kind string, r Result, err error)
 }
 
 // New builds a notifier over the given channels.
@@ -112,6 +114,9 @@ func (n *Notifier) run(ctx context.Context, method string, v *core.DeviceView, u
 			cctx, cancel := context.WithTimeout(ctx, channelTimeout)
 			defer cancel()
 			res, err := safeCall(c, cctx, call)
+			if n.Observe != nil {
+				n.Observe(c.Name(), method, res, err)
+			}
 			r := ChannelResult{Name: c.Name(), Result: res}
 			if err != nil {
 				n.log.Warn("notify failed", "channel", c.Name(), "method", method, "error", err.Error())

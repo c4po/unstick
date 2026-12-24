@@ -3,13 +3,17 @@ package hub
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/c4po/unstick/hub/internal/clock"
 	"github.com/c4po/unstick/hub/internal/config"
 	"github.com/c4po/unstick/hub/internal/core"
+	"github.com/c4po/unstick/hub/internal/metrics"
 	"github.com/c4po/unstick/hub/internal/model"
 	"github.com/c4po/unstick/hub/internal/notify"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,6 +28,7 @@ type Hub struct {
 	Accounts *core.Accounts
 	Notifier *notify.Notifier
 	Log      *slog.Logger
+	Metrics  *metrics.Registry
 
 	// TickHooks run at the end of every scheduler step (the HTTP layer prunes its rate-limit windows there).
 	TickHooks []func()
@@ -31,13 +36,21 @@ type Hub struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	bg     sync.WaitGroup
+
+	draining atomic.Bool // set when shutdown begins: /readyz turns 503 so the load balancer stops sending traffic
+	schemaOK atomic.Bool // the schema was checked once and is new enough (it can only move forward)
+
+	tickSeconds *metrics.HistogramVec
+	tickErrors  *metrics.CounterVec
+	pushTotal   *metrics.CounterVec
 }
 
-// New wires a hub. extra are additional channels (tests inject a recorder); the real ones come from the configuration.
+// New wires a hub. waiters nil = the Postgres-backed registry (the only production implementation); extra are additional channels
+// (tests inject a recorder); the real ones come from the configuration.
 func New(cfg *config.Config, pool *pgxpool.Pool, clk clock.Clock, log *slog.Logger, waiters core.Waiters, extra ...notify.Channel) *Hub {
-	h := &Hub{Cfg: cfg, Clock: clk, Pool: pool, Log: log}
+	h := &Hub{Cfg: cfg, Clock: clk, Pool: pool, Log: log, Metrics: metrics.New()}
 	if waiters == nil {
-		waiters = core.NewLocalWaiters()
+		waiters = core.NewPGWaiters(pool, clk, log)
 	}
 	h.Store = core.NewStore(pool, clk, cfg, waiters, h.onStoreEvent)
 	h.Accounts = core.NewAccounts(pool, clk, h.Store, cfg)
@@ -47,7 +60,90 @@ func New(cfg *config.Config, pool *pgxpool.Pool, clk clock.Clock, log *slog.Logg
 		channels = append(channels, notify.LogChannel{Log: log, CanReach: cfg.LogNotifier})
 	}
 	h.Notifier = notify.New(h.Store, log, channels...)
+	h.registerMetrics()
 	return h
+}
+
+func (h *Hub) registerMetrics() {
+	m := h.Metrics
+	h.tickSeconds = m.Histogram("unstick_scheduler_tick_seconds", "Duration of one scheduler step.", metrics.LatencyBuckets)
+	h.tickErrors = m.Counter("unstick_scheduler_errors_total", "Scheduler steps that ended in an error.")
+	h.pushTotal = m.Counter("unstick_push_total", "Push notifications handed to a channel, by outcome.", "channel", "kind", "result")
+	h.Notifier.Observe = func(channel, kind string, r notify.Result, err error) {
+		if err != nil {
+			h.pushTotal.Inc(channel, kind, "failed")
+			return
+		}
+		h.pushTotal.Add(float64(r.Sent), channel, kind, "sent")
+		h.pushTotal.Add(float64(r.Failed), channel, kind, "failed")
+	}
+	m.Gauge("unstick_longpolls_open", "Long-polls held by this instance.", func(emit func(float64, ...string)) {
+		emit(float64(h.Store.Waiters().Open()))
+	})
+	m.Gauge("unstick_listener_up", "1 when this instance's wake-up listener is connected.", func(emit func(float64, ...string)) {
+		if h.Store.Waiters().Ready() {
+			emit(1)
+		} else {
+			emit(0)
+		}
+	})
+	m.Gauge("unstick_asks_pending", "Asks waiting for an answer (whole cluster).", func(emit func(float64, ...string)) {
+		if n, _, ok := h.pendingStats(); ok {
+			emit(float64(n))
+		}
+	})
+	m.Gauge("unstick_oldest_pending_ask_age_seconds", "Age of the oldest ask still waiting for an answer (whole cluster; 0 when none).", func(emit func(float64, ...string)) {
+		if n, oldest, ok := h.pendingStats(); ok {
+			age := 0.0
+			if n > 0 {
+				age = float64(h.now()-oldest) / 1000
+			}
+			emit(age)
+		}
+	})
+	m.Gauge("unstick_db_pool_connections", "Database pool connections by state.", func(emit func(float64, ...string)) {
+		st := h.Pool.Stat()
+		emit(float64(st.AcquiredConns()), "acquired")
+		emit(float64(st.IdleConns()), "idle")
+		emit(float64(st.MaxConns()), "max")
+	}, "state")
+}
+
+// pendingStats counts the asks waiting for an answer and the creation time of the oldest (ok=false when the database does not answer).
+func (h *Hub) pendingStats() (n int, oldest int64, ok bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := h.Pool.QueryRow(ctx, `SELECT COUNT(*), COALESCE(MIN(created_at), 0) FROM asks WHERE status = 'pending'`).Scan(&n, &oldest); err != nil {
+		return 0, 0, false
+	}
+	return n, oldest, true
+}
+
+// Drain makes /readyz fail from now on: the first step of a graceful shutdown, so the load balancer takes this instance out of
+// rotation before connections are closed.
+func (h *Hub) Drain() { h.draining.Store(true) }
+
+// Ready reports whether this instance should receive traffic: not draining, database reachable and its schema new enough, wake-up
+// listener connected. The error says which check failed.
+func (h *Hub) Ready(ctx context.Context) error {
+	if h.draining.Load() {
+		return errors.New("shutting down")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := h.Pool.Ping(ctx); err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	if !h.schemaOK.Load() {
+		if err := core.CheckSchema(ctx, h.Pool); err != nil {
+			return err
+		}
+		h.schemaOK.Store(true)
+	}
+	if !h.Store.Waiters().Ready() {
+		return errors.New("wake-up listener is not connected")
+	}
+	return nil
 }
 
 func (h *Hub) now() int64 { return h.Clock.NowMS() }
@@ -142,11 +238,21 @@ func each(rows []*model.Ask, fn func(*model.Ask)) {
 
 // Tick is one scheduler step. Everything in it is derived from the database, so a restart loses nothing: overdue asks expire,
 // vanished agents are cancelled, asks whose grace period is over are pushed, loud reminders go out.
-func (h *Hub) Tick(ctx context.Context) error {
+func (h *Hub) Tick(ctx context.Context) (err error) {
+	t0 := time.Now()
+	defer func() {
+		h.tickSeconds.Observe(time.Since(t0).Seconds())
+		if err != nil && ctx.Err() == nil {
+			h.tickErrors.Inc()
+		}
+	}()
 	if _, err := h.Store.ExpireDue(ctx); err != nil {
 		return err
 	}
 	if _, err := h.Store.ExpireLeases(ctx); err != nil {
+		return err
+	}
+	if err := h.Store.PruneWaiters(ctx); err != nil {
 		return err
 	}
 	// The Take* calls return what they claimed even when a later claim failed. Those rows are already marked, so they are delivered
@@ -174,6 +280,9 @@ func (h *Hub) Tick(ctx context.Context) error {
 // Start runs the start-up sweep (a restart must not make live agents look dead, and anything that came due while we were down is
 // handled before taking traffic) and then the scheduler loop in the background. SweepMS <= 0 means the caller drives Tick itself.
 func (h *Hub) Start(ctx context.Context) error {
+	if err := h.Store.Waiters().Start(ctx); err != nil {
+		return err
+	}
 	if err := h.Store.RenewLeases(ctx); err != nil {
 		return err
 	}
@@ -203,7 +312,9 @@ func (h *Hub) Start(ctx context.Context) error {
 	return nil
 }
 
-// Stop ends the scheduler, wakes every long-poller (they get "shutdown" and reconnect elsewhere) and closes the channels.
+// Stop ends the scheduler, wakes every long-poller (they get "shutdown" and reconnect elsewhere), waits for in-flight deliveries and
+// closes the channels. The wake-up listener and this instance's waiter claims go last, so pollers released by the wake-up above
+// can still remove their own claims.
 func (h *Hub) Stop() {
 	if h.cancel != nil {
 		h.cancel()
@@ -212,4 +323,7 @@ func (h *Hub) Stop() {
 	h.Store.Waiters().WakeAll("shutdown")
 	h.bg.Wait()
 	h.Notifier.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	h.Store.Waiters().Close(ctx)
 }

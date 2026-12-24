@@ -36,7 +36,7 @@ case "${1:-}" in
     fi
     if ! "$bin/pg_ctl" --pgdata "$data" status >/dev/null 2>&1; then
       "$bin/pg_ctl" --pgdata "$data" --wait --log "$data/server.log" \
-        -o "-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=${data} -c fsync=off -c synchronous_commit=off -c full_page_writes=off" \
+        -o "-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=${data} -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=400" \
         start >/dev/null
     fi
     if ! "$bin/psql" --host 127.0.0.1 --port "$port" --username unstick --dbname postgres --no-psqlrc --tuples-only \

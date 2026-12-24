@@ -87,6 +87,56 @@ jobs:
       - name: Known vulnerabilities in dependencies and the standard library
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
+  go-acceptance:
+    name: Go hub acceptance (consumer tests against the compiled binary, Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: unstick
+          POSTGRES_DB: unstick_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U unstick -d unstick_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # Every test run gets its own schema in this database (made and dropped by unstick-testdb).
+      UNSTICK_TEST_DATABASE_URL: postgres://unstick@127.0.0.1:5432/unstick_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: hub/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the hub binary and the test-schema helper (a test tool, never part of the image)
+        working-directory: hub
+        run: go build -o "$RUNNER_TEMP/bin/" ./cmd/unstick-hub ./cmd/unstick-testdb
+      - name: CLI tests (the same 65) against the Go hub process
+        working-directory: cli
+        env:
+          HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
+        run: npm test
+      - name: Differential smoke (the same requests to the Node hub and the Go hub; deliberate differences are listed, anything else fails)
+        env:
+          HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
+        run: node scripts/diff-smoke.mjs
+
   public-check:
     name: Nothing private in the public repo
     runs-on: ubuntu-24.04
@@ -242,13 +292,14 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [hub, go-hub, public-check, lint, container, ios]
+    needs: [hub, go-hub, go-acceptance, public-check, lint, container, ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job must have succeeded
         env:
           HUB: ${{ needs.hub.result }}
           GO_HUB: ${{ needs.go-hub.result }}
+          GO_ACCEPTANCE: ${{ needs.go-acceptance.result }}
           PUBLIC_CHECK: ${{ needs.public-check.result }}
           LINT: ${{ needs.lint.result }}
           CONTAINER: ${{ needs.container.result }}
@@ -258,6 +309,7 @@ jobs:
           require() { if [ "$2" != success ]; then echo "::error::$1 job: $2"; fail=1; fi; }
           require hub "$HUB"
           require go-hub "$GO_HUB"
+          require go-acceptance "$GO_ACCEPTANCE"
           require public-check "$PUBLIC_CHECK"
           require lint "$LINT"
           require container "$CONTAINER"

@@ -27,7 +27,7 @@ final class TestRequestUITests: XCTestCase {
         let row = app.staticTexts[approvalTitle]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the sample did not appear in the list")
         XCTAssertTrue(app.staticTexts["Unstick test"].exists, "the sample should be attributed to the built-in sender")
-        XCTAssertFalse(button.exists, "the empty state should be gone once there is a request")
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10), "the empty state should be gone once there is a request")
         row.tap()
         let approve = app.buttons["批准"]
         XCTAssertTrue(approve.waitForExistence(timeout: 10), "the sample cannot be approved from its page")

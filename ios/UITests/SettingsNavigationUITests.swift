@@ -71,7 +71,8 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'ahk_'")).firstMatch.exists, "the secret is shown")
         app.buttons["我已保存，继续"].tap()
         XCTAssertTrue(bar(app, "Agent 密钥"), "closing the secret page should leave the form too")
-        XCTAssertFalse(app.navigationBars["新建密钥"].exists)
+        // the sheet is still animating away for a moment on a slow runner, so wait for it instead of looking once
+        XCTAssertTrue(app.navigationBars["新建密钥"].waitForNonExistence(timeout: 10), "the new-key form should be gone")
         XCTAssertTrue(app.staticTexts["ui-made"].waitForExistence(timeout: 5), "the new key is not in the list")
         dump(app, "after create")
     }

@@ -1,0 +1,3070 @@
+[
+ {
+  "name": "low approval minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "medium approval minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "medium",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "make deploy",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"medium\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_UNLOCK\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high approval minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "terraform apply",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_HIGH\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "choice minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "text minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_TEXT\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high-risk text minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "notice minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "reminder minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "kubectl delete ns prod",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"仍在等待你的决定\"},\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_HIGH\",\"reminder\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved: approved minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已批准 ✓\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: handled at the computer minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "cancelled",
+   "status_reason": "answered_locally",
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已在电脑上处理\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"cancelled\",\"status_reason\":\"answered_locally\",\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: choice answered minimal zh",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已回答 ✓\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "low approval minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "medium approval minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "medium",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "make deploy",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"medium\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_UNLOCK\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high approval minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "terraform apply",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_HIGH\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "choice minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "text minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_TEXT\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high-risk text minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "notice minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"New request — open to view\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "reminder minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "kubectl delete ns prod",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"Still waiting for you\"},\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_HIGH\",\"reminder\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved: approved minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Approved ✓\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: handled at the computer minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "cancelled",
+   "status_reason": "answered_locally",
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Handled on the computer\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"cancelled\",\"status_reason\":\"answered_locally\",\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: choice answered minimal en",
+  "lang": "en",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Answered ✓\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "announce: approval minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: choice minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: text minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_TEXT\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: notice stays active minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"ASK_OPEN\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: reminder minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": true,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"仍在等待你的决定\"},\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL_HIGH\",\"reminder\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "thread from the agent minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": "sess-A",
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "no key name minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "source_claimed": "api"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "key name as thread minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "ci-bot",
+    "source_claimed": "api"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Unstick\",\"body\":\"有新的请求，点开查看\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"mutable-content\":1,\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\",\"min\":true,\"category\":\"APPROVAL\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved with a thread minimal",
+  "lang": "zh",
+  "content": "minimal",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "expired",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": "sess-A",
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已过期，agent 已回到本地提示\"},\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"expired\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "low approval full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 低风险  #D6\",\"body\":\"npm test\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "medium approval full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "medium",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "make deploy",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"中风险：Run the tests\",\"subtitle\":\"default · 中风险  #D6\",\"body\":\"make deploy\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL_UNLOCK\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"medium\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high approval full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "terraform apply",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"高风险：Run the tests\",\"subtitle\":\"default · 高风险  #D6\",\"body\":\"terraform apply\\n在 app 目录\\n批准要在 iPhone 上用 Face ID；这里可直接拒绝\"},\"sound\":\"default\",\"category\":\"APPROVAL_HIGH\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "choice full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 请选择  #D6\",\"body\":\"Where to?\\nStaging / Prod\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "text full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 请输入  #D6\",\"body\":\"\"},\"sound\":\"default\",\"category\":\"ASK_TEXT\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high-risk text full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 请输入  #D6\",\"body\":\"\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "notice full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 通知  #D6\",\"body\":\"Build finished\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "reminder full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "kubectl delete ns prod",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"仍在等待你的决定：高风险：Run the tests\",\"subtitle\":\"default · 高风险  #D6\",\"body\":\"kubectl delete ns prod\\n在 app 目录\\n批准要在 iPhone 上用 Face ID；这里可直接拒绝\"},\"category\":\"APPROVAL_HIGH\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved: approved full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已批准 ✓\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: handled at the computer full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "cancelled",
+   "status_reason": "answered_locally",
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已在电脑上处理\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"cancelled\",\"status_reason\":\"answered_locally\",\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: choice answered full zh",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已回答 ✓\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "low approval full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · Low risk  #D6\",\"body\":\"npm test\\nin app\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "medium approval full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "medium",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "make deploy",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Medium risk: Run the tests\",\"subtitle\":\"default · Medium risk  #D6\",\"body\":\"make deploy\\nin app\"},\"sound\":\"default\",\"category\":\"APPROVAL_UNLOCK\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"medium\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high approval full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "terraform apply",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"High risk: Run the tests\",\"subtitle\":\"default · High risk  #D6\",\"body\":\"terraform apply\\nin app\\nApprove on the iPhone with Face ID; you can deny here\"},\"sound\":\"default\",\"category\":\"APPROVAL_HIGH\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "choice full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · Choose  #D6\",\"body\":\"Where to?\\nStaging / Prod\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "text full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · Reply  #D6\",\"body\":\"\"},\"sound\":\"default\",\"category\":\"ASK_TEXT\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "high-risk text full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · Reply  #D6\",\"body\":\"\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "notice full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · Notice  #D6\",\"body\":\"Build finished\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "reminder full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "kubectl delete ns prod",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Still waiting for you: High risk: Run the tests\",\"subtitle\":\"default · High risk  #D6\",\"body\":\"kubectl delete ns prod\\nin app\\nApprove on the iPhone with Face ID; you can deny here\"},\"category\":\"APPROVAL_HIGH\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved: approved full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Approved ✓\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: handled at the computer full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "cancelled",
+   "status_reason": "answered_locally",
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Handled on the computer\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"cancelled\",\"status_reason\":\"answered_locally\",\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "resolved: choice answered full en",
+  "lang": "en",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "answered",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": {
+    "action": "accept"
+   }
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Answered ✓\",\"body\":\"default · Run the tests\"},\"thread-id\":\"default\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"answered\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ },
+ {
+  "name": "announce: approval full",
+  "lang": "zh",
+  "content": "full",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 低风险  #D6\",\"body\":\"npm test\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: choice full",
+  "lang": "zh",
+  "content": "full",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "choice",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Where to?",
+   "risk": "low",
+   "action": null,
+   "options": [
+    {
+     "id": "staging",
+     "label": "Staging"
+    },
+    {
+     "id": "prod",
+     "label": "Prod"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 请选择  #D6\",\"body\":\"Where to?\\nStaging / Prod\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"choice\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: text full",
+  "lang": "zh",
+  "content": "full",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "text",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": {
+    "text": {
+     "max_len": 500,
+     "min_len": 0
+    }
+   },
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 请输入  #D6\",\"body\":\"\"},\"sound\":\"default\",\"category\":\"ASK_TEXT\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"text\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: notice stays active full",
+  "lang": "zh",
+  "content": "full",
+  "announce": true,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "notify",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": "Build finished",
+   "risk": "low",
+   "action": null,
+   "options": [],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 通知  #D6\",\"body\":\"Build finished\"},\"sound\":\"default\",\"category\":\"ASK_OPEN\",\"thread-id\":\"default\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"notify\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "announce: reminder full",
+  "lang": "zh",
+  "content": "full",
+  "announce": true,
+  "kind": "reminder",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "high",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"仍在等待你的决定：高风险：Run the tests\",\"subtitle\":\"default · 高风险  #D6\",\"body\":\"npm test\\n在 app 目录\\n批准要在 iPhone 上用 Face ID；这里可直接拒绝\"},\"category\":\"APPROVAL_HIGH\",\"thread-id\":\"default\",\"interruption-level\":\"time-sensitive\",\"relevance-score\":1},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"high\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "thread from the agent full",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": "sess-A",
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"default · 低风险  #D6\",\"body\":\"npm test\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"sess-A\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "no key name full",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "source_claimed": "api"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"agent · 低风险  #D6\",\"body\":\"npm test\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"asks\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "key name as thread full",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "request",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "pending",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "ci-bot",
+    "source_claimed": "api"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": null,
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "nonce": "vrOtIjJVjesN-LeMjF_xzQ",
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"Run the tests\",\"subtitle\":\"ci-bot · 低风险  #D6\",\"body\":\"npm test\\n在 app 目录\"},\"sound\":\"default\",\"category\":\"APPROVAL\",\"thread-id\":\"ci-bot\",\"interruption-level\":\"active\",\"relevance-score\":0.7},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"type\":\"approval\",\"nonce\":\"vrOtIjJVjesN-LeMjF_xzQ\",\"risk\":\"low\",\"code\":\"D6\",\"expires_at\":\"2027-01-15T08:05:00.000Z\"}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": 1800000300
+ },
+ {
+  "name": "resolved with a thread full",
+  "lang": "zh",
+  "content": "full",
+  "announce": false,
+  "kind": "resolved",
+  "ask": {
+   "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+   "type": "approval",
+   "status": "expired",
+   "status_reason": null,
+   "version": 1,
+   "seq": 2,
+   "origin": {
+    "key_name": "default",
+    "source_claimed": "api",
+    "label": "x"
+   },
+   "title": "Run the tests",
+   "body": null,
+   "risk": "low",
+   "action": {
+    "kind": "bash",
+    "tool": "Bash",
+    "command": "npm test",
+    "cwd": "/srv/app"
+   },
+   "options": [
+    {
+     "id": "allow",
+     "label": "Approve",
+     "effect": "allow"
+    },
+    {
+     "id": "deny",
+     "label": "Deny",
+     "effect": "deny"
+    }
+   ],
+   "spec": null,
+   "allow_comment": true,
+   "thread": "sess-A",
+   "binding_code": "D6",
+   "flags": [],
+   "created_at": "2027-01-15T08:00:00.000Z",
+   "expires_at": "2027-01-15T08:05:00.000Z",
+   "ttl_remaining_sec": 300,
+   "answer": null
+  },
+  "body": "{\"aps\":{\"alert\":{\"title\":\"已过期，agent 已回到本地提示\",\"body\":\"default · Run the tests\"},\"thread-id\":\"sess-A\",\"interruption-level\":\"passive\"},\"hub\":{\"v\":1,\"id\":\"ask_A9XVNYDFWS6F251G8Z0PR9T4SR\",\"status\":\"expired\",\"status_reason\":null,\"resolved\":true}}",
+  "collapse_id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR",
+  "expiration": null
+ }
+]

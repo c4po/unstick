@@ -17,7 +17,7 @@ type APNs struct {
 	KeyID        string
 	TeamID       string
 	Topic        string
-	HostOverride string // tests only: points at a local mock
+	HostOverride string // an https:// address to use instead of Apple's (a stand-in in tests); certificates are verified as always
 }
 
 // Config is the complete runtime configuration.

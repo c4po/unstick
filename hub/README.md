@@ -62,6 +62,39 @@ cd hub && go test -race ./...
 The API tests need a database. Without one they skip locally and fail when `CI` is set. `UNSTICK_TEST_DATABASE_URL`
 points them at another Postgres (CI uses a Postgres 17 service container).
 
+## Acceptance tests against the compiled binary
+
+The consumers of the HTTP API were written independently of the hub, so they are the best detector of protocol drift. They run
+against the real `unstick-hub` process, on a fresh Postgres schema per run (the CLI tests, the iOS contract and UI tests) plus a
+differential smoke that sends the same ~230 requests to the Node hub and to this one:
+
+```sh
+hub/scripts/dev-db.sh start                                   # or any Postgres 17: UNSTICK_TEST_DATABASE_URL
+(cd hub && go build -o /tmp/unstick-bin/ ./cmd/unstick-hub ./cmd/unstick-testdb)
+export HUB_BIN=/tmp/unstick-bin/unstick-hub
+
+(cd cli && npm test)                                          # the CLI's 65 tests, over the network
+node scripts/diff-smoke.mjs                                   # Node hub vs Go hub (it boots both)
+node scripts/diff-smoke.mjs --node http://127.0.0.1:8080 --go http://127.0.0.1:8081   # or two hubs that are already running
+node ios/scripts/contract-test.mjs                            # the 4 iOS contract tests (macOS, Xcode; see ios/)
+node ios/scripts/ui-test.mjs                                  # the 6 iOS UI tests (boots a simulator)
+```
+
+* `HUB_BIN` is a switch of the existing harnesses: `startHub()` in `server/test/helpers.mjs` starts that binary instead of the
+  in-process Node hub, `ios/scripts/hub-process.mjs` does the same for the iOS scripts. Without it nothing changes.
+* The database server is `UNSTICK_TEST_DATABASE_URL` (default: the `dev-db.sh` database). Node has no Postgres driver and the repo
+  has no dependencies, so `cmd/unstick-testdb` creates and drops the schema (`create` prints a connection URL whose `search_path`
+  selects the new schema; `drop <schema|url>` removes it). **It is a test tool: build it next to the hub for the harness, never
+  copy it into a production image.** The harness looks for it next to `HUB_BIN`, then in `UNSTICK_TESTDB_BIN`, then falls back to
+  `go run ./cmd/unstick-testdb`.
+* Over the network a test cannot look inside the hub. The CLI tests that inspected the fake push channel read the hub's own log
+  channel instead (`HUB_LOG_NOTIFIER=1`: one `notify` line per push, by ask id), and a tenant that must have no reachable push
+  channel lives on a second hub process.
+* `scripts/diff-smoke.mjs` normalises ids, timestamps (it keeps their precision), secrets and nonces, then compares status, the
+  headers that matter and every JSON field. Differences that are design decisions of the Go hub (`text.pattern` is RE2, lengths
+  count code points, NUL in client text is a 400, no ntfy channel, no `/d/` pages) are marked in the script, listed in the report
+  and never fatal; anything else exits 1.
+
 ## Configuration
 
 Everything comes from the environment; defaults are safe on localhost.

@@ -24,10 +24,10 @@ final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate 
     }
 
     nonisolated static func categories() -> Set<UNNotificationCategory> {
-        let allow = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [])
-        let allowUnlocked = UNNotificationAction(identifier: PushAction.allow, title: "批准", options: [.authenticationRequired])
-        let deny = UNNotificationAction(identifier: PushAction.deny, title: "拒绝", options: [.destructive])
-        let reply = UNTextInputNotificationAction(identifier: PushAction.reply, title: "回答", options: [], textInputButtonTitle: "发送", textInputPlaceholder: "说出或输入你的回答")
+        let allow = UNNotificationAction(identifier: PushAction.allow, title: String(localized: "批准"), options: [])
+        let allowUnlocked = UNNotificationAction(identifier: PushAction.allow, title: String(localized: "批准"), options: [.authenticationRequired])
+        let deny = UNNotificationAction(identifier: PushAction.deny, title: String(localized: "拒绝"), options: [.destructive])
+        let reply = UNTextInputNotificationAction(identifier: PushAction.reply, title: String(localized: "回答"), options: [], textInputButtonTitle: String(localized: "发送"), textInputPlaceholder: String(localized: "说出或输入你的回答"))
         return [
             UNNotificationCategory(identifier: PushCategory.approval, actions: [allow, deny], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: PushCategory.approvalUnlock, actions: [allowUnlocked, deny], intentIdentifiers: [], options: []),

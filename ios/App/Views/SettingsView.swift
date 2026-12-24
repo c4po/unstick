@@ -22,7 +22,7 @@ struct SettingsView: View {
                     NavigationLink {
                         AgentKeysView()
                     } label: {
-                        LabeledContent("Agent 密钥", value: account?.keys.map { "\($0.count) 把" } ?? "")
+                        LabeledContent("Agent 密钥", value: account?.keys.map { String(localized: "\($0.count) 把") } ?? "")
                     }
                 }
                 controls
@@ -31,8 +31,8 @@ struct SettingsView: View {
                 devices
                 Section("通知") {
                     LabeledContent("权限", value: model.notificationStatus.label)
-                    LabeledContent("推送 token", value: model.apnsToken.map { String($0.prefix(8)) + "…" } ?? "未获取")
-                    LabeledContent("登记到服务器", value: model.tokenRegistered ? "是" : "否")
+                    LabeledContent("推送 token", value: model.apnsToken.map { String($0.prefix(8)) + "…" } ?? String(localized: "未获取"))
+                    LabeledContent("登记到服务器", value: model.tokenRegistered ? String(localized: "是") : String(localized: "否"))
                     if model.notificationStatus == .denied {
                         Button("打开系统设置") {
                             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
@@ -65,7 +65,7 @@ struct SettingsView: View {
                 Button("断开连接", role: .destructive) { Task { await model.disconnect(); dismiss() } }
             }
             .confirmationDialog(
-                deviceToRemove.map { "移除「\($0.name ?? "未命名设备")」？它将不再收到请求。" } ?? "",
+                deviceToRemove.map { String(localized: "移除「\($0.name ?? String(localized: "未命名设备"))」？它将不再收到请求。") } ?? "",
                 isPresented: Binding(get: { deviceToRemove != nil }, set: { if !$0 { deviceToRemove = nil } }),
                 titleVisibility: .visible,
                 presenting: deviceToRemove
@@ -151,11 +151,11 @@ struct SettingsView: View {
                 ForEach(list) { d in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text(d.name ?? "未命名设备")
+                            Text(d.name ?? String(localized: "未命名设备"))
                             if d.isCurrent { Text("这台").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.blue.opacity(0.15), in: Capsule()) }
                         }
                         HStack(spacing: 6) {
-                            Text(d.reachable ? "可接收推送" : "收不到推送")
+                            Text(d.reachable ? String(localized: "可接收推送") : String(localized: "收不到推送"))
                             if let seen = d.lastSeen { Text("· 最近活动 ") + Text(seen, style: .relative) + Text("前") }
                         }
                         .font(.caption)
@@ -168,7 +168,7 @@ struct SettingsView: View {
                     }
                 }
             } header: { Text("设备") } footer: {
-                Text(list.count > 1 ? "左滑移除其它设备；这台设备要用「断开连接」。" : "")
+                Text(list.count > 1 ? String(localized: "左滑移除其它设备；这台设备要用「断开连接」。") : "")
             }
         }
     }

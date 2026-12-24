@@ -40,6 +40,13 @@ const TEXT = {
   },
 };
 
+/** "en", "en-US", "zh-Hans"… → "en" | "zh"; anything else (or nothing) → undefined, so the caller falls back to the hub's language. */
+export function sampleLanguage(tag) {
+  if (typeof tag !== 'string') return undefined;
+  const base = tag.trim().toLowerCase().split(/[-_]/)[0];
+  return base === 'en' || base === 'zh' ? base : undefined;
+}
+
 /** The body of an ask for validateAsk(). Returns null for a type that is not a test type. */
 export function testRequestBody(type = 'approval', lang = 'zh') {
   if (!TEST_TYPES.includes(type)) return null;

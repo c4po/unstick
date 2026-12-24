@@ -8,6 +8,7 @@ final class SettingsNavigationUITests: XCTestCase {
         guard let url = env["UNSTICK_UITEST_URL"], let cred = env["UNSTICK_UITEST_CRED"] else { throw XCTSkip("run via ios/scripts/ui-test.mjs") }
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]   // these tests assert the Chinese texts
         app.launchEnvironment["UNSTICK_UITEST_URL"] = url
         app.launchEnvironment["UNSTICK_UITEST_CRED"] = cred
         app.launch()

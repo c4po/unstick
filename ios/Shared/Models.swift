@@ -99,7 +99,7 @@ struct KeyInfo: Codable, Equatable, Identifiable {
     var rotatingUntil: String?        // the previous secret still works until then
 
     var canAsk: Bool { scope == "ask" }
-    var scopeLabel: String { canAsk ? "可提问，也可发通知" : "只能发通知（经 API 创建）" }
+    var scopeLabel: String { canAsk ? String(localized: "可提问，也可发通知") : String(localized: "只能发通知（经 API 创建）") }
     var lastUsed: Date? { lastUsedAt.flatMap(Iso.parse) }
     var rotationEnds: Date? { rotatingUntil.flatMap(Iso.parse) }
 }
@@ -171,7 +171,7 @@ struct IssuedKey: Identifiable, Equatable {
         secret = s.secret
         agentLabel = s.name
         if rotated, let until = s.oldKeyValidUntil.flatMap(Iso.parse) {
-            note = "旧密钥在 \(until.formatted(date: .abbreviated, time: .shortened)) 之前仍然有效，到时自动失效。"
+            note = String(localized: "旧密钥在 \(until.formatted(date: .abbreviated, time: .shortened)) 之前仍然有效，到时自动失效。")
         } else {
             note = nil
         }
@@ -201,9 +201,9 @@ enum Iso {
 enum Risk {
     static func label(_ risk: String) -> String {
         switch risk {
-        case "high": return "高风险"
-        case "medium": return "中风险"
-        default: return "低风险"
+        case "high": return String(localized: "高风险")
+        case "medium": return String(localized: "中风险")
+        default: return String(localized: "低风险")
         }
     }
     static func symbol(_ risk: String) -> String {

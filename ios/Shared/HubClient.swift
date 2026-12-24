@@ -59,7 +59,7 @@ struct HubClient {
 
     func request<T: Decodable>(_ method: String, _ path: String, body: [String: Any]? = nil, headers: [String: String] = [:], auth: Bool = true) async throws -> T {
         guard let url = URL(string: path, relativeTo: baseURL.appendingPathComponent("/"))?.absoluteURL else {
-            throw HubError(status: 0, code: "bad_url", message: "无效的服务器地址")
+            throw HubError(status: 0, code: "bad_url", message: String(localized: "无效的服务器地址"))
         }
         var req = URLRequest(url: url)
         req.httpMethod = method
@@ -76,7 +76,7 @@ struct HubClient {
             if let env = try? HubClient.decoder.decode(ErrorEnvelope.self, from: data) {
                 throw HubError(status: status, code: env.error.code, message: env.error.message)
             }
-            throw HubError(status: status, code: "http_\(status)", message: "服务器返回 \(status)")
+            throw HubError(status: status, code: "http_\(status)", message: String(localized: "服务器返回 \(status)"))
         }
         return try HubClient.decoder.decode(T.self, from: data)
     }
@@ -122,9 +122,12 @@ struct HubClient {
     func setAnnounce(_ on: Bool) async throws { let _: OkResponse = try await request("PUT", "v1/prefs", body: ["announce": on]) }
 
     /// A sample ask ("approval" | "choice" | "text") from the hub's built-in "Unstick test" sender to this account's own devices,
-    /// so the notification, the Watch and the answer flow can be tried without an agent.
-    func sendTestRequest(type: String = "approval") async throws -> TestRequestResult {
-        try await request("POST", "v1/test-request", body: ["type": type])
+    /// so the notification, the Watch and the answer flow can be tried without an agent. The sample is written in `language`
+    /// ("en" | "zh"; the app passes the language of its own UI) so it matches what the person is reading.
+    func sendTestRequest(type: String = "approval", language: String? = nil) async throws -> TestRequestResult {
+        var body = ["type": type]
+        if let language { body["lang"] = language }
+        return try await request("POST", "v1/test-request", body: body)
     }
 
     func removeDevice(_ id: String) async throws { let _: OkResponse = try await request("DELETE", "v1/devices/\(id)") }

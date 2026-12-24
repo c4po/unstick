@@ -105,7 +105,7 @@ CI 在 GitHub 上已全绿（含 `macos-26` runner、容器与备份恢复往返
 2. 把 ghcr 的包设为 Public。
 3. 准备服务器、DNS、桶、APNs 生产 key → 跑 `bootstrap-server.sh` → 创建三份 env → 配 GitHub secrets/变量 → `DEPLOY_ENABLED=true` → 运行 Deploy hub。
 4. 用 `approve` CLI 对真实域名做一次端到端：注册 → 提问 → 手机/手表回答。
-5. App 侧的上架准备（图标、隐私清单、默认服务器地址、测试请求、版本号修复）已在 PR #3 → 配 `testflight` → 打 `v0.1.0` 标签 → TestFlight 内测 → 提交审核。界面本地化（英文）建议作为 PR #4，在提交审核前完成。
+5. App 侧的上架准备（图标、隐私清单、默认服务器地址、测试请求、版本号修复）已在 PR #3 → 配 `testflight` → 打 `v0.1.0` 标签 → TestFlight 内测 → 提交审核。界面已有中英文两套（PR #4），提交审核前还需要英文的商店文案和截图。
 
 ## 7. 已知限制与后续
 

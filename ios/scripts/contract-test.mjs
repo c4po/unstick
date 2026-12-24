@@ -1,32 +1,23 @@
 #!/usr/bin/env node
 // Contract test: the app's Swift client and answer queue against a REAL hub process.
 //   node ios/scripts/contract-test.mjs
-// Boots a throw-away in-memory hub, signs up a user, has an "agent" ask four questions, runs the XCTest
+// Boots a throw-away hub (the Node hub with an in-memory database; with HUB_BIN=<compiled unstick-hub>, the Go hub on a fresh
+// Postgres schema, see hub-process.mjs), signs up a user, has an "agent" ask four questions, runs the XCTest
 // (UnstickTests/ContractTests) on the iPhone Air simulator with the hub's URL/credentials in its environment,
 // then checks the hub's side: every answer arrived, with the right shape.
 // Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bootHub } from './hub-process.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const iosDir = join(here, '..');
-const serverDir = join(here, '..', '..', 'server');
 const derived = process.env.UNSTICK_DERIVED_DATA ?? join(process.env.TMPDIR ?? '/tmp', 'unstick-contract-dd');
 const destination = process.env.UNSTICK_SIM ?? 'platform=iOS Simulator,name=iPhone Air';
 
-const hub = spawn(process.execPath, ['src/index.mjs'], { cwd: serverDir, env: { PATH: process.env.PATH, PORT: '0', HUB_DB: ':memory:', HUB_DEFAULT_TTL: '3600', HUB_LEASE_SEC: '3600' } });
-let hubLog = '';
-const port = await new Promise((resolve, reject) => {
-  const t = setTimeout(() => reject(new Error(`hub did not start:\n${hubLog}`)), 10_000);
-  hub.stdout.on('data', (c) => {
-    hubLog += c;
-    const m = /"port":(\d+)/.exec(hubLog);
-    if (m) { clearTimeout(t); resolve(Number(m[1])); }
-  });
-  hub.stderr.on('data', (c) => (hubLog += c));
-});
-const base = `http://127.0.0.1:${port}`;
+const hub = await bootHub();
+const base = hub.base;
 const j = async (method, path, { auth, body } = {}) => {
   const r = await fetch(base + path, { method, headers: { ...(auth ? { authorization: auth } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
@@ -83,6 +74,6 @@ try {
   console.error(String(e?.message ?? e));
   failed = true;
 } finally {
-  hub.kill('SIGTERM'); // the hub this script started
+  await hub.stop(); // the hub this script started
 }
 process.exit(failed ? 1 : 0);

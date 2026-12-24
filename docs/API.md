@@ -1,6 +1,6 @@
-# Unstick — HTTP API v1 (M1)
+# Unstick — HTTP API v1
 
-Wire format of the hub implemented in `server/`. The design rationale is in [DESIGN.md](DESIGN.md) (§3 data model, §5 behaviour, §8 edge cases); this file only says what goes over the wire. Anything not listed here is not part of M1 (no MCP adapter, no L2 signing, no App Attest, no `extend`, no pairing — see the milestones in DESIGN §10).
+Wire format of the hub implemented in `server/`. This file only says what goes over the wire. Anything not listed here is not implemented (no MCP adapter, no request signing, no App Attest, no `extend`, no pairing).
 
 Base URL: `https://unstick.bonesoul.com` for the official hosted service (once deployed), or your own server. All bodies are JSON (`content-type: application/json`), all times ISO-8601 UTC, all ids opaque strings.
 
@@ -29,14 +29,14 @@ Credentials never go in a URL or query string.
 | Status | `code` | Meaning |
 |---|---|---|
 | 400 | `invalid_request`, `payload_hash_mismatch` | malformed or out-of-range input; `message` says which field |
-| 401 | `unauthorized` | **one identical answer** for unknown hub id, wrong key, revoked key, deleted account (F2: no way to probe which part was wrong). Carries `WWW-Authenticate`. Only *failures* are rate-limited (per source address and per hub id), so a valid credential is never refused because someone else guessed wrong; behind a reverse proxy run the hub with `HUB_TRUST_PROXY=1` so the address is the client's, not the proxy's |
+| 401 | `unauthorized` | **one identical answer** for unknown hub id, wrong key, revoked key, deleted account (so nobody can probe which part was wrong). Carries `WWW-Authenticate`. Only *failures* are rate-limited (per source address and per hub id), so a valid credential is never refused because someone else guessed wrong; behind a reverse proxy run the hub with `HUB_TRUST_PROXY=1` so the address is the client's, not the proxy's |
 | 403 | `forbidden`, `scope`, `key_paused`, `bad_nonce`, `bad_signature`, `needs_device`, `registration_closed` | authenticated, but not allowed. `forbidden` = a *valid* credential of the wrong kind (an agent key on a device endpoint, or the reverse) |
-| 404 | `not_found` | no such ask **or** it belongs to someone else (F7: indistinguishable) |
+| 404 | `not_found` | no such ask **or** it belongs to someone else (the two cases are indistinguishable) |
 | 409 | `paused`, `already_<status>`, `version_conflict`, `waiter_conflict`, `channel_unavailable` | state conflict; first writer wins |
 | 424 | `undeliverable` | `require_delivery` was set and no device/channel is reachable; `state` holds the ask (status `undeliverable`) |
 | 429 | `rate_limited`, `slow_down`, `too_many_waiters`, quota codes | back off for `Retry-After` seconds |
 
-**What a client must do with errors is part of the contract.** Hook adapters treat *every* non-success as "no opinion" and fall back to the harness's local prompt (DESIGN D0). They never deny because of an error.
+**What a client must do with errors is part of the contract.** Hook adapters treat *every* non-success as "no opinion" and fall back to the harness's local prompt (Unstick is an assist, not a gate). They never deny because of an error.
 
 ## 2. Asks
 
@@ -153,7 +153,7 @@ Rules worth knowing:
 }
 ```
 
-First valid answer wins; everyone else gets `409 already_<status>` with the winning state. An answer to an expired ask (or one the agent has abandoned) is refused and recorded as a *late answer* in the audit trail. A phone approval is always **allow once** — there are no grants or standing rules in M1.
+First valid answer wins; everyone else gets `409 already_<status>` with the winning state. An answer to an expired ask (or one the agent has abandoned) is refused and recorded as a *late answer* in the audit trail. A phone approval is always **allow once** — there are no grants or standing rules.
 
 ### `POST /v1/asks/{id}/receipts` — `{ "kind": "delivered" | "seen" }` (device)
 
@@ -198,7 +198,7 @@ sample of that type is still waiting, so pressing the button twice does not pile
 What the hub puts in an APNs push is a server setting, `HUB_PUSH_CONTENT`:
 
 * **`minimal` (default)** — Apple (and, for self-hosting, a relay) only see an ask id and a generic line. `aps.alert` is `{title: "Unstick", body: "有新的请求，点开查看"}`, `aps.category` is the **open-only** `ASK_OPEN`, `aps.mutable-content` is `1`, and there is no `thread-id`. `hub` carries routing metadata: `{v, id, type, nonce, risk, code, expires_at, min: true, category, reminder?}`. `hub.category` is the category the notification **should end up with** (`APPROVAL`, `APPROVAL_UNLOCK`, `APPROVAL_HIGH`, `ASK_OPEN`). The app's notification extension fetches `GET /v1/asks/{id}` with the device credential, builds the real title/subtitle/body (`ios/Shared/NotificationRenderer.swift`, identical to the hub's own text) and only then switches to `hub.category`. If it cannot fetch, the human sees the generic text with "open" only, never an Approve button on something they cannot read. The "already handled" replacement carries the outcome line only (no key name, no title).
-* **`full`** — the same text and category go in the push itself (what M0/M1 did). Use it only if you operate the hub for yourself and do not run the extension.
+* **`full`** — the same text and category go in the push itself (the original behaviour). Use it only if you operate the hub for yourself and do not run the extension.
 
 Risk (`interruption-level`) and ids are metadata, not content, and stay in the push in both modes.
 
@@ -225,7 +225,7 @@ Risk (`interruption-level`) and ids are metadata, not content, and stay in the p
 | Any tool named `mcp__unstick__*` / `mcp__approval-hub__*` | same hooks | none: the hub's own tools ask the human themselves (A16) |
 | Claude `PostToolUse` | `approve hook claude-post` | none if nothing is pending locally; else `POST …/cancel` (`answered_locally`) |
 | Claude `Stop` / `SessionEnd` | `approve hook claude-stop` | none if nothing is pending locally; else `POST …/cancel` (`session_ended`) for each |
-| `SIGTERM` to the hook (local deny, hook timeout, `/exit` — F3) | — | `POST …/cancel` (`answered_locally`) |
+| `SIGTERM` to the hook (local deny, hook timeout, `/exit`) | — | `POST …/cancel` (`answered_locally`) |
 
 Hook exit code is always `0`. Local state lives under `${XDG_STATE_HOME:-~/.local/state}/approval-hub/` (`off` switch file, `pending/` files).
 

@@ -1,11 +1,11 @@
 # Unstick
 
 **Unstick lets an AI agent ask a human for a decision on their phone or watch — and carry on with the answer.**
-Delivery is to iPhone → Apple Watch / AirPods; the answer goes back to the agent. 中文设计文档见 [docs/DESIGN.md](docs/DESIGN.md)。
+Delivery is to iPhone → Apple Watch / AirPods; the answer goes back to the agent.
 
-It is an optional **assist, not a gate** (design principle D0): it only mirrors questions the agent's harness would ask you anyway. If the hub is down, slow, paused, has no phone to reach, or you simply answer at the keyboard first, the agent behaves exactly as if Unstick were not installed — the hook prints nothing and the normal local prompt stands. There is no "deny on timeout".
+It is an optional **assist, not a gate** (a core design principle): it only mirrors questions the agent's harness would ask you anyway. If the hub is down, slow, paused, has no phone to reach, or you simply answer at the keyboard first, the agent behaves exactly as if Unstick were not installed — the hook prints nothing and the normal local prompt stands. There is no "deny on timeout".
 
-> Status: the hub, the CLI and hook adapters (M1) and the iPhone + Apple Watch app (M2: push notifications, answers from the lock screen, Watch dictation, AirPods read-out) are implemented and covered by automated tests and real-device checks. Deployment, CI/CD and App Store preparation are in progress: see [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/APPSTORE.md](docs/APPSTORE.md). Progress logs: [M1](docs/M1-PROGRESS.md), [M2](docs/M2-PROGRESS.md). The app speaks English and Simplified Chinese (it follows the phone's language; English is the fallback).
+> Status: the hub, the CLI and hook adapters, and the iPhone + Apple Watch app (push notifications, answers from the lock screen, Watch dictation, AirPods read-out) are implemented and covered by automated tests and real-device checks. Deployment, CI/CD and App Store preparation are in progress: see [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/APPSTORE.md](docs/APPSTORE.md). The app speaks English and Simplified Chinese (it follows the phone's language; English is the fallback).
 
 ## Layout
 
@@ -17,8 +17,7 @@ It is an optional **assist, not a gate** (design principle D0): it only mirrors 
 | `deploy/` | Running the hub on one small Linux server: Docker Compose (Caddy + hub + Litestream backups), deploy script, tests. See [deploy/README.md](deploy/README.md). |
 | `.github/workflows/` | CI, hub deployment, TestFlight upload. |
 | `integrations/` | Hook configuration snippets and an example CLI config. |
-| `docs/` | [DESIGN](docs/DESIGN.md) · [API](docs/API.md) · [RESEARCH](docs/RESEARCH.md) · [FINDINGS](docs/FINDINGS.md) (M0 experiments) · [M1-PROGRESS](docs/M1-PROGRESS.md) · [RUNBOOK-M1](docs/RUNBOOK-M1.md) (real-device acceptance) |
-| `m0/` | M0 feasibility experiments: lab scripts, captured hook payloads (`evidence/`, paths scrubbed), iOS lab app sources. Not production code. |
+| `docs/` | [API](docs/API.md) (wire format) · [DEPLOY](docs/DEPLOY.md) (CI/CD and hosting) · [APPSTORE](docs/APPSTORE.md) (release checklist) |
 
 ## Try it
 
@@ -32,7 +31,7 @@ cd server && HUB_DB=./data/hub.db node src/index.mjs
 node src/admin.mjs create-user      # prints hub_id, agent key, device credential — once
 ```
 
-Hook setup and the phone-side acceptance steps are in [docs/RUNBOOK-M1.md](docs/RUNBOOK-M1.md); wire format in [docs/API.md](docs/API.md).
+Hook configuration snippets are in `integrations/`; the wire format is in [docs/API.md](docs/API.md).
 
 ## Security notes
 

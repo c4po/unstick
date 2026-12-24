@@ -5,7 +5,7 @@ import { renderAsk, strings } from '../render.mjs';
  * Transitional TEXT channel that works before the iOS app exists: ntfy.sh or a self-hosted ntfy.
  * The topic is per user (users.ntfy_topic) and acts as a password — use a long random one.
  *
- * What is and is not promised (DESIGN C8 / F16): the notification text is reliable; whether ntfy's
+ * What is and is not promised: the notification text is reliable; whether ntfy's
  * iOS action buttons work is UNPROVEN, so every message also carries the one-time links in plain text.
  * Link decisions are capped at HUB_LINK_MAX_RISK (default medium); high risk is text-only ("open the app").
  */

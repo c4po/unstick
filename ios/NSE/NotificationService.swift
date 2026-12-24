@@ -1,7 +1,7 @@
 import UserNotifications
 import os
 
-/// Minimal-content pushes carry only an ask id and a generic line (DESIGN F12/E1/F16). Here the real text is fetched from the
+/// Minimal-content pushes carry only an ask id and a generic line (so Apple never sees the command). Here the real text is fetched from the
 /// user's own hub and the notification gets its real buttons. If that fails for any reason the generic notification is shown
 /// as it is: it only offers "open", never a blind Approve.
 final class NotificationService: UNNotificationServiceExtension {

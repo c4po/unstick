@@ -143,7 +143,7 @@ export class ApnsNotifier {
   }
 
   /**
-   * Minimal payload (DESIGN F12/E1/F16): Apple (and a relay) see an ask id and a generic line, never the command. The alert is
+   * Minimal payload: Apple (and a relay) see an ask id and a generic line, never the command. The alert is
    * generic and its category is OPEN-ONLY: the app's notification extension fetches the real text from the hub and only then
    * upgrades the category to `hub.category`. If the extension cannot (no network, killed), the human gets a harmless
    * "open to view" notification instead of an Approve button on something they cannot see.

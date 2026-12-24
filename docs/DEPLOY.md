@@ -25,14 +25,14 @@
 | **供应链** | CI 里的第三方 action 可被篡改 | 只用 2 个官方 action，且**固定到提交 SHA**；其余全部用系统自带命令（docker、git、curl）。`GITHUB_TOKEN` 默认只读；只有推镜像的 job 有 `packages: write`。不使用 `pull_request_target`。 |
 | **构建产物** | 部署的是什么、怎么回滚 | 镜像 `ghcr.io/c4po/unstick/hub:sha-<12位提交>`（另有滚动的 `main`）。回滚 = 重新部署旧标签。服务器只认标签，不接受任意镜像名。 |
 | **服务器选择** | 在哪里跑 | **推荐一台普通 VPS + Docker Compose**（任何厂商，Ubuntu 24.04，1 vCPU/1 GB 够用；离大多数用户近的区域，延迟不敏感因为靠推送）。备选 Fly.io（`server/fly.toml` 还在，省运维，但没有 Litestream 的持续备份）。 |
-| **单实例** | SQLite + 内存里的长轮询等待者 | 就是一台机器、一个进程、一个库文件。不做集群；要扩容先换 Postgres（设计文档 §9）。 |
+| **单实例** | SQLite + 内存里的长轮询等待者 | 就是一台机器、一个进程、一个库文件。不做集群；要扩容先换 Postgres。 |
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | Caddy 自动申请/续期 Let's Encrypt 证书。你需要加一条 A 记录（**我不会动 bonesoul.com 的 DNS**）。长轮询不缓冲（`flush_interval -1`），请求体上限 1 MB，HSTS。 |
 | **机密** | APNs 私钥、备份桶凭证、部署密钥、ASC 密钥放哪 | 见下表。**只在服务器的 `/opt/unstick/*.env` 和 GitHub environment secrets 里**，不进仓库、不进镜像、不进日志。 |
 | **数据与备份** | 手机 token、请求文本都在 SQLite 里 | Litestream 每 10 秒把变更流式写到对象存储（R2/B2/S3），保留 14 天，每 6 小时快照。**恢复演练**：CI 每次改动都对本地副本跑一遍"写入→备份→空卷恢复→校验"；你还需要用真实的桶做一次演练。 |
 | **推送（APNs）** | 开发构建用沙盒，TestFlight/App Store 用生产 | hub 按设备记录环境，App 的 Debug 构建上报 `sandbox`、Release 构建上报 `production`，所以不用改代码。APNs key 要允许 **Production**：沙盒 key `4B8BLCVA24` 只用于本机开发；上线用生产 key（`AuthKey_9SB5ZP3QLH.p8`，Key ID `9SB5ZP3QLH`）。服务器上把它的内容做 base64 放进 `hub.env` 的 `APNS_KEY_P8`，`APNS_KEY_ID=9SB5ZP3QLH`。**这把 key 不进仓库、不贴到聊天里。** |
 | **谁能注册** | 目前注册只靠限速 | 上线初期**邀请制**：`HUB_REGISTER_TOKEN`（App 引导页已有"邀请码"输入）。App Store 审核时把邀请码写进审核备注。App Attest 之后再做。 |
 | **升级与迁移** | 库结构升级是单向加法 | 新版本启动时迁移；旧版本**拒绝启动在更新的库上**。所以跨迁移回滚需要从备份恢复（README 有步骤）。 |
-| **可用性定位** | hub 挂了怎么办 | 设计上它是"可选的辅助"（D0）：agent 侧超时/出错一律回落本地提示，不会因为 hub 挂了而卡死或自动拒绝。所以不需要多机房高可用，需要的是**及时发现**。 |
+| **可用性定位** | hub 挂了怎么办 | 设计上它是"可选的辅助"，不是闸门：agent 侧超时/出错一律回落本地提示，不会因为 hub 挂了而卡死或自动拒绝。所以不需要多机房高可用，需要的是**及时发现**。 |
 | **监控** | 谁来告诉我挂了 | 外部探活 `https://<域名>/healthz`（UptimeRobot / Better Stack 免费档，邮件+手机通知）。`/healthz` 目前不查数据库；加一个带数据库检查的 `/readyz` 是小改动，列在后续。 |
 | **服务器安全** | 一台暴露在公网的机器 | 防火墙只开 22/80/443；自动安全更新；hub 容器只读、去掉全部 Linux capability；部署用户的 SSH 密钥**只能**执行部署命令（forced command）。仍要明白：这把钥匙能装任意 compose 文件，等于这台机器的 root，所以它放在受保护的 environment 里（需批准、仅 main）并固定主机密钥。 |
 | **成本** | | 服务器约 $5–10/月；对象存储几乎免费（R2 免费额度内）；公开仓库的 GitHub Actions（含 macOS）免费；Apple Developer $99/年（已有）。以各家当前价格为准。 |

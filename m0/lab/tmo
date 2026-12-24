@@ -1,4 +1,0 @@
-#!/bin/sh
-# usage: tmo SECONDS cmd...   (perl alarm wrapper; macOS has no timeout)
-s="$1"; shift
-exec perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$s" "$@"

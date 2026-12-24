@@ -66,7 +66,7 @@ jobs:
       - name: shellcheck
         run: |
           set -euo pipefail
-          # only the scripts that ship with the product; m0/ holds old zsh experiments that shellcheck cannot parse
+          # only the scripts that ship with the product
           mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh')
           shellcheck "${files[@]}"
       - name: App string catalogs (English and Chinese) and untranslated Chinese literals

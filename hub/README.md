@@ -31,6 +31,8 @@ Replicas are peers: no sticky sessions, no leader. Everything they share is in P
 | `cmd/unstick-hub` | The binary: `serve`, `migrate`, `admin create-user / list-users / delete-user` |
 | `internal/httpapi` | Routes, authentication, request/response handling, long-poll |
 | `internal/hub` | Wires the store, the scheduler and the push channels together |
+| `internal/notify`, `internal/notify/apns` | The push channel interface and the Apple push (APNs) channel; `apnstest` is the stand-in for Apple the tests use |
+| `internal/render` | The text of a notification, byte-identical to the Node hub's and to the iOS app's own renderer |
 | `internal/core` | The state machine and everything that touches the database (asks, accounts, keys, devices) |
 | `internal/metrics` | A small Prometheus text-format registry (no client library) |
 | `internal/validate`, `text`, `classify`, `ids`, `jsre` | Input validation, redaction, risk classification, identifiers, JavaScript-compatible regular expressions |
@@ -74,12 +76,24 @@ Everything comes from the environment; defaults are safe on localhost.
 | `HUB_METRICS_ADDR` | unset | Address of the `/metrics` listener (e.g. `:9090`); unset = no metrics endpoint |
 | `HUB_DRAIN_SEC` | 0 | On SIGTERM, keep serving this long after `/readyz` turned 503 |
 | `HUB_LANG` | `zh` | Language of the few lines the hub writes itself (`en`, `zh`) |
-| `HUB_PUSH_CONTENT` | `minimal` | `minimal` keeps ask content out of the push payload; `full` includes it |
+| `HUB_PUSH_CONTENT` | `minimal` | `minimal` sends Apple only an ask id and a generic line (the app fetches the text from the hub); `full` puts the text in the push |
 | `HUB_REGISTRATION`, `HUB_REGISTER_TOKEN` | open | Who may create accounts |
 | `HUB_DEFAULT_TTL`, `HUB_MAX_TTL`, `HUB_GRACE_SEC`, `HUB_LEASE_SEC`, `HUB_POLL_INTERVAL`, `HUB_REMIND_SEC` | 300, 86400, 30, 60, 5, 45 | Ask timing (seconds) |
 | `HUB_RATE_PER_MIN`, `HUB_DAILY_QUOTA`, `HUB_MAX_PENDING_PER_KEY`, `HUB_MAX_PENDING_PER_USER`, `HUB_MAX_KEYS`, `HUB_MAX_WAITERS` | 60, 2000, 50, 200, 20, 20 | Per-account limits |
 | `HUB_AUTH_FAIL_PER_MIN`, `HUB_AUTH_FAIL_PER_HUB`, `HUB_REGISTER_PER_HOUR`, `HUB_TEST_REQUESTS_PER_HOUR` | 60, 30, 20, 30 | Abuse limits |
-| `APNS_KEY_PATH` or `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | unset | Apple push. All or none: a half-configured set fails at start-up |
+| `APNS_KEY_PATH` or `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | unset | Apple push: the `.p8` key (a file path, or PEM / base64 of the PEM in the variable), its key id, the team id and the app's bundle id. All or none: a half-configured set, or a key Apple cannot use, fails at start-up |
+
+## Apple push
+
+With the `APNS_*` settings the hub pushes straight to Apple over HTTP/2 (standard library only): an ES256 token signed with the
+`.p8` key, reused for 45 minutes, and a connection to each Apple host (production or sandbox, by the device's `apns_env`) that is
+kept open and shared by all pushes, and redialled when it dies. Where a push goes is always read from the database for the ask's owner, never taken
+from a request. The notification category follows the type and risk of the ask (`APPROVAL`, `APPROVAL_UNLOCK`, `APPROVAL_HIGH`,
+`ASK_TEXT`, `ASK_OPEN`); a settled ask is pushed again with the same `apns-collapse-id`, quietly, so the old alert is replaced in
+place; a token Apple reports dead (410, `BadDeviceToken`, `Unregistered`, `DeviceTokenNotForTopic`) is dropped. An Apple
+rejection or a network failure shows up in the `delivery` of the ask and in the log, and never fails the ask.
+
+Without `APNS_*` the hub only logs what it would have pushed, and `require_delivery` asks are refused.
 
 ## Portability
 

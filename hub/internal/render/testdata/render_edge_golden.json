@@ -1,0 +1,2616 @@
+{
+ "alerts": [
+  {
+   "name": "unknown language is Chinese",
+   "lang": "fr",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "no language is Chinese",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "whitespace JavaScript collapses",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": " a b c﻿d　e f g ",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "a b c d e f g",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "whitespace JavaScript does not collapse (NEL, zero-width space)",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "ab​c",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "ab​c",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "title is only whitespace",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": " \n\t ",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "title of 60 units is kept",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "title of 61 units is clipped",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "emoji in the title, clip after a whole pair",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀😀",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀…",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "emoji count as two units",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "thirty emoji are exactly 60 units",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "CJK counts one unit each",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删删…",
+    "subtitle": "default · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "command only in detail",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "tool",
+     "tool": "WebFetch",
+     "detail": "GET https://example.com"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "GET https://example.com"
+   }
+  },
+  {
+   "name": "command wins over detail and tool",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "ls -la",
+     "detail": "list"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "ls -la"
+   }
+  },
+  {
+   "name": "command contained in the title is dropped",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Please run: npm test now",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Please run: npm test now",
+    "subtitle": "default · 低风险  #D6",
+    "body": "在 app 目录"
+   }
+  },
+  {
+   "name": "command with only whitespace",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "  \n "
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": ""
+   }
+  },
+  {
+   "name": "cwd with doubled and trailing separators",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "ls",
+     "cwd": "//srv//app//"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "ls\n在 app 目录"
+   }
+  },
+  {
+   "name": "cwd with mixed separators",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "ls",
+     "cwd": "C:\\work/proj\\"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "ls\n在 proj 目录"
+   }
+  },
+  {
+   "name": "cwd folder name clipped at 40",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "ls",
+     "cwd": "/srv/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 低风险  #D6",
+    "body": "ls\n在 ddddddddddddddddddddddddddddddddddddddd… 目录"
+   }
+  },
+  {
+   "name": "high risk text question",
+   "lang": "en",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "text",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": "the root password?",
+    "risk": "high",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · Reply  #D6",
+    "body": "the root password?"
+   }
+  },
+  {
+   "name": "medium risk choice",
+   "lang": "en",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "medium",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · Choose  #D6",
+    "body": "Staging / Prod"
+   }
+  },
+  {
+   "name": "choice with five options",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "o0",
+      "label": "Option 0"
+     },
+     {
+      "id": "o1",
+      "label": "Option 1"
+     },
+     {
+      "id": "o2",
+      "label": "Option 2"
+     },
+     {
+      "id": "o3",
+      "label": "Option 3"
+     },
+     {
+      "id": "o4",
+      "label": "Option 4"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请选择  #D6",
+    "body": "Option 0 / Option 1 / Option 2 / Option 3 …还有 1 项"
+   }
+  },
+  {
+   "name": "choice with five options en",
+   "lang": "en",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "o0",
+      "label": "Option 0"
+     },
+     {
+      "id": "o1",
+      "label": "Option 1"
+     },
+     {
+      "id": "o2",
+      "label": "Option 2"
+     },
+     {
+      "id": "o3",
+      "label": "Option 3"
+     },
+     {
+      "id": "o4",
+      "label": "Option 4"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · Choose  #D6",
+    "body": "Option 0 / Option 1 / Option 2 / Option 3 …and 1 more"
+   }
+  },
+  {
+   "name": "choice with four options",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "o0",
+      "label": "Option 0"
+     },
+     {
+      "id": "o1",
+      "label": "Option 1"
+     },
+     {
+      "id": "o2",
+      "label": "Option 2"
+     },
+     {
+      "id": "o3",
+      "label": "Option 3"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请选择  #D6",
+    "body": "Option 0 / Option 1 / Option 2 / Option 3"
+   }
+  },
+  {
+   "name": "choice without options",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请选择  #D6",
+    "body": ""
+   }
+  },
+  {
+   "name": "choice body whitespace only",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": "  ",
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请选择  #D6",
+    "body": "Staging / Prod"
+   }
+  },
+  {
+   "name": "choice body 121 chars",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请选择  #D6",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…\nStaging / Prod"
+   }
+  },
+  {
+   "name": "text body 161 chars",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "text",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请输入  #D6",
+    "body": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt…"
+   }
+  },
+  {
+   "name": "text without body",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "text",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "default · 请输入  #D6",
+    "body": ""
+   }
+  },
+  {
+   "name": "notice reminder",
+   "lang": "en",
+   "reminder": true,
+   "ask": {
+    "id": "ask_X",
+    "type": "notify",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": "done",
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Still waiting for you: Run the tests",
+    "subtitle": "default · Notice  #D6",
+    "body": "done"
+   }
+  },
+  {
+   "name": "approval medium reminder en",
+   "lang": "en",
+   "reminder": true,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "medium",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Still waiting for you: Medium risk: Run the tests",
+    "subtitle": "default · Medium risk  #D6",
+    "body": "npm test\nin app"
+   }
+  },
+  {
+   "name": "empty key name",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": ""
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": " · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  },
+  {
+   "name": "null key name",
+   "lang": "zh",
+   "reminder": false,
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "pending",
+    "status_reason": null,
+    "origin": {
+     "key_name": null
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Run the tests",
+    "subtitle": "agent · 低风险  #D6",
+    "body": "npm test\n在 app 目录"
+   }
+  }
+ ],
+ "resolved": [
+  {
+   "name": "approved",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "已批准 ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "approved",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "Approved ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "declined",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "decline"
+    }
+   },
+   "expected": {
+    "title": "已拒绝 ✗",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "declined",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "decline"
+    }
+   },
+   "expected": {
+    "title": "Denied ✗",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "deferred",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "defer"
+    }
+   },
+   "expected": {
+    "title": "已稍后处理",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "deferred",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "defer"
+    }
+   },
+   "expected": {
+    "title": "Postponed",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "choice answered",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "已回答 ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "choice answered",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "Answered ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "choice deferred",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "defer"
+    }
+   },
+   "expected": {
+    "title": "已稍后处理",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "choice deferred",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "choice",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "prod",
+      "label": "Prod"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": {
+     "action": "defer"
+    }
+   },
+   "expected": {
+    "title": "Postponed",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "text answered",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "text",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "已回答 ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "text answered",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "text",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": null,
+    "options": [],
+    "binding_code": "D6",
+    "answer": {
+     "action": "accept"
+    }
+   },
+   "expected": {
+    "title": "Answered ✓",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "answered without an answer",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已撤回",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "answered without an answer",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "answered",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Withdrawn",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "expired",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已过期，agent 已回到本地提示",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "expired",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Expired — the agent fell back to its local prompt",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "superseded",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "superseded",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已被新请求替换",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "superseded",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "superseded",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Replaced by a newer request",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: answered at the computer",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "answered_locally",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已在电脑上处理",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: answered at the computer",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "answered_locally",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Handled on the computer",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: session ended",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "session_ended",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "会话已结束",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: session ended",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "session_ended",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Session ended",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: agent gone",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "agent_gone",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "agent 已断开",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: agent gone",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "agent_gone",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Agent disconnected",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: replaced",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "replaced",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已被新请求替换",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: replaced",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "replaced",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Replaced by a newer request",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: some other reason",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "key_paused",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已撤回",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: some other reason",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": "key_paused",
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Withdrawn",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: no reason",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已撤回",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "cancelled: no reason",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "cancelled",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Withdrawn",
+    "body": "default · Run the tests"
+   }
+  },
+  {
+   "name": "title clipped at 100",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已过期，agent 已回到本地提示",
+    "body": "default · xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+   }
+  },
+  {
+   "name": "title clipped at 100",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Expired — the agent fell back to its local prompt",
+    "body": "default · xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+   }
+  },
+  {
+   "name": "title with whitespace",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": " a\n b c ",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已过期，agent 已回到本地提示",
+    "body": "default · a b c"
+   }
+  },
+  {
+   "name": "title with whitespace",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {
+     "key_name": "default",
+     "source_claimed": "api"
+    },
+    "title": " a\n b c ",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Expired — the agent fell back to its local prompt",
+    "body": "default · a b c"
+   }
+  },
+  {
+   "name": "no key name",
+   "lang": "zh",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {},
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "已过期，agent 已回到本地提示",
+    "body": "agent · Run the tests"
+   }
+  },
+  {
+   "name": "no key name",
+   "lang": "en",
+   "ask": {
+    "id": "ask_X",
+    "type": "approval",
+    "status": "expired",
+    "status_reason": null,
+    "origin": {},
+    "title": "Run the tests",
+    "body": null,
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "tool": "Bash",
+     "command": "npm test",
+     "cwd": "/srv/app"
+    },
+    "options": [
+     {
+      "id": "allow",
+      "label": "Approve"
+     },
+     {
+      "id": "deny",
+      "label": "Deny"
+     }
+    ],
+    "binding_code": "D6",
+    "answer": null
+   },
+   "expected": {
+    "title": "Expired — the agent fell back to its local prompt",
+    "body": "agent · Run the tests"
+   }
+  }
+ ]
+}

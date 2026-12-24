@@ -145,11 +145,13 @@ func TestWaitingLeasesAndExpiry(t *testing.T) {
 	t.Run("a held connection counts as alive even when the lease clock has run out", func(t *testing.T) {
 		a := tn.Ask(uniq(nil))
 		id := a.Str("id")
-		poll := async(func() Resp { return tn.Get(id, "?wait=3&waiter=w1") })
+		// A claim lasts as long as the poll can (its wait plus a margin), so the poll is a full-length one; time then jumps past the lease.
+		poll := async(func() Resp { return tn.Get(id, "?wait=50&waiter=w1") })
 		held(t, id)
-		h.Advance(time.Duration(h.Cfg.LeaseSec)*time.Second + 5*time.Second)
+		h.Advance(time.Duration(h.Cfg.LeaseSec)*time.Second + time.Second)
 		h.Tick()
 		eq(t, tn.View(id).Str("status"), "pending", "held connection keeps it alive")
+		tn.Cancel(id, nil) // ends the poll
 		recv(t, poll, 6*time.Second, "poll")
 	})
 

@@ -200,7 +200,6 @@ type Options struct {
 	Env      map[string]string // configuration variables, like the real environment
 	RealTime bool              // use the wall clock and let the hub sweep itself (processes talking to the hub over the network)
 	Channel  *Recording
-	Waiters  core.Waiters // nil = the in-process registry
 	// Reuse boots the hub over the database (and the clock) of an earlier Env that has been shut down: a process restart. Prefer Env.Restart.
 	Reuse *Env
 }
@@ -278,7 +277,7 @@ func Start(t *testing.T, opts ...Options) *Env {
 	}
 	sink := &logSink{}
 	log := slog.New(slog.NewJSONHandler(sink, nil))
-	h := hub.New(cfg, pool, clk, log, o.Waiters, rec)
+	h := hub.New(cfg, pool, clk, log, nil, rec)
 	api := httpapi.New(h) // before Start: it registers the scheduler's tick hooks
 	if err := h.Start(ctx); err != nil {
 		t.Fatal(err)
@@ -313,6 +312,13 @@ func (e *Env) Restart() *Env {
 	e.Shutdown()
 	o := Options{Env: e.opts.Env, RealTime: e.opts.RealTime, Reuse: e}
 	return Start(e.T, o)
+}
+
+// Peer boots a SECOND hub instance over the same database and clock while this one keeps running: two replicas behind one load
+// balancer. Each has its own HTTP server, scheduler, listener and recording channel; use Tenant.On(peer) to talk to it.
+func (e *Env) Peer() *Env {
+	e.T.Helper()
+	return Start(e.T, Options{Env: e.opts.Env, RealTime: e.opts.RealTime, Reuse: e})
 }
 
 // Advance moves the test clock.

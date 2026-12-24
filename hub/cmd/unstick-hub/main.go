@@ -139,6 +139,19 @@ func serve() error {
 		log.Warn("sign-up is open without HUB_REGISTER_TOKEN: fine on localhost; before exposing this server set HUB_REGISTER_TOKEN or HUB_REGISTRATION=closed")
 	}
 
+	var metricsSrv *http.Server
+	if cfg.MetricsAddr != "" {
+		mux := http.NewServeMux()
+		mux.Handle("GET /metrics", h.Metrics.Handler())
+		metricsSrv = &http.Server{Addr: cfg.MetricsAddr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+		go func() {
+			if err := metricsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("metrics listener stopped", "error", err.Error())
+			}
+		}()
+		log.Info("metrics listening", "addr", cfg.MetricsAddr)
+	}
+
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	select {
@@ -146,11 +159,41 @@ func serve() error {
 		return err
 	case <-ctx.Done():
 	}
-	log.Info("shutting down")
-	h.Stop() // wakes every long-poll: agents get a "shutdown" answer and reconnect
-	sctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+
+	// Graceful shutdown, in this order: (1) /readyz turns 503 so the load balancer stops choosing this instance; (2) keep serving
+	// for DrainSec while it notices; (3) stop accepting connections and end every long-poll with "shutdown" (agents reconnect to
+	// another instance) — repeatedly, because a poll that was already on its way in would otherwise hold the shutdown for its whole
+	// wait; (4) stop the scheduler, release this instance's claims and the push channels.
+	log.Info("shutting down", "drainSec", cfg.DrainSec)
+	h.Drain()
+	if cfg.DrainSec > 0 {
+		time.Sleep(time.Duration(cfg.DrainSec) * time.Second)
+	}
+	stopWaking := make(chan struct{})
+	woken := make(chan struct{})
+	go func() {
+		defer close(woken)
+		t := time.NewTicker(200 * time.Millisecond)
+		defer t.Stop()
+		for {
+			h.Store.Waiters().WakeAll("shutdown")
+			select {
+			case <-t.C:
+			case <-stopWaking:
+				return
+			}
+		}
+	}()
+	sctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	return srv.Shutdown(sctx)
+	err = srv.Shutdown(sctx)
+	close(stopWaking)
+	<-woken
+	h.Stop()
+	if metricsSrv != nil {
+		_ = metricsSrv.Shutdown(sctx)
+	}
+	return err
 }
 
 func nilIfEmpty(s string) any {

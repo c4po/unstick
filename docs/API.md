@@ -12,7 +12,7 @@ Three kinds of caller, three kinds of credential. Credentials are 256-bit random
 |---|---|---|---|
 | **Agent** (Claude Code hook, script, CI) | send-only key `ahk_…` + the account's public `hub_id` | `Authorization: Basic base64(hub_id:key)` | create / read / cancel **its own** asks; send notices; set presence. **Never** answer, never manage keys/devices (P11) |
 | **Device** (the phone/watch app) | device credential `dvc_…` | `Authorization: Bearer dvc_…` | see pushed asks, answer, manage keys / devices / account |
-| **Public** | — | — | `GET /healthz`, `GET /v1/capabilities`, `POST /v1/register`, `GET`/`POST /d/…` (signed link) |
+| **Public** | — | — | `GET /healthz`, `GET /readyz`, `GET /v1/capabilities`, `POST /v1/register`, `GET`/`POST /d/…` (signed link) |
 
 `hub_id` is shown as `K7M2-9QXR-4T3` (10 Crockford-base32 characters + 1 check character); dashes, case and the look-alikes O/I/L are normalised. It only routes — it grants nothing.
 
@@ -205,7 +205,8 @@ Risk (`interruption-level`) and ids are metadata, not content, and stay in the p
 
 ## 4. Discovery and health
 
-* `GET /healthz` → `{ok: true}`
+* `GET /healthz` → `{ok: true}` (liveness: the process is up; it does not look at the database)
+* `GET /readyz` → `{ok: true}`, or `503 {ok: false, error}` when this instance should not receive traffic (database unreachable, schema too old, wake-up listener down, shutting down). For load balancers and Kubernetes readiness probes; the Go hub only.
 * `GET /v1/capabilities` → supported types, limits (`ttl_sec`, `option_label`, `rate_per_min`, `long_poll_max_sec`…), `registration: open|closed`, `server_time`.
 
 ## 5. Identifiers

@@ -56,7 +56,14 @@ type Config struct {
 
 	LogNotifier bool
 	SweepMS     int
-	APNs        *APNs
+
+	// MetricsAddr is where /metrics is served, on its own listener so it is never reachable through the public load balancer
+	// (e.g. ":9090"; empty = no metrics endpoint).
+	MetricsAddr string
+	// DrainSec is how long a shutting-down instance keeps serving after /readyz turned 503, so the load balancer notices and stops
+	// sending new connections before any are closed (0 = no wait).
+	DrainSec int
+	APNs     *APNs
 }
 
 // Load reads the configuration through getenv (os.Getenv in production, a map in tests).
@@ -93,6 +100,8 @@ func Load(getenv func(string) string) (*Config, error) {
 
 		LogNotifier: getenv("HUB_LOG_NOTIFIER") == "1",
 		SweepMS:     1000,
+		MetricsAddr: getenv("HUB_METRICS_ADDR"),
+		DrainSec:    e.int("HUB_DRAIN_SEC", 0),
 	}
 	if getenv("HUB_LANG") == "en" {
 		c.Lang = "en"

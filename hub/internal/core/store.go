@@ -450,6 +450,9 @@ type transOpts struct {
 	// leaseBefore, when not zero, makes the transition conditional on the ask's lease STILL being older than this. The scheduler
 	// decides "the agent is gone" from a read; an agent that reconnected since then must not be cancelled on stale evidence.
 	leaseBefore int64
+	// noLiveWaiter makes the transition conditional on no instance holding a long-poll on the ask right now (checked in the same
+	// statement, across every instance).
+	noLiveWaiter bool
 }
 
 func (s *Store) transitionTx(ctx context.Context, a *model.Ask, status string, o transOpts) (*model.Ask, error) {
@@ -473,7 +476,9 @@ func (s *Store) transition(ctx context.Context, t *txn, a *model.Ask, status str
 		actor = "system"
 	}
 	tag, err := t.Exec(ctx, `UPDATE asks SET status = $1, status_reason = $2, version = version + 1, seq = $3, resolved_at = $4, answer = $5
-		WHERE id = $6 AND status = 'pending' AND ($7::bigint = 0 OR lease_until < $7)`, status, nilIfEmpty(o.reason), seq, now, o.answer, a.ID, o.leaseBefore)
+		WHERE id = $6 AND status = 'pending' AND ($7::bigint = 0 OR lease_until < $7)
+		  AND (NOT $8::boolean OR NOT EXISTS (SELECT 1 FROM ask_waiters w WHERE w.ask_id = asks.id AND w.expires_at > $4))`,
+		status, nilIfEmpty(o.reason), seq, now, o.answer, a.ID, o.leaseBefore, o.noLiveWaiter)
 	if err != nil {
 		return nil, err
 	}
@@ -817,27 +822,42 @@ func (s *Store) transitionAll(ctx context.Context, rows []*model.Ask, status str
 	return out, nil
 }
 
-// RenewLeases gives every waiting ask one full lease from now. After a restart nobody can be holding a connection, so every lease
-// looks expired even though the agents are alive and about to reconnect; agents that really died are cancelled one lease later.
+// RenewLeases gives every ask whose lease ALREADY ran out one more full lease from now. It runs when an instance starts: after an
+// outage nobody can have been holding a connection, so every lease looks expired although the agents are alive and about to
+// reconnect; agents that really died are cancelled one lease later. Leases still running are left alone, so a pod restarting in a
+// rolling update does not stretch the lease of every other agent in the cluster.
 func (s *Store) RenewLeases(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, `UPDATE asks SET lease_until = $1 WHERE status = 'pending' AND lease_until IS NOT NULL`, s.now()+int64(s.cfg.LeaseSec)*1000)
+	now := s.now()
+	_, err := s.pool.Exec(ctx, `UPDATE asks SET lease_until = $1 WHERE status = 'pending' AND lease_until IS NOT NULL AND lease_until < $2`,
+		now+int64(s.cfg.LeaseSec)*1000, now)
 	return err
 }
 
-// ExpireLeases cancels asks whose agent vanished without cancelling (killed, crashed, network gone): the lease ran out and nobody waits.
+// OverdueLeases lists the pending asks whose agent looks gone: the lease ran out and no instance holds a long-poll on them.
+func (s *Store) OverdueLeases(ctx context.Context) ([]*model.Ask, error) {
+	return manyAsks(ctx, s.pool, false, `SELECT `+askCols+` FROM asks WHERE status = 'pending' AND lease_until IS NOT NULL AND lease_until < $1
+		AND NOT EXISTS (SELECT 1 FROM ask_waiters w WHERE w.ask_id = asks.id AND w.expires_at > $1)`, s.now())
+}
+
+// CancelGone cancels asks OverdueLeases returned (agent_gone). Each cancellation re-checks, in its own statement, that the lease is
+// STILL over and nobody is waiting: an agent that reconnected since the list was read is not cancelled on stale evidence.
+func (s *Store) CancelGone(ctx context.Context, rows []*model.Ask) ([]*model.Ask, error) {
+	return s.transitionAll(ctx, rows, "cancelled", transOpts{reason: "agent_gone", actor: "system", leaseBefore: s.now(), noLiveWaiter: true})
+}
+
+// ExpireLeases cancels asks whose agent vanished without cancelling (killed, crashed, network gone).
 func (s *Store) ExpireLeases(ctx context.Context) ([]*model.Ask, error) {
-	now := s.now()
-	rows, err := manyAsks(ctx, s.pool, false, `SELECT `+askCols+` FROM asks WHERE status = 'pending' AND lease_until IS NOT NULL AND lease_until < $1`, now)
+	rows, err := s.OverdueLeases(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var due []*model.Ask
-	for _, r := range rows {
-		if !s.waiters.Has(r.ID) {
-			due = append(due, r)
-		}
-	}
-	return s.transitionAll(ctx, due, "cancelled", transOpts{reason: "agent_gone", actor: "system", leaseBefore: now})
+	return s.CancelGone(ctx, rows)
+}
+
+// PruneWaiters removes claims whose time is up (instances that crashed). They no longer count either way; this only keeps the table small.
+func (s *Store) PruneWaiters(ctx context.Context) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM ask_waiters WHERE expires_at < $1`, s.now())
+	return err
 }
 
 // TakePushDue makes asks whose grace period is over visible to the user's devices and returns them (to be pushed).

@@ -715,29 +715,35 @@ func (a *Accounts) SetAway(ctx context.Context, user *User, away bool, forSec in
 	return a.store.Audit(ctx, a.pool, user.ID, "", ev, "client", nil)
 }
 
-// DeleteUser deletes an account: one DELETE, everything cascades. Waiting agents get 404/401 on their next call and fall back.
+// DeleteUser deletes an account: one DELETE, everything cascades. Waiting agents (on any instance: the wake-up goes out with the
+// commit) end their poll and get 404/401 on their next call, then fall back.
 func (a *Accounts) DeleteUser(ctx context.Context, user *User) error {
-	rows, err := a.pool.Query(ctx, `SELECT id FROM asks WHERE user_id = $1 AND status = 'pending'`, user.ID)
-	if err != nil {
-		return err
-	}
-	var waiting []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+	return a.inTx(ctx, func(t *txn) error {
+		rows, err := t.Query(ctx, `SELECT id FROM asks WHERE user_id = $1 AND status = 'pending'`, user.ID)
+		if err != nil {
 			return err
 		}
-		waiting = append(waiting, id)
-	}
-	rows.Close()
-	if _, err := a.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, user.ID); err != nil {
-		return err
-	}
-	for _, id := range waiting {
-		a.store.waiters.Wake(id, "deleted")
-	}
-	return nil
+		var waiting []string
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			waiting = append(waiting, id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if _, err := t.Exec(ctx, `DELETE FROM users WHERE id = $1`, user.ID); err != nil {
+			return err
+		}
+		for _, id := range waiting {
+			t.wake(id)
+		}
+		return nil
+	})
 }
 
 // UserByHubID finds an account by the id a human typed.

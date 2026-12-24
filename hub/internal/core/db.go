@@ -138,7 +138,19 @@ func (s *Store) inTx(ctx context.Context, fn func(t *txn) error) error {
 		t := &txn{}
 		err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
 			t.Tx = tx
-			return fn(t)
+			if err := fn(t); err != nil {
+				return err
+			}
+			// NOTIFY inside the transaction: Postgres hands it to the other instances only if this commits, so no poller ever
+			// wakes for a change that was rolled back.
+			for _, ev := range t.events {
+				if ev.kind == "wake" {
+					if err := s.waiters.Notify(ctx, tx, ev.id); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
 		})
 		if err == nil {
 			for _, ev := range t.events {

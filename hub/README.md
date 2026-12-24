@@ -4,10 +4,25 @@ The hub is the service agents call to ask a human for a decision. This is the Go
 PostgreSQL 17, designed to run as N replicas behind a load balancer on any Kubernetes. It speaks the same HTTP API as the Node
 hub in `../server` (see `../docs/API.md`), which stays in place until this one has passed the same acceptance tests.
 
-**Status: run ONE replica for now.** Phase G1 (this code) is single-instance: long-poll wake-ups, the one-waiter-per-ask rule,
-the per-account waiter cap and the lease check are held in process memory, and the Apple push channel is not wired yet. Phase G2
-moves the waiter registry into PostgreSQL, adds LISTEN/NOTIFY wake-ups across replicas, `/readyz`, `/metrics` and APNs; only then
-is it safe to scale out.
+## Running several replicas
+
+Replicas are peers: no sticky sessions, no leader. Everything they share is in Postgres.
+
+- **Long-polls.** Who is waiting on which ask lives in the `ask_waiters` table, so "one waiter per ask" (409 `waiter_conflict`) and
+  the per-account cap (429 `too_many_waiters`) hold whichever replica a request lands on. A claim lasts as long as the poll can
+  plus 15 s, so a replica that is killed leaves nothing behind that outlives it.
+- **Wake-ups.** A state change calls `pg_notify` in the same transaction (delivered on commit). Every replica keeps one dedicated
+  `LISTEN` connection and ends the polls it holds. That connection must go straight to Postgres, not through a transaction-pooling
+  proxy (PgBouncer, RDS Proxy). When it is lost the replica reconnects and makes every poll it holds re-read.
+- **Scheduler.** Every replica runs it. Each due row is claimed by a conditional `UPDATE`, so exactly one replica handles it.
+- **Probes.** `/healthz` is liveness. `/readyz` is readiness: database reachable, schema new enough, listener connected, not draining.
+- **Shutdown (SIGTERM).** `/readyz` turns 503 → keep serving for `HUB_DRAIN_SEC` (so the load balancer notices) → stop accepting
+  connections and end every long-poll with `shutdown` (agents re-poll another replica) → stop the scheduler → release this
+  replica's claims. Set the pod's `terminationGracePeriodSeconds` above `HUB_DRAIN_SEC` + 20.
+- **Load balancer.** The backend/idle timeout must exceed the longest long-poll (50 s); 65 s or more.
+- **Metrics.** `HUB_METRICS_ADDR=:9090` serves Prometheus text on a separate port (never route it through the public load balancer):
+  request counts and latency by route, open long-polls, pending asks and the oldest one's age, push results, scheduler step time,
+  listener state, pool usage.
 
 ## Layout
 
@@ -17,6 +32,7 @@ is it safe to scale out.
 | `internal/httpapi` | Routes, authentication, request/response handling, long-poll |
 | `internal/hub` | Wires the store, the scheduler and the push channels together |
 | `internal/core` | The state machine and everything that touches the database (asks, accounts, keys, devices) |
+| `internal/metrics` | A small Prometheus text-format registry (no client library) |
 | `internal/validate`, `text`, `classify`, `ids`, `jsre` | Input validation, redaction, risk classification, identifiers, JavaScript-compatible regular expressions |
 | `internal/testhub`, `test/` | Test harness (a private schema per test, a clock the test moves) and the black-box API tests |
 | `migrations/` | Forward-only SQL migrations, embedded in the binary |
@@ -55,6 +71,8 @@ Everything comes from the environment; defaults are safe on localhost.
 | `HUB_DB_MAX_CONNS` | 10 | Connections per pod |
 | `HUB_PUBLIC_URL` | | The URL devices and agents reach the hub on |
 | `HUB_TRUSTED_PROXY_HOPS` | 0 | How many reverse proxies in front of the hub append to `X-Forwarded-For` |
+| `HUB_METRICS_ADDR` | unset | Address of the `/metrics` listener (e.g. `:9090`); unset = no metrics endpoint |
+| `HUB_DRAIN_SEC` | 0 | On SIGTERM, keep serving this long after `/readyz` turned 503 |
 | `HUB_LANG` | `zh` | Language of the few lines the hub writes itself (`en`, `zh`) |
 | `HUB_PUSH_CONTENT` | `minimal` | `minimal` keeps ask content out of the push payload; `full` includes it |
 | `HUB_REGISTRATION`, `HUB_REGISTER_TOKEN` | open | Who may create accounts |

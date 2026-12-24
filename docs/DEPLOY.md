@@ -7,7 +7,7 @@
 ## 1. 一页纸结论
 
 - **代码**：`main` 是唯一的发布线，只通过 PR 修改，合并前 CI 必须全绿。
-- **CI**（`ci.yml`，每个 PR 和每次 push 到 main）：hub + CLI 测试（Node 22/24）、仓库里没有秘密或个人信息的扫描、workflow/shell 静态检查、
+- **CI**（`ci.yml`，每个 PR 和每次 push 到 main）：hub + CLI 测试（Node 22/24/26）、仓库里没有秘密或个人信息的扫描、workflow/shell 静态检查、
   容器镜像构建与冒烟、备份→恢复往返测试、部署脚本测试，以及 iOS 的构建 + 单元 + 契约 + UI 测试。
 - **服务器**（`deploy-hub.yml`）：push 到 main 且改了 `server/` 或 `deploy/` → 构建镜像推到 GitHub 容器仓库（`sha-<提交>`）→
   **经你批准后** SSH 到服务器，只能执行一条命令 `deploy <tag>` → 拉镜像、起新版本、等健康、失败自动回滚。

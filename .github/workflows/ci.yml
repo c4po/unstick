@@ -36,6 +36,57 @@ jobs:
         working-directory: cli
         run: npm test
 
+  go-hub:
+    name: Go hub (format, vet, race tests on Postgres 17, portability, vulnerabilities)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: unstick
+          POSTGRES_DB: unstick_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U unstick -d unstick_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # CI makes a missing database a failure instead of a skip.
+      CI: "true"
+      UNSTICK_TEST_DATABASE_URL: postgres://unstick@127.0.0.1:5432/unstick_test?sslmode=disable
+    defaults:
+      run:
+        working-directory: hub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: hub/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "::error::gofmt needed:"; echo "$unformatted"; exit 1; fi
+      - name: go.mod and go.sum are tidy
+        run: go mod tidy -diff
+      - name: go vet
+        run: go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: Tests with the race detector (every test gets its own schema in the Postgres service)
+        run: go test -race -count=1 ./...
+      - name: Portability rules (no cloud SDK, no cloud names in application code)
+        run: scripts/check-portability.sh
+      - name: Known vulnerabilities in dependencies and the standard library
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
   public-check:
     name: Nothing private in the public repo
     runs-on: ubuntu-24.04
@@ -67,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           # only the scripts that ship with the product
-          mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh')
+          mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh' 'hub/scripts/*.sh')
           shellcheck "${files[@]}"
       - name: App string catalogs (English and Chinese) and untranslated Chinese literals
         run: node ios/scripts/check-l10n.mjs
@@ -191,12 +242,13 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [hub, public-check, lint, container, ios]
+    needs: [hub, go-hub, public-check, lint, container, ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job must have succeeded
         env:
           HUB: ${{ needs.hub.result }}
+          GO_HUB: ${{ needs.go-hub.result }}
           PUBLIC_CHECK: ${{ needs.public-check.result }}
           LINT: ${{ needs.lint.result }}
           CONTAINER: ${{ needs.container.result }}
@@ -205,6 +257,7 @@ jobs:
           fail=0
           require() { if [ "$2" != success ]; then echo "::error::$1 job: $2"; fail=1; fi; }
           require hub "$HUB"
+          require go-hub "$GO_HUB"
           require public-check "$PUBLIC_CHECK"
           require lint "$LINT"
           require container "$CONTAINER"

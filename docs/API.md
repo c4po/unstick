@@ -94,6 +94,7 @@ Rules worth knowing:
 * `auth` on an option (`none | unlock | biometric | app_only`) can only be *raised* above the floor the server derives from risk (high allow ⇒ `app_only`).
 * Sending the same `idempotency_key` again returns the existing ask. Without a key, an identical pending approval (same key, same `payload_hash`, same `thread`) is reused instead of buzzing the phone twice.
 * Limits: per-key rate and daily quota, pending asks per key and per account → `429` (the agent must fall back to its local prompt).
+* `text.pattern` is matched like JavaScript's `RegExp.test` (anywhere in the answer, so anchor it with `^…$` to match the whole answer) and is evaluated as an [RE2](https://github.com/google/re2/wiki/Syntax) expression, in linear time. Look-ahead and back-references are not available and are rejected with `400`, as are invalid patterns and ones with a quantified group that itself contains a quantifier, such as `(a+)+`.
 
 **Responses**
 

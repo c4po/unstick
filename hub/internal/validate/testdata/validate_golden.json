@@ -1,0 +1,3432 @@
+{
+ "asks": [
+  {
+   "name": "approval defaults",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "approval defaults with unicode command",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "部署",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo 你好 😀"
+    },
+    "payloadHash": "sha256:3e950891f8119ebf80660237b76f99de4a4484e218f7ff10b9a73f7636cf6873",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "missing title",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "title is required"
+   }
+  },
+  {
+   "name": "empty title",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "title is required"
+   }
+  },
+  {
+   "name": "numeric title",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "title must be a string"
+   }
+  },
+  {
+   "name": "unknown type",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "type must be one of approval,choice,text,notify"
+   }
+  },
+  {
+   "name": "non-string type",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "type must be one of approval,choice,text,notify"
+   }
+  },
+  {
+   "name": "null type means approval",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "approval without action",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action is required for approval"
+   }
+  },
+  {
+   "name": "action null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action is required for approval"
+   }
+  },
+  {
+   "name": "action is a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action is required for approval"
+   }
+  },
+  {
+   "name": "action on a choice",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action is only valid for approval (got type=choice)"
+   }
+  },
+  {
+   "name": "action on a text",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action is only valid for approval (got type=text)"
+   }
+  },
+  {
+   "name": "bad risk",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "risk must be one of low,medium,high"
+   }
+  },
+  {
+   "name": "risk null",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "ttl too short",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "ttl_sec must be an integer in 10..86400"
+   }
+  },
+  {
+   "name": "ttl too long",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "ttl_sec must be an integer in 10..86400"
+   }
+  },
+  {
+   "name": "ttl not an integer",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "ttl_sec must be an integer in 10..86400"
+   }
+  },
+  {
+   "name": "ttl integral float",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 30,
+    "maxTotalSec": 60
+   }
+  },
+  {
+   "name": "ttl string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "ttl_sec must be an integer in 10..86400"
+   }
+  },
+  {
+   "name": "ttl boolean",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "ttl_sec must be an integer in 10..86400"
+   }
+  },
+  {
+   "name": "ttl null",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "max_total_sec smaller than ttl",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 100,
+    "maxTotalSec": 100
+   }
+  },
+  {
+   "name": "max_total_sec too large",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "max_total_sec must be an integer in 10..90000"
+   }
+  },
+  {
+   "name": "unknown action kind",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action.kind must be one of bash,patch,tool,other"
+   }
+  },
+  {
+   "name": "action kind null defaults to other",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "other",
+     "command": "x"
+    },
+    "payloadHash": "sha256:485ef3fc7e4d68ab487064c1be8ecdaba59723b36ebbda11e768a590dc377b3c",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "empty action",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action needs at least one of command|detail|tool"
+   }
+  },
+  {
+   "name": "action tool only",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "other",
+     "tool": "Edit"
+    },
+    "payloadHash": "sha256:4548750f76eedd9fdb139a571657d00225e2e126948dafea462ee599918034ac",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "action command not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action.command must be a string"
+   }
+  },
+  {
+   "name": "patch with detail and cwd",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "high",
+    "action": {
+     "kind": "patch",
+     "tool": "Edit",
+     "cwd": "/tmp",
+     "detail": "edit server.pem"
+    },
+    "payloadHash": "sha256:a51ea51971d260fd624baa4ad45b3358dd314662666cb3864f3af09712222199",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "option label over 12 characters",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].label is longer than 12 characters (Watch-friendly labels)"
+   }
+  },
+  {
+   "name": "option label of 12 emoji is fine",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "😀😀😀😀😀😀😀😀😀😀😀😀",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "option label of 13 emoji is too long",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].label is longer than 12 characters (Watch-friendly labels)"
+   }
+  },
+  {
+   "name": "duplicate option ids",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "duplicate option id \"a\""
+   }
+  },
+  {
+   "name": "approval option without effect",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].effect must be allow|deny"
+   }
+  },
+  {
+   "name": "approval without a deny option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "approval needs at least one allow and one deny option"
+   }
+  },
+  {
+   "name": "approval without an allow option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "approval needs at least one allow and one deny option"
+   }
+  },
+  {
+   "name": "unknown effect",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].effect must be allow|deny"
+   }
+  },
+  {
+   "name": "effect is not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].effect must be allow|deny"
+   }
+  },
+  {
+   "name": "option not an object",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[1] must be an object"
+   }
+  },
+  {
+   "name": "options not an array",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options must be an array"
+   }
+  },
+  {
+   "name": "options null falls back to defaults",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "empty options array",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "approval needs at least one allow and one deny option"
+   }
+  },
+  {
+   "name": "option id with a space",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].id may only contain letters, digits, _ . -"
+   }
+  },
+  {
+   "name": "option id too long is cut to 40",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "option id missing",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].id is required"
+   }
+  },
+  {
+   "name": "option label missing",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].label is required"
+   }
+  },
+  {
+   "name": "option description is cleaned and cut",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "description": "gh_[redacted] dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd…",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "deny with stop",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "allow with stop is ignored",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "option style unknown",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].style must be one of primary,neutral,destructive"
+   }
+  },
+  {
+   "name": "option style null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].style must be one of primary,neutral,destructive"
+   }
+  },
+  {
+   "name": "option style valid",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "style": "neutral",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "style": "primary",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "auth unknown",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].auth must be one of none,unlock,biometric,app_only"
+   }
+  },
+  {
+   "name": "auth null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options[0].auth must be one of none,unlock,biometric,app_only"
+   }
+  },
+  {
+   "name": "auth cannot be lowered below the high-risk floor",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "kubectl delete ns prod"
+    },
+    "payloadHash": "sha256:c8b3079d8b3cc78f7dc9835d1ee68bbfc124181a6ac8dd82b1105e9b6d1cf280",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "app_only"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "auth can be raised above the low-risk floor",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "biometric"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "auth on deny stays none unless raised",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "kubectl delete ns prod"
+    },
+    "payloadHash": "sha256:c8b3079d8b3cc78f7dc9835d1ee68bbfc124181a6ac8dd82b1105e9b6d1cf280",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "app_only"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "unlock"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "medium risk floor is unlock",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "medium",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "unlock"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "payload hash mismatch",
+   "error": {
+    "status": 400,
+    "code": "payload_hash_mismatch",
+    "message": "payload_hash does not match action (expected sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f)"
+   }
+  },
+  {
+   "name": "payload hash null",
+   "error": {
+    "status": 400,
+    "code": "payload_hash_mismatch",
+    "message": "payload_hash does not match action (expected sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f)"
+   }
+  },
+  {
+   "name": "payload hash number",
+   "error": {
+    "status": 400,
+    "code": "payload_hash_mismatch",
+    "message": "payload_hash does not match action (expected sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f)"
+   }
+  },
+  {
+   "name": "payload hash matches",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "meta too large",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "meta is larger than 2000 bytes"
+   }
+  },
+  {
+   "name": "meta exactly at the limit",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "meta": {
+     "b": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "meta one over the limit",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "meta is larger than 2000 bytes"
+   }
+  },
+  {
+   "name": "meta is an array",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "meta must be an object"
+   }
+  },
+  {
+   "name": "meta null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "meta must be an object"
+   }
+  },
+  {
+   "name": "meta ok",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "meta": {
+     "target": "prod",
+     "n": 3,
+     "nested": {
+      "a": [
+       1,
+       2
+      ]
+     }
+    },
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "bad mode",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "mode must be wait|async"
+   }
+  },
+  {
+   "name": "async mode",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "async",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "bad replaces",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "replaces must be an ask id"
+   }
+  },
+  {
+   "name": "good replaces",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "replaces": "ask_0123456789ABCDEFGHJKMNPQRS",
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "replaces not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "replaces must be a string"
+   }
+  },
+  {
+   "name": "push_after_sec out of range",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "push_after_sec must be an integer in 0..600"
+   }
+  },
+  {
+   "name": "push_after_sec negative",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "push_after_sec must be an integer in 0..600"
+   }
+  },
+  {
+   "name": "push_after_sec ok",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330,
+    "pushAfterSec": 30
+   }
+  },
+  {
+   "name": "push_after_sec zero",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330,
+    "pushAfterSec": 0
+   }
+  },
+  {
+   "name": "push_after_sec null",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "push_after_sec string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "push_after_sec must be an integer in 0..600"
+   }
+  },
+  {
+   "name": "risk can only go up: terraform apply",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "terraform apply -auto-approve"
+    },
+    "payloadHash": "sha256:ec1d258cea1ee292e0466fd65f3cef2c9501f68d8a664e0b8cf164b3b03d21b2",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "risk stays high",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "ls -la"
+    },
+    "payloadHash": "sha256:39ee3b023498741d188da5824ee8ae3910539786c131cb16ef5b3559f92952fe",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "git push is medium",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "medium",
+    "action": {
+     "kind": "bash",
+     "command": "git push origin main"
+    },
+    "payloadHash": "sha256:969581a7a0cf0a02b6494c7623334a9328a31fc2aa194ea87b5b3a42589b6ad9",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "unlock"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "claimed medium, command high",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "rm -rf /tmp/x"
+    },
+    "payloadHash": "sha256:346263cbfaa173873fae0dce04cf463b68830e621741823a978af98fcfe23713",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "redaction, hidden characters and flags",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy gh_[redacted]",
+    "body": "a\nb",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "deploy --token [redacted] rm -rf /",
+     "cwd": "/tmp/x"
+    },
+    "payloadHash": "sha256:78f061a6333045180294a1a271d56423d80a803a92d34d9063b7704d74f4889b",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "app_only"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [
+     "command:hidden_characters_removed",
+     "cwd:hidden_characters_removed"
+    ],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "mixed script flags",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "git рush",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "git рush"
+    },
+    "payloadHash": "sha256:d6e6b68ebd00600a41b2182427810a018a079f95d0febb0c20021e2bf66fc5ae",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [
+     "title:mixed_script",
+     "command:mixed_script"
+    ],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "title and body are cut",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt…",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [
+     "title:truncated",
+     "body:truncated"
+    ],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "long command is cut",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc…"
+    },
+    "payloadHash": "sha256:fef1f193fa46420714fdac5d5520a1d3f88707e06df2aff7ea20e020220c4816",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [
+     "command:truncated"
+    ],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "source hook",
+   "ok": {
+    "type": "approval",
+    "source": "hook",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "source unknown",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "source must be one of hook,mcp,api"
+   }
+  },
+  {
+   "name": "source null",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "optional strings",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "thread": "th",
+    "idemKey": "idem-1",
+    "corr": "c1",
+    "challenge": "ch",
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "optional strings are cut at 128",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "thread": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "idemKey": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+    "corr": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "challenge": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "optional string wrong type",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "thread must be a string"
+   }
+  },
+  {
+   "name": "allow_comment and require_delivery",
+   "ok": {
+    "type": "approval",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payloadHash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f",
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": true,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "allow_comment as a string is not true",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "deploy",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "choice single",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "where?",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "choice with allow_comment",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "where?",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": true,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "choice with one option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choice needs 2..10 options"
+   }
+  },
+  {
+   "name": "choice with eleven options",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "at most 10 options"
+   }
+  },
+  {
+   "name": "choice with ten options",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "o0",
+      "label": "O0",
+      "auth": "none"
+     },
+     {
+      "id": "o1",
+      "label": "O1",
+      "auth": "none"
+     },
+     {
+      "id": "o2",
+      "label": "O2",
+      "auth": "none"
+     },
+     {
+      "id": "o3",
+      "label": "O3",
+      "auth": "none"
+     },
+     {
+      "id": "o4",
+      "label": "O4",
+      "auth": "none"
+     },
+     {
+      "id": "o5",
+      "label": "O5",
+      "auth": "none"
+     },
+     {
+      "id": "o6",
+      "label": "O6",
+      "auth": "none"
+     },
+     {
+      "id": "o7",
+      "label": "O7",
+      "auth": "none"
+     },
+     {
+      "id": "o8",
+      "label": "O8",
+      "auth": "none"
+     },
+     {
+      "id": "o9",
+      "label": "O9",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "choice without options",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choice needs 2..10 options"
+   }
+  },
+  {
+   "name": "choice ignores effect",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "choice risk floor from the risk claim",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "app_only"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "app_only"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "app_only"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "multi defaults",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 3
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "multi min max",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 2
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "multi min greater than max",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "min must be <= max"
+   }
+  },
+  {
+   "name": "multi min out of range",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "min must be an integer in 0..3"
+   }
+  },
+  {
+   "name": "multi max zero",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "max must be an integer in 1..3"
+   }
+  },
+  {
+   "name": "multi as a string is single",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "min and max are ignored for single choice",
+   "ok": {
+    "type": "choice",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ],
+    "spec": {
+     "multi": false
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text defaults",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "version?",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text spec",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "version?",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text spec not an object",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "version?",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text bad pattern",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.pattern is not a valid regular expression"
+   }
+  },
+  {
+   "name": "text nested quantifier",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.pattern is too complex"
+   }
+  },
+  {
+   "name": "text nested star",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.pattern is too complex"
+   }
+  },
+  {
+   "name": "text min greater than max",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.min_len must be <= text.max_len"
+   }
+  },
+  {
+   "name": "text max_len zero",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.max_len must be an integer in 1..1000"
+   }
+  },
+  {
+   "name": "text max_len too large",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.max_len must be an integer in 1..1000"
+   }
+  },
+  {
+   "name": "text max_len string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.max_len must be an integer in 1..1000"
+   }
+  },
+  {
+   "name": "text empty pattern is none",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text null pattern is none",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text pattern number",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text.pattern must be a string"
+   }
+  },
+  {
+   "name": "text pattern is cut at 200",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0,
+      "pattern": "^aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text ticket pattern",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 100,
+      "min_len": 0,
+      "pattern": "^[A-Z]+-\\d+$"
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "text pattern with JS whitespace class",
+   "ok": {
+    "type": "text",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "spec": {
+     "text": {
+      "max_len": 200,
+      "min_len": 0,
+      "pattern": "^[\\s\\S]{1,5}$"
+     }
+    },
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "notify plain",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "deploy finished",
+    "risk": "low",
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "notify with require_ack",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "need to know",
+    "risk": "low",
+    "options": [
+     {
+      "id": "ack",
+      "label": "知道了",
+      "style": "primary",
+      "auth": "none"
+     }
+    ],
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "notify with require_ack and options",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "seen",
+      "label": "Seen",
+      "auth": "none"
+     }
+    ],
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "notify with empty options and require_ack",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [],
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "notify options null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "options must be an array"
+   }
+  },
+  {
+   "name": "notify custom options",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "options": [
+     {
+      "id": "a",
+      "label": "A",
+      "auth": "none"
+     },
+     {
+      "id": "b",
+      "label": "B",
+      "auth": "none"
+     }
+    ],
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "forced notify overrides the body type",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "x",
+    "risk": "low",
+    "allowComment": false,
+    "flags": [],
+    "mode": "wait",
+    "requireDelivery": false,
+    "ttlSec": 300,
+    "maxTotalSec": 330
+   }
+  },
+  {
+   "name": "forced notify with risk and ttl",
+   "ok": {
+    "type": "notify",
+    "source": "api",
+    "title": "x",
+    "risk": "high",
+    "allowComment": false,
+    "flags": [],
+    "mode": "async",
+    "requireDelivery": false,
+    "ttlSec": 3600,
+    "maxTotalSec": 3630
+   }
+  },
+  {
+   "name": "body is an array",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "JSON object body required"
+   }
+  },
+  {
+   "name": "body is a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "JSON object body required"
+   }
+  },
+  {
+   "name": "body is null",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "JSON object body required"
+   }
+  }
+ ],
+ "answers": [
+  {
+   "name": "accept allow",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "allow"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "accept second allow via option_ids",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "allow2"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "accept with a comment",
+   "ok": {
+    "action": "accept",
+    "comment": "ok gh_[redacted] ",
+    "option_ids": [
+     "allow"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "accept without option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "accept needs option_id of an option with effect=allow"
+   }
+  },
+  {
+   "name": "accept a deny option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "accept needs option_id of an option with effect=allow"
+   }
+  },
+  {
+   "name": "accept unknown option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "accept needs option_id of an option with effect=allow"
+   }
+  },
+  {
+   "name": "accept with numeric option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "accept needs option_id of an option with effect=allow"
+   }
+  },
+  {
+   "name": "unknown action",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action must be accept|decline|defer"
+   }
+  },
+  {
+   "name": "missing action",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action must be accept|decline|defer"
+   }
+  },
+  {
+   "name": "action not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "action must be accept|decline|defer"
+   }
+  },
+  {
+   "name": "decline default deny",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "decline specific deny",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny_stop"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": true
+   }
+  },
+  {
+   "name": "decline unknown option falls back to first deny",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "decline with reason",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": "args",
+    "stop": false
+   }
+  },
+  {
+   "name": "decline with bad reason",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "reason must be scope|args|env"
+   }
+  },
+  {
+   "name": "decline with null reason",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "reason must be scope|args|env"
+   }
+  },
+  {
+   "name": "decline stop true",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": true
+   }
+  },
+  {
+   "name": "decline stop as a string",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "decline picks a stop option",
+   "ok": {
+    "action": "decline",
+    "comment": null,
+    "option_ids": [
+     "deny"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": true
+   }
+  },
+  {
+   "name": "defer",
+   "ok": {
+    "action": "defer",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "defer with comment",
+   "ok": {
+    "action": "defer",
+    "comment": "later",
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "comment too long is cut",
+   "ok": {
+    "action": "defer",
+    "comment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc…",
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "comment not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "comment must be a string"
+   }
+  },
+  {
+   "name": "empty comment is null",
+   "ok": {
+    "action": "defer",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "null comment",
+   "ok": {
+    "action": "defer",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "body is an array",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "JSON object body required"
+   }
+  },
+  {
+   "name": "single choice",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "canary"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "single choice via option_id",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "canary"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "comment refused",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "this question does not take a comment"
+   }
+  },
+  {
+   "name": "comment allowed",
+   "ok": {
+    "action": "accept",
+    "comment": "先观察 30 分钟",
+    "option_ids": [
+     "canary"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "two options for single",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choose exactly one option"
+   }
+  },
+  {
+   "name": "no options",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choose exactly one option"
+   }
+  },
+  {
+   "name": "no option at all",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choose exactly one option"
+   }
+  },
+  {
+   "name": "unknown option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "unknown option \"prod\""
+   }
+  },
+  {
+   "name": "duplicate options",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "option_ids has duplicates"
+   }
+  },
+  {
+   "name": "numeric option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "unknown option \"5\""
+   }
+  },
+  {
+   "name": "null option",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "unknown option \"null\""
+   }
+  },
+  {
+   "name": "option_ids not an array falls back to option_id",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "hold"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "decline refused",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "only approvals can be declined; use defer to postpone"
+   }
+  },
+  {
+   "name": "defer ok",
+   "ok": {
+    "action": "defer",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "multi in range",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "staging",
+     "hold"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "multi too many",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choose between 1 and 2 options"
+   }
+  },
+  {
+   "name": "multi too few",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "choose between 1 and 2 options"
+   }
+  },
+  {
+   "name": "multi duplicates",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "option_ids has duplicates"
+   }
+  },
+  {
+   "name": "multi zero allowed",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "text matches",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": "v1.2.3",
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "text missing",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is required"
+   }
+  },
+  {
+   "name": "text wrong format",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text does not match the required format"
+   }
+  },
+  {
+   "name": "text too long",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is longer than 8"
+   }
+  },
+  {
+   "name": "text not a string",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is required"
+   }
+  },
+  {
+   "name": "text too short",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is shorter than 3"
+   }
+  },
+  {
+   "name": "text counts code points",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": "😀😀😀",
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "text is NFC normalised",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": "ééé",
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "text longer in code points than max",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is longer than 10"
+   }
+  },
+  {
+   "name": "default max is 200",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "over the default max",
+   "error": {
+    "status": 400,
+    "code": "invalid_request",
+    "message": "text is longer than undefined"
+   }
+  },
+  {
+   "name": "ack",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [
+     "ack"
+    ],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  },
+  {
+   "name": "ack without options",
+   "ok": {
+    "action": "accept",
+    "comment": null,
+    "option_ids": [],
+    "text": null,
+    "reason": null,
+    "stop": false
+   }
+  }
+ ]
+}

@@ -19,7 +19,7 @@ export function loadConfig(env = process.env) {
     dbPath: env.HUB_DB || './data/hub.db',
     publicUrl: (env.HUB_PUBLIC_URL || '').replace(/\/$/, ''),
     lang: env.HUB_LANG === 'en' ? 'en' : 'zh',
-    // What goes through Apple in a push. `minimal` (default, DESIGN F12/E1): a generic alert + the ask id; the app's
+    // What goes through Apple in a push. `minimal` (default): a generic alert + the ask id; the app's
     // notification extension fetches the real text from THIS server. `full`: title/command in the push itself.
     pushContent: env.HUB_PUSH_CONTENT === 'full' ? 'full' : 'minimal',
 

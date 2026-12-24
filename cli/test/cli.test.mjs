@@ -52,8 +52,8 @@ const run = (args, opts) => spawnCli(args, opts).done;
 /** Waits until the process has said (on stderr) that it is waiting — the line is printed right after its signal handlers are installed. */
 const waiting = (proc) => until(() => /check code/.test(proc.stderr()), 5000);
 
-/** Real payloads captured from Claude Code in M0 (e4): the PermissionRequest and the PostToolUse of the same call. */
-const evidence = readFileSync(join(ROOT, 'm0', 'evidence', 'e4.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).input).filter(Boolean);
+/** Real payloads captured from Claude Code (paths scrubbed): the PermissionRequest and the PostToolUse of the same call. */
+const evidence = readFileSync(join(HERE, 'fixtures', 'claude-code-hooks.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).input).filter(Boolean);
 const REAL_PERM = evidence.find((i) => i.hook_event_name === 'PermissionRequest');
 const REAL_POST = evidence.find((i) => i.hook_event_name === 'PostToolUse');
 
@@ -105,7 +105,7 @@ const decision = (stdout) => JSON.parse(stdout).hookSpecificOutput.decision;
 
 describe('real payloads + correlation', () => {
   test('the evidence fixtures are what the tests assume', () => {
-    assert.ok(REAL_PERM && REAL_POST, 'e4.jsonl must hold a PermissionRequest and a PostToolUse');
+    assert.ok(REAL_PERM && REAL_POST, 'claude-code-hooks.jsonl must hold a PermissionRequest and a PostToolUse');
     assert.equal(REAL_PERM.hook_event_name, 'PermissionRequest');
     assert.equal(REAL_POST.hook_event_name, 'PostToolUse');
   });

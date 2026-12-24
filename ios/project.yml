@@ -1,7 +1,7 @@
 # XcodeGen spec for the real Unstick app (M2).   Generate:  xcodegen generate   then open Unstick.xcodeproj.
 # The .xcodeproj is generated and git-ignored; this file is the source of truth.
 #
-# Identifiers (DESIGN §12 #28):
+# Identifiers:
 #   com.bonesoul.unstick               iOS app
 #   com.bonesoul.unstick.nse           Notification Service Extension (fetches the content of a minimal-payload push)
 #   com.bonesoul.unstick.watchkitapp   Watch app

@@ -1,9 +1,0 @@
-{"ts":"2026-12-22T15:38:53.311Z","ms":3,"pid":16265,"event":"recv","method":"server/discover","id":"server-discover-probe-1","meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"claude-code","title":"Claude Code","version":"2.1.355","description":"Anthropic's agentic coding tool","websiteUrl":"https://claude.com/claude-code"},"io.modelcontextprotocol/clientCapabilities":{"roots":{"listChanged":true},"elicitation":{"form":{},"url":{}},"extensions":{"io.modelcontextprotocol/tasks":{}}}}}
-{"ts":"2026-12-22T15:38:53.313Z","ms":4,"pid":16265,"event":"recv","method":"initialize","id":0}
-{"ts":"2026-12-22T15:38:53.314Z","ms":5,"pid":16265,"event":"recv","method":"notifications/initialized"}
-{"ts":"2026-12-22T15:38:53.314Z","ms":5,"pid":16265,"event":"recv","method":"tools/list","id":1,"meta":{"com.anthropic/tool-search":{}}}
-{"ts":"2026-12-22T15:38:54.643Z","ms":1334,"pid":16265,"event":"recv","method":"tools/call","id":2,"params":{"name":"slow_ask","arguments":{"seconds":12,"progress_every":2},"_meta":{"claudecode/toolUseId":"toolu_01ELg2BNAqf2hq6RJ1GhcDTx","progressToken":2}},"meta":{"claudecode/toolUseId":"toolu_01ELg2BNAqf2hq6RJ1GhcDTx","progressToken":2}}
-{"ts":"2026-12-22T15:38:56.645Z","ms":3336,"pid":16265,"event":"progress-sent","elapsed":2}
-{"ts":"2026-12-22T15:38:58.647Z","ms":5338,"pid":16265,"event":"progress-sent","elapsed":4}
-{"ts":"2026-12-22T15:38:59.661Z","ms":6352,"pid":16265,"event":"recv","method":"notifications/cancelled"}
-{"ts":"2026-12-22T15:39:00.320Z","ms":7011,"pid":16265,"event":"signal","sig":"SIGINT"}

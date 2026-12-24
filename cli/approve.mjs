@@ -2,7 +2,7 @@
 // approve — Unstick client: a CLI plus the Claude Code / Codex hook adapters.
 // One file, zero dependencies, Node >= 18.
 //
-// THE rule of the hook adapters (DESIGN D0, "assist, not gate"):
+// THE rule of the hook adapters ("assist, not gate"):
 //   Whatever goes wrong — hub down, bad key, 429, account paused, no phone reachable, timeout,
 //   "decide later" — a hook prints NOTHING and the harness shows its normal local prompt.
 //   The only things a hook ever prints are an explicit ALLOW or an explicit DENY that a human chose on
@@ -289,7 +289,7 @@ export function canonical(v) {
 
 /**
  * Correlation key between a PermissionRequest and the PostToolUse of the same call. PermissionRequest carries no
- * tool_use_id (M0 F4), but both events carry the same session_id, tool_name and byte-identical tool_input.
+ * tool_use_id, but both events carry the same session_id, tool_name and byte-identical tool_input.
  */
 export const corrKey = (input) => sha(`${input.session_id ?? ''}\0${input.tool_name ?? ''}\0${canonical(input.tool_input ?? null)}`).slice(0, 32);
 

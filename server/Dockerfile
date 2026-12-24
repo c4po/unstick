@@ -1,5 +1,5 @@
 # Build from the server/ directory:  docker build -t approval-hub .
-FROM node:24-slim
+FROM node:26-slim
 WORKDIR /app
 COPY package.json ./
 COPY src ./src

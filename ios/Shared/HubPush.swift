@@ -1,6 +1,6 @@
 import Foundation
 
-/// The `hub` object the server puts next to `aps` in every push (server/src/notify/apns.mjs).
+/// The `hub` object the hub puts next to `aps` in every push (hub/internal/notify/apns).
 struct HubPush: Equatable {
     var askId: String
     var nonce: String?

@@ -6,7 +6,7 @@ import { PassThrough } from 'node:stream';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { closeAll, sleep, startHub, until } from '../../server/test/helpers.mjs';
+import { closeAll, sleep, startHub, until } from '../../scripts/hub-harness/helpers.mjs';
 import {
   actionFromTool, awaitAsk, buildAskFromHook, canonical, corrKey, decisionToHookOutput, declineMessage, isOff,
   loadConfig, looksLikeAgent, parseDuration, readStdin, runPermissionHook, runPostToolUse, runSessionEnd,
@@ -389,7 +389,7 @@ describe('PostToolUse / SessionEnd bookkeeping (stubbed hub)', () => {
 describe('hook claude / codex — answers from the phone', () => {
   let hub;
   before(async () => {
-    hub = await startHub({ realTime: true });
+    hub = await startHub();
   });
 
   test('accept on the phone → {allow}; pending file is gone; the ask carries what the phone needs', async () => {
@@ -492,7 +492,7 @@ describe('hook claude / codex — answers from the phone', () => {
 describe('hook — every failure falls back to the local prompt (prints nothing, exits 0, fast)', () => {
   let hub;
   before(async () => {
-    hub = await startHub({ realTime: true });
+    hub = await startHub();
   });
 
   const silent = (r, why) => {
@@ -610,7 +610,7 @@ describe('hook — every failure falls back to the local prompt (prints nothing,
   });
 
   test('hub killed mid-wait → the hook gives up quietly after the outage window', async () => {
-    const hub2 = await startHub({ realTime: true });
+    const hub2 = await startHub();
     const t = await tenant(hub2);
     const h = hookOf('claude', t, perm(sid(), 'sleep 60'));
     await waitPhone(t);
@@ -625,7 +625,7 @@ describe('hook — every failure falls back to the local prompt (prints nothing,
 describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s copy', () => {
   let hub;
   before(async () => {
-    hub = await startHub({ realTime: true });
+    hub = await startHub();
   });
 
   test('real payload pair: PostToolUse cancels the ask (answered_locally); the orphaned hook exits by itself, silently', async () => {
@@ -744,7 +744,7 @@ describe('local answer wins: PostToolUse / Stop / SIGTERM withdraw the phone\'s 
 describe('approve ask / notify / away / status / doctor / register', () => {
   let hub;
   before(async () => {
-    hub = await startHub({ realTime: true });
+    hub = await startHub();
   });
 
   test('ask (approval): approve → exit 0; decline → exit 1 with the comment; defer → exit 2', async () => {
@@ -972,7 +972,7 @@ describe('approve ask / notify / away / status / doctor / register', () => {
   });
 
   test('register respects a closed hub', async () => {
-    const closed = await startHub({ realTime: true, env: { HUB_REGISTRATION: 'closed' } });
+    const closed = await startHub({ env: { HUB_REGISTRATION: 'closed' } });
     const r = await run(['register', '--url', closed.base], { env: { HOME: mkdtempSync(join(base, 'unstick-reg-')), ...OPT_IN } });
     assert.equal(r.code, 3);
     assert.match(r.stderr, /registration_closed|closed/);

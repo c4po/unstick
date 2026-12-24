@@ -10,9 +10,9 @@ import (
 	"github.com/c4po/unstick/hub/internal/model"
 )
 
-// The cases and the expected results in testdata/ were produced by running the Node hub's validate.mjs
-// (see testdata/gen_golden.mjs). This test checks that the Go port returns the same value, or the same error status,
-// code and message, for every case.
+// The cases and the expected results in testdata/ were produced once by running the Node hub's validate.mjs (the generator is in
+// commit 6996b0f, hub/internal/validate/testdata/gen_golden.mjs). This test checks that the Go port returns the same value, or the
+// same error status, code and message, for every case.
 
 type casesFile struct {
 	Cfg struct {

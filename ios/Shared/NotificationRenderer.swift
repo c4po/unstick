@@ -2,9 +2,9 @@ import Foundation
 
 /// The text of a request notification, built from the ask the extension fetched from the hub.
 ///
-/// This is a port of server/src/render.mjs + `alertFor` in server/src/notify/apns.mjs, and says exactly the same thing: the
-/// hub's `HUB_PUSH_CONTENT=full` mode puts these strings in the push, the minimal mode lets the phone build them. A golden
-/// file made by the hub's own code (ios/scripts/make-render-golden.mjs) is checked in ios/Tests/RendererTests.swift.
+/// This mirrors the hub's renderer (hub/internal/render) and its `alertFor` (hub/internal/notify/apns), and says exactly the same
+/// thing: the hub's `HUB_PUSH_CONTENT=full` mode puts these strings in the push, the minimal mode lets the phone build them. The
+/// golden file ios/Tests/Fixtures/render-golden.json is checked in ios/Tests/RendererTests.swift and by the hub's own tests.
 enum NotificationRenderer {
     struct Alert: Equatable {
         var title: String
@@ -61,7 +61,7 @@ enum NotificationRenderer {
         (path ?? "").split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
     }
 
-    /// Written to be HEARD first (Siri reads it out on AirPods) and seen second; see `renderAlert` in server/src/render.mjs.
+    /// Written to be HEARD first (Siri reads it out on AirPods) and seen second; see `renderAlert` in hub/internal/render.
     static func alert(for ask: Ask, language: String, reminder: Bool = false) -> Alert {
         let t = language == "en" ? en : zh
         let who = ask.origin?.keyName ?? "agent"

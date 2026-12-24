@@ -1,25 +1,43 @@
-// Runs the compiled Go hub as a separate process on a fresh Postgres schema, for the external acceptance tests: the CLI tests,
-// the iOS contract/UI tests and the differential smoke all use this when HUB_BIN points at an `unstick-hub` binary.
+// Runs the compiled Go hub as a separate process on a fresh Postgres schema, for the tests that talk to it over HTTP: the CLI tests
+// (cli/test) and the iOS contract and UI tests (ios/scripts). helpers.mjs builds the `startHub()` the CLI tests use on top of this.
+//
+// Which binary: $HUB_BIN (a compiled `unstick-hub`); when it is not set and the Go toolchain is installed, the hub and the test-schema
+// helper are built from hub/ into a fixed directory under the system temp directory.
 //
 // Node has no Postgres driver and this repository has no dependencies, so the schema is made and dropped by the small Go helper
 // `hub/cmd/unstick-testdb` (a test tool, never part of a production image). It is found, in this order, at
-//   $UNSTICK_TESTDB_BIN · next to $HUB_BIN · `go run ./cmd/unstick-testdb` from hub/ (needs the Go toolchain).
+//   $UNSTICK_TESTDB_BIN · next to the hub binary · `go run ./cmd/unstick-testdb` from hub/ (needs the Go toolchain).
 // The database server is $UNSTICK_TEST_DATABASE_URL (default: the local development Postgres, see hub/scripts/dev-db.sh).
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HUB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'hub');
+const BUILD_DIR = join(tmpdir(), 'unstick-hub-test-bin');
 const DEFAULT_DB = 'postgres://unstick@127.0.0.1:54017/unstick_test?sslmode=disable';
 
-export const hubBin = () => (process.env.HUB_BIN ? resolve(process.env.HUB_BIN) : '');
+let built = '';
+/** The hub binary the tests run: $HUB_BIN, or one built from hub/ (once per process). */
+export function hubBin() {
+  if (process.env.HUB_BIN) return resolve(process.env.HUB_BIN);
+  if (!built) {
+    try {
+      execFileSync('go', ['build', '-o', `${BUILD_DIR}/`, './cmd/unstick-hub', './cmd/unstick-testdb'], { cwd: HUB_DIR, stdio: ['ignore', 'inherit', 'inherit'] });
+    } catch (e) {
+      throw new Error(`HUB_BIN (the path of a compiled unstick-hub) is not set and building the hub with Go failed: ${e.message}`);
+    }
+    built = join(BUILD_DIR, 'unstick-hub');
+  }
+  return built;
+}
 
 function testdbCommand() {
   const explicit = process.env.UNSTICK_TESTDB_BIN;
   if (explicit) return { cmd: explicit, args: [], cwd: undefined };
-  const sibling = hubBin() && join(dirname(hubBin()), 'unstick-testdb');
-  if (sibling && existsSync(sibling)) return { cmd: sibling, args: [], cwd: undefined };
+  const sibling = join(dirname(hubBin()), 'unstick-testdb');
+  if (existsSync(sibling)) return { cmd: sibling, args: [], cwd: undefined };
   return { cmd: 'go', args: ['run', './cmd/unstick-testdb'], cwd: HUB_DIR };
 }
 
@@ -51,8 +69,7 @@ export const stopAllGoHubs = () => Promise.all([...live].map((h) => h.stop()));
  * the hub printed so far (parsed), `onLog(fn)` subscribes to the lines to come, `stop()` ends the process and drops the schema.
  */
 export async function startGoHub({ bin = hubBin(), env = {}, startupMs = 20_000 } = {}) {
-  bin = bin && resolve(bin);
-  if (!bin) throw new Error('startGoHub: HUB_BIN (the path of a compiled unstick-hub) is not set');
+  bin = resolve(bin);
   if (!existsSync(bin)) throw new Error(`startGoHub: HUB_BIN does not exist: ${bin}`);
   const databaseUrl = await createSchema();
   const logs = [];

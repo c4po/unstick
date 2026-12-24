@@ -2,7 +2,8 @@ import XCTest
 @testable import Unstick
 
 /// The notification text the phone builds must be word for word what the hub would have put in a full-content push.
-/// The golden file is made by the hub's own code: `node ios/scripts/make-render-golden.mjs`.
+/// The golden file (Fixtures/render-golden.json) was made once by the hub's own code. It is the shared spec: the hub's renderer
+/// (hub/internal/render) is tested against the same file.
 final class RendererTests: XCTestCase {
     private struct Case {
         var name: String

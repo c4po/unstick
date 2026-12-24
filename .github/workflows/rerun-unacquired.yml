@@ -1,0 +1,49 @@
+name: Re-run jobs that never got a runner
+
+# GitHub's hosted macOS arm64 runners are often out of capacity: the iOS job of CI then waits about 15 minutes and is cancelled
+# without running a step. When a CI run ends like that, this workflow re-runs the failed jobs, at most 3 times. The rules for when it
+# re-runs (and when it does not) are in scripts/rerun-unacquired-jobs.sh.
+#
+# Security: this is a workflow_run workflow, so it holds a token that can re-run workflows. It therefore never checks out or runs
+# anything from a pull request (it uses the default branch), uses no secrets, and ignores runs from forks.
+# A workflow_run workflow only fires from the default branch, so a change here takes effect after it is merged.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of the CI run to look at; its failed jobs are re-run if GitHub never gave them a runner
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: rerun-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    name: Re-run jobs that never got a runner
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # re-run the failed jobs
+      checks: read # the "not acquired by Runner" annotation of a job
+      contents: read # check out this script from the default branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Re-run the jobs GitHub never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: bash scripts/rerun-unacquired-jobs.sh

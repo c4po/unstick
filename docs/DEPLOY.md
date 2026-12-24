@@ -24,7 +24,7 @@
 | **分支与审阅** | 代码要合进 `main`；之后不能直接推 main | `main` 是默认分支，所有改动走 PR。分支保护（必须走 PR + 必须通过 `CI passed`，禁止强推/删除；**不要求他人审批**，管理员可绕过）等你同意再开。 |
 | **仓库是公开的** | 密钥、`.p8`、本机路径、设备 ID、雇主信息一旦推上去就删不掉 | `scripts/check-public.sh` 在每个 PR 里扫描；个人专属的关键字放在仓库变量 `PUBLIC_CHECK_EXTRA`，不写进公开文件。GitHub 的 secret scanning + push protection 已开。 |
 | **仓库对象格式** | 仓库最初是 SHA-256 格式，`actions/checkout`、Dependabot 等不能用 | **已转换为 SHA-1**（2026-12-23）。旧仓库改名为 `c4po/unstick-sha256-archive` 留作存档，没有删除。 |
-| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action，且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。Dependabot 每周为 action 和 Go 依赖提 PR，合并前仍要看 CI。 |
+| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action，且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action 和 Go 依赖提 PR，合并前仍要看 CI。 |
 | **构建产物** | 部署的是什么、怎么回滚 | 计划：一个 Go 静态二进制的容器镜像，推到 GitHub 容器仓库，标签 `sha-<提交>`；回滚 = 部署旧标签。**镜像和流水线还没写。** |
 | **多副本** | 长轮询、调度器在多个 pod 上怎么协调 | 都在 Postgres 里：等待者登记在 `ask_waiters` 表，状态变化用 `LISTEN/NOTIFY` 叫醒别的 pod，调度器每个 pod 都跑、靠条件 `UPDATE` 认领。**LISTEN 连接必须直连 Postgres**，不能经过事务池代理（PgBouncer、RDS Proxy）。详见 [hub/README.md](../hub/README.md)。 |
 | **负载均衡** | 长轮询最长 50 秒 | 负载均衡的后端/空闲超时必须大于 50 秒（取 65 秒以上）；GCP 默认 30 秒太短。 |
@@ -70,10 +70,15 @@
 已实现并在本地和 CI 验证：
 - Go hub（G1）、多副本模式（`ask_waiters`、`LISTEN/NOTIFY`、`/readyz`、`/metrics`、优雅退出）、苹果推送通道，以及对着编译好的 hub 跑的验收测试。
 - CLI 的 65 个测试、iOS 契约测试 4 个、UI 测试 6 个，都对着 Go hub 通过。
-- 两个 workflow（`ci.yml`、`ios-testflight.yml`）、`scripts/check-public.sh`、`ios/ExportOptions.plist`、`ios/scripts/pick-simulator.mjs`。
+- 三个 workflow（`ci.yml`、`ios-testflight.yml`、`rerun-unacquired.yml`）、`scripts/check-public.sh`、`scripts/rerun-unacquired-jobs.sh`、`ios/ExportOptions.plist`、`ios/scripts/pick-simulator.mjs`。
 - iOS 在**无 Apple 账号的环境**里的构建方式：模拟器单元测试用 ad-hoc 签名（`CODE_SIGN_IDENTITY=-`）；完全不签名会让钥匙串/App Group 测试失败，所以没有用。
 
-macOS runner 有时拿不到机器，job 会在约 15 分钟后被放弃；`CI passed` 此时给出警告而不是失败，重跑该 job 即可。
+macOS runner 有时拿不到机器（GitHub 的 macOS arm64 容量不足）：iOS 任务排队约 15 分钟后被放弃，一步也没跑。这不是测试结果，所以：
+- `CI passed` 此时给出警告而不是失败，不挡合并；
+- `rerun-unacquired.yml` 会在这样的 CI 运行结束后自动重跑失败的任务，**最多 3 次**。只有"任务 0 步 + GitHub 注释写明没分到 runner"才重跑，真正的失败、被新提交取消的运行都不会；而且只重跑该分支上最新的一次运行。判断规则在 `scripts/rerun-unacquired-jobs.sh`；
+- 3 次都排不上，就手动重跑：`gh run rerun <run-id> --failed`，或在 Actions 页面手动触发 "Re-run jobs that never got a runner" 并填入运行 ID。
+
+合并前，iOS 改动仍要看到 iOS 任务真正通过一次；看到的是警告就不算。
 
 **没有做、也不会替你做**：创建云资源、DNS、App Store Connect 里的 App 记录、API key、商标检索、隐私政策上线。
 

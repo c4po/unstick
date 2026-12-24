@@ -17,8 +17,18 @@ struct AskListView: View {
                 }
                 if model.asks.isEmpty {
                     Section {
-                        ContentUnavailableView("没有待处理的请求", systemImage: "checkmark.circle", description: Text("agent 需要你确认时，会推送到这里和你的 Apple Watch。"))
-                            .listRowBackground(Color.clear)
+                        ContentUnavailableView {
+                            Label("没有待处理的请求", systemImage: "checkmark.circle")
+                        } description: {
+                            Text("agent 需要你确认时，会推送到这里和你的 Apple Watch。想先试试？发一条示例请求给自己，不会执行任何操作。")
+                        } actions: {
+                            Button("发一条测试请求") { Task { await model.sendTestRequest("approval") } }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.busy)
+                                .accessibilityIdentifier("send-test-request")
+                            if let note = model.testRequestNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                        .listRowBackground(Color.clear)
                     }
                 } else {
                     Section("待处理") {

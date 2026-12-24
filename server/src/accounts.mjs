@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { tx } from './db.mjs';
+import { TEST_SENDER_NAME } from './testrequest.mjs';
 import { safeText } from './sanitize.mjs';
 import {
   HubError, base32, formatHubId, iso, newAgentKey, newDeviceCredential, newHubId, newId, normalizeHubId, sha256,
@@ -56,6 +57,24 @@ export class Accounts {
       .prepare('INSERT INTO keys(id, user_id, name, scope, hash, rate_per_min, daily_quota, created_at) VALUES(?,?,?,?,?,?,?,?)')
       .run(id, userId, name, scope, sha256(secret), ratePerMin, dailyQuota, now);
     return { id, name, scope, secret };
+  }
+
+  /**
+   * The sender of the app's "send a test request". A key that was born revoked: nobody holds a secret for it, nothing can ever
+   * authenticate as it and the key list does not show it, but an ask needs a key to be attributed to ("Unstick test").
+   */
+  testSender(user) {
+    const marker = `internal:test-sender:${user.id}`; // not a SHA-256 hex digest, so no credential can ever hash to it
+    return tx(this.db, () => {
+      const have = this.db.prepare('SELECT * FROM keys WHERE user_id = ? AND hash = ?').get(user.id, marker);
+      if (have) return have;
+      const id = newId('key');
+      const now = this.now();
+      this.db
+        .prepare('INSERT INTO keys(id, user_id, name, scope, hash, created_at, revoked_at) VALUES(?,?,?,?,?,?,?)')
+        .run(id, user.id, TEST_SENDER_NAME, 'ask', marker, now, now);
+      return this.db.prepare('SELECT * FROM keys WHERE id = ?').get(id);
+    });
   }
 
   #insertDevice(userId, { name, apnsToken, apnsEnv }, now) {

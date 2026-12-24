@@ -26,6 +26,7 @@ struct SettingsView: View {
                     }
                 }
                 controls
+                tryIt
                 airpods
                 devices
                 Section("通知") {
@@ -103,6 +104,24 @@ struct SettingsView: View {
     }
 
     // MARK: AirPods
+
+    /// Samples that arrive like a real request, so the notification, the Watch and the answer flow can be tried without an agent.
+    @ViewBuilder private var tryIt: some View {
+        Section {
+            Button("发一条批准请求") { Task { await model.sendTestRequest("approval") } }
+                .accessibilityIdentifier("test-approval")
+            Button("发一条选择题") { Task { await model.sendTestRequest("choice") } }
+                .accessibilityIdentifier("test-choice")
+            Button("发一条文字回答题") { Task { await model.sendTestRequest("text") } }
+                .accessibilityIdentifier("test-text")
+            if let note = model.testRequestNote { Text(note).font(.footnote).foregroundStyle(.secondary) }
+        } header: {
+            Text("试一试")
+        } footer: {
+            Text("示例请求和真实请求一样会推送到手机和 Apple Watch，发送者显示为「Unstick test」。回答只会被记录，不会执行任何操作。")
+        }
+        .disabled(model.busy)
+    }
 
     @ViewBuilder private var airpods: some View {
         Section {

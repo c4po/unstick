@@ -121,6 +121,12 @@ struct HubClient {
     /// Read every question I can answer out through AirPods (and let it break through Focus): the hub makes them time-sensitive.
     func setAnnounce(_ on: Bool) async throws { let _: OkResponse = try await request("PUT", "v1/prefs", body: ["announce": on]) }
 
+    /// A sample ask ("approval" | "choice" | "text") from the hub's built-in "Unstick test" sender to this account's own devices,
+    /// so the notification, the Watch and the answer flow can be tried without an agent.
+    func sendTestRequest(type: String = "approval") async throws -> TestRequestResult {
+        try await request("POST", "v1/test-request", body: ["type": type])
+    }
+
     func removeDevice(_ id: String) async throws { let _: OkResponse = try await request("DELETE", "v1/devices/\(id)") }
 
     func deleteAccount() async throws { let _: OkResponse = try await request("DELETE", "v1/me") }

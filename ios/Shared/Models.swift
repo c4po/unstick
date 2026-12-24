@@ -180,6 +180,12 @@ struct IssuedKey: Identifiable, Equatable {
 
 struct OkResponse: Codable { var ok: Bool? }
 
+/// What `POST /v1/test-request` answers: the sample ask, and whether an identical one was already waiting.
+struct TestRequestResult: Codable {
+    var id: String
+    var deduplicated: Bool?
+}
+
 enum Iso {
     private static let fractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()

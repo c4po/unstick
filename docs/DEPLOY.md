@@ -29,7 +29,7 @@
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | Caddy 自动申请/续期 Let's Encrypt 证书。你需要加一条 A 记录（**我不会动 bonesoul.com 的 DNS**）。长轮询不缓冲（`flush_interval -1`），请求体上限 1 MB，HSTS。 |
 | **机密** | APNs 私钥、备份桶凭证、部署密钥、ASC 密钥放哪 | 见下表。**只在服务器的 `/opt/unstick/*.env` 和 GitHub environment secrets 里**，不进仓库、不进镜像、不进日志。 |
 | **数据与备份** | 手机 token、请求文本都在 SQLite 里 | Litestream 每 10 秒把变更流式写到对象存储（R2/B2/S3），保留 14 天，每 6 小时快照。**恢复演练**：CI 每次改动都对本地副本跑一遍"写入→备份→空卷恢复→校验"；你还需要用真实的桶做一次演练。 |
-| **推送（APNs）** | 开发构建用沙盒，TestFlight/App Store 用生产 | hub 已按设备区分环境。**App 里写死了 `sandbox`**，TestFlight 构建会收不到推送，必须修（PR #3）。APNs key 要允许 **Production**（现有 key `4B8BLCVA24` 可能只开了 Sandbox，需要在开发者后台确认，必要时新建一个）。 |
+| **推送（APNs）** | 开发构建用沙盒，TestFlight/App Store 用生产 | hub 按设备记录环境，App 的 Debug 构建上报 `sandbox`、Release 构建上报 `production`，所以不用改代码。APNs key 要允许 **Production**：沙盒 key `4B8BLCVA24` 只用于本机开发；上线用生产 key（`AuthKey_9SB5ZP3QLH.p8`，Key ID `9SB5ZP3QLH`）。服务器上把它的内容做 base64 放进 `hub.env` 的 `APNS_KEY_P8`，`APNS_KEY_ID=9SB5ZP3QLH`。**这把 key 不进仓库、不贴到聊天里。** |
 | **谁能注册** | 目前注册只靠限速 | 上线初期**邀请制**：`HUB_REGISTER_TOKEN`（App 引导页已有"邀请码"输入）。App Store 审核时把邀请码写进审核备注。App Attest 之后再做。 |
 | **升级与迁移** | 库结构升级是单向加法 | 新版本启动时迁移；旧版本**拒绝启动在更新的库上**。所以跨迁移回滚需要从备份恢复（README 有步骤）。 |
 | **可用性定位** | hub 挂了怎么办 | 设计上它是"可选的辅助"（D0）：agent 侧超时/出错一律回落本地提示，不会因为 hub 挂了而卡死或自动拒绝。所以不需要多机房高可用，需要的是**及时发现**。 |
@@ -105,7 +105,7 @@ CI 在 GitHub 上已全绿（含 `macos-26` runner、容器与备份恢复往返
 2. 把 ghcr 的包设为 Public。
 3. 准备服务器、DNS、桶、APNs 生产 key → 跑 `bootstrap-server.sh` → 创建三份 env → 配 GitHub secrets/变量 → `DEPLOY_ENABLED=true` → 运行 Deploy hub。
 4. 用 `approve` CLI 对真实域名做一次端到端：注册 → 提问 → 手机/手表回答。
-5. 修复 App 的 APNs 环境、补隐私清单/图标/默认服务器地址（PR #3）→ 配 `testflight` → 打 `v0.1.0` 标签 → TestFlight 内测 → 提交审核。
+5. App 侧的上架准备（图标、隐私清单、默认服务器地址、测试请求、版本号修复）已在 PR #3 → 配 `testflight` → 打 `v0.1.0` 标签 → TestFlight 内测 → 提交审核。界面本地化（英文）建议作为 PR #4，在提交审核前完成。
 
 ## 7. 已知限制与后续
 

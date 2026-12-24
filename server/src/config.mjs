@@ -45,6 +45,7 @@ export function loadConfig(env = process.env) {
     registration: env.HUB_REGISTRATION === 'closed' ? 'closed' : 'open',
     registerToken: env.HUB_REGISTER_TOKEN || null,
     registerPerHour: int(env.HUB_REGISTER_PER_HOUR, 20),
+    testRequestsPerHour: int(env.HUB_TEST_REQUESTS_PER_HOUR, 30), // the app's "send a test request" button, per account
     trustProxy: env.HUB_TRUST_PROXY === '1', // set when the hub sits behind exactly ONE proxy you run (Fly, nginx…), else all clients share one rate-limit address
 
     linkMaxRisk: env.HUB_LINK_MAX_RISK || 'medium',

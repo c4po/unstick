@@ -4,6 +4,7 @@ import { Accounts } from './accounts.mjs';
 import { getMeta, setMeta } from './db.mjs';
 import { HTML_HEADERS, confirmPage, messagePage, pageText } from './confirm.mjs';
 import { createNotifier } from './notify/index.mjs';
+import { TEST_TYPES, testRequestBody } from './testrequest.mjs';
 import { LIMITS, validateAsk } from './validate.mjs';
 import { Store, agentView, deviceView, hydrate } from './store.mjs';
 import { HubError, formatHubId, hmac, iso, riskRank, safeEqual } from './util.mjs';
@@ -103,6 +104,7 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
 
   const authFails = new Window(now, 60_000);
   const registers = new Window(now, 3_600_000);
+  const testRequests = new Window(now, 3_600_000);
   const userWaiters = new Map(); // userId -> open long-polls
 
   // ───────────────────────── store events → pushes ─────────────────────────
@@ -358,11 +360,11 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
 
   // ───────────────────────── asks: agent side ─────────────────────────
 
-  async function createAsk({ req, res, auth }, { forceType, mapBody = (b) => b } = {}) {
+  async function createAsk({ req, res, auth }, { forceType, mapBody = (b) => b, body } = {}) {
     const { user, key } = auth;
     if (user.paused) throw new HubError(409, 'paused', 'this account is paused (approve off)');
     if (key.paused) throw new HubError(403, 'key_paused', 'this key is paused');
-    const input = validateAsk(mapBody(await readJson(req)), cfg, { forceType });
+    const input = validateAsk(mapBody(body ?? (await readJson(req))), cfg, { forceType });
     if (key.scope === 'notify_only' && input.type !== 'notify') throw new HubError(403, 'scope', 'this key can only send notifications');
     const { row, created } = store.createAsk({ user, key }, input);
     if (!created) return send(res, 200, { ...agentView(row, now()), deduplicated: true });
@@ -392,6 +394,26 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
       }),
     }),
   );
+
+  /**
+   * "Send a test request" in the app: a sample ask from the hidden "Unstick test" sender to this account's own devices.
+   * It lets a person (and App Review) try the whole flow without an agent. Device credentials only; rate limited per account.
+   * Body (optional): { type: "approval" | "choice" | "text" }, default approval.
+   */
+  route('POST', '/v1/test-request', ['device'], async (ctx) => {
+    const { user } = ctx.auth;
+    const type = (await readJson(ctx.req))?.type ?? 'approval';
+    const body = testRequestBody(type, cfg.lang);
+    if (!body) throw new HubError(400, 'invalid_request', `type must be one of ${TEST_TYPES}`);
+    const key = accounts.testSender(user);
+    // One waiting sample per type: pressing the button twice must not pile requests onto the phone.
+    const waiting = store.pendingOfType(key.id, type);
+    if (waiting) return send(ctx.res, 200, { ...agentView(waiting, now()), deduplicated: true });
+    if (testRequests.hit(`user:${user.id}`) > cfg.testRequestsPerHour) {
+      throw new HubError(429, 'rate_limited', 'too many test requests', { retryAfter: testRequests.retryAfter(`user:${user.id}`) });
+    }
+    return createAsk({ ...ctx, auth: { ...ctx.auth, key } }, { body });
+  });
 
   route('GET', '/v1/asks', ['agent', 'device'], async ({ res, auth, url }) => {
     const q = url.searchParams;

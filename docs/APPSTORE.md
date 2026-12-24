@@ -12,18 +12,18 @@
 
 先走 TestFlight 内测把"生产推送、真实域名、真实服务器"跑通，再提交审核。内测和上架用同一个构建。
 
-## 2. 提交前必须先修的代码问题（计划放在单独的 PR #3）
+## 2. 提交前要先解决的代码问题（PR #3 已实现，状态见表）
 
-| 问题 | 为什么 | 做法 |
+| 问题 | 为什么 | 做法 / 状态 |
 | --- | --- | --- |
-| **APNs 环境写死为 `sandbox`**（`AppModel.apnsEnv`） | TestFlight / App Store 构建拿到的是**生产** token，用沙盒地址发会被 APNs 拒绝（BadDeviceToken），App 永远收不到推送 | Debug 构建 → `sandbox`，Release 构建 → `production`；hub 已按设备记录环境，不用改。 |
-| **没有 App 图标** | 没有图标无法通过上传校验 | 先用脚本生成的占位图标（iPhone + Watch），**正式图标需要设计**。 |
-| **没有隐私清单 `PrivacyInfo.xcprivacy`** | 用到 UserDefaults 等"需声明理由的 API"；缺声明可能被拒。App、通知扩展、Watch 各一份 | UserDefaults 声明 `CA92.1`（自身数据）和 `1C8F.1`（App Group 共享）；不跟踪、不采集追踪域名。 |
-| **没有默认服务器地址** | 现在用户必须手输服务器 URL，对普通用户和审核员都不友好 | 构建设置 `UnstickDefaultHubURL`，引导页预填 `https://unstick.bonesoul.com`，仍可改成自托管地址。 |
-| **审核员无法体验功能** | 核心流程是"agent 提问 → 手机回答"，审核员没有 agent。Apple 要求能完整体验功能（Guideline 2.1） | App 里加"发送一条测试请求"：hub 新增仅限设备凭证调用的接口，用一个固定的示例请求给自己发一条批准/选择/文本，之后走真实的推送与回答流程。 |
-| README 写着"M2 未开始/未选许可证" | 对外页面过时 | 更新。 |
-
-这些会改动 App 与 hub，我会按现有习惯加测试并在真机上请你验收后再合并。
+| **APNs 环境** | TestFlight / App Store 构建拿到的是**生产** token，必须发到生产的 APNs 地址，否则 BadDeviceToken | **本来就是对的**：`AppModel.apnsEnv` 在 Debug 构建为 `sandbox`、Release 构建为 `production`，hub 按设备记录环境。（这份文档和 DEPLOY.md 的早先版本说它"写死为 sandbox"，是我读代码时看错了，已更正。）还需要 APNs key 允许 **Production**，见 DEPLOY.md。 |
+| **构建号/版本号不生效**（上传会被拒） | 三个 Info.plist 里把版本写成了字面量 `1.0` / `1`，CI 传入的 `CURRENT_PROJECT_VERSION` 和 `MARKETING_VERSION` 会被忽略，第二次上传就会因构建号重复被 App Store Connect 拒绝 | **已修**：Info.plist 改为 `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)`（App、通知扩展、Watch 一致，Apple 要求内嵌的 target 版本相同）。已用 Release 构建验证三个包都得到传入的版本号。 |
+| **没有 App 图标** | 没有图标无法通过上传校验 | **已有占位图标**（iPhone + Watch，1024×1024、无透明），由 `ios/scripts/make-icon.swift` 生成。**正式图标需要设计**：替换两个 `Assets.xcassets/AppIcon.appiconset/icon-1024.png` 即可。 |
+| **没有隐私清单 `PrivacyInfo.xcprivacy`** | 用到 UserDefaults 等"需声明理由的 API"；缺声明可能被拒 | **已加**（App、通知扩展、Watch 各一份）：不跟踪、无追踪域名；声明采集的数据类型（用户 ID、设备 ID、其他用户内容；均与用户关联、仅用于 App 功能、不用于跟踪）。UserDefaults 只有 App 本体在用（存服务器地址等自己的设置），声明 `CA92.1`；没有用 App Group 的 UserDefaults，所以**不需要** `1C8F.1`。代码里没有其他需声明的 API（时间戳、磁盘空间、开机时间、键盘）。**填 App Privacy 问卷时请你对照第 5 节确认。** |
+| **没有默认服务器地址** | 用户必须手输服务器 URL，对普通用户和审核员都不友好 | **已做**：构建设置 `UNSTICK_DEFAULT_HUB_URL`，Release 构建为 `https://unstick.bonesoul.com`，Debug 构建为空（测试自己填）；引导页预填，仍可改成自托管地址。 |
+| **审核员无法体验功能** | 核心流程是"agent 提问 → 手机回答"，审核员没有 agent。Apple 要求能完整体验功能（Guideline 2.1） | **已做**：hub 新增 `POST /v1/test-request`（只接受设备凭证，见 API.md），App 在"没有待处理请求"的空列表和 设置→试一试 里提供按钮，发一条批准/选择题/文字题给自己；发送者显示为内置的 "Unstick test"（出生即吊销的密钥，没有任何凭证能冒充它）；走和真实请求一样的推送与回答流程，什么都不会执行。每类示例同时只保留一条等待中的，每账号每小时最多 30 条。 |
+| **README 写着"M2 未开始/未选许可证"** | 对外页面过时 | 见 README。 |
+| **App 界面只有中文**（**未解决**） | App Store 审核员通常用英文环境，Guideline 2.1/4.0 对看不懂界面的 App 很不友好；目前界面文字约 170 处写死在代码里（通知文字已按设备语言切换，但 hub 渲染的部分按 `HUB_LANG`） | **建议单独做 PR #4**：String Catalog（zh-Hans + en）、按账号选择通知语言、英文截图。在此之前，如果以英语市场为主，至少把 `HUB_LANG=en` 作为上线配置——但 App 界面仍是中文。 |
 
 ## 3. 你要在 Apple 那边做的事
 

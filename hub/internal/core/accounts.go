@@ -404,7 +404,7 @@ func (a *Accounts) ownKey(ctx context.Context, q Querier, user *User, id string)
 
 // ListKeys returns the user's live keys (the hidden test sender is revoked, so it never shows).
 func (a *Accounts) ListKeys(ctx context.Context, user *User) ([]KeyView, error) {
-	rows, err := a.pool.Query(ctx, `SELECT `+keyCols+` FROM keys WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id`, user.ID)
+	rows, err := a.pool.Query(ctx, `SELECT `+keyCols+` FROM keys WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, ord`, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -528,7 +528,7 @@ func deviceInfo(d *Device) DeviceInfo {
 
 // ListDevices returns the user's live devices; current marks the caller's own.
 func (a *Accounts) ListDevices(ctx context.Context, user *User, currentID string) ([]DeviceInfo, error) {
-	rows, err := a.pool.Query(ctx, `SELECT `+deviceCols+` FROM devices WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, id`, user.ID)
+	rows, err := a.pool.Query(ctx, `SELECT `+deviceCols+` FROM devices WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at, ord`, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -615,7 +615,7 @@ func (a *Accounts) MarkUnreachable(ctx context.Context, apnsToken string) error 
 
 // PushTargets are the reachable push targets of one user. Never accepts a target from the client.
 func (a *Accounts) PushTargets(ctx context.Context, userID string) ([]*Device, error) {
-	rows, err := a.pool.Query(ctx, `SELECT `+deviceCols+` FROM devices WHERE user_id = $1 AND revoked_at IS NULL AND apns_token IS NOT NULL ORDER BY created_at, id`, userID)
+	rows, err := a.pool.Query(ctx, `SELECT `+deviceCols+` FROM devices WHERE user_id = $1 AND revoked_at IS NULL AND apns_token IS NOT NULL ORDER BY created_at, ord`, userID)
 	if err != nil {
 		return nil, err
 	}

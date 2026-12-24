@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/c4po/unstick/hub/internal/herr"
 	"github.com/c4po/unstick/hub/internal/model"
 	"github.com/c4po/unstick/hub/migrations"
 	"github.com/jackc/pgx/v5"
@@ -110,6 +111,20 @@ type event struct {
 
 func (t *txn) emit(kind string, a *model.Ask) { t.events = append(t.events, event{kind: kind, ask: a}) }
 func (t *txn) wake(id string)                 { t.events = append(t.events, event{kind: "wake", id: id}) }
+
+// lockUser takes the account's row lock for the rest of the transaction. Everything that must not interleave with another change to
+// the same account (creating asks, creating/rotating/revoking keys, pausing, revoking devices) takes it FIRST, and only then the key,
+// device and ask rows, so these paths serialise with each other and cannot deadlock each other. An account that is gone is a 401.
+func lockUser(ctx context.Context, q Querier, userID string) error {
+	var one int
+	if err := q.QueryRow(ctx, `SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE`, userID).Scan(&one); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return herr.New(401, "unauthorized", "invalid credentials")
+		}
+		return err
+	}
+	return nil
+}
 
 func retryable(err error) bool {
 	var pe *pgconn.PgError

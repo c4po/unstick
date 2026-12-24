@@ -134,12 +134,19 @@ func (a *Accounts) insertDevice(ctx context.Context, q Querier, userID, name, to
 	return &newDevice{id: id, credential: cred}, err
 }
 
+// testSenderMarker prefixes the hash column of the hidden test-sender key (see TestSender).
+const testSenderMarker = "internal:test-sender:"
+
 // TestSender returns the hidden key the app's test requests are attributed to ("Unstick test"). It was born revoked: nobody holds
 // a secret for it, nothing can authenticate as it and the key list does not show it, but an ask needs a key to belong to.
 func (a *Accounts) TestSender(ctx context.Context, user *User) (*Key, error) {
-	marker := "internal:test-sender:" + user.ID // not a SHA-256 hex digest, so no credential can ever hash to it
+	marker := testSenderMarker + user.ID // not a SHA-256 hex digest, so no credential can ever hash to it
 	var out *Key
 	err := a.inTx(ctx, func(t *txn) error {
+		// Two first test requests at once must find ONE key, not race to insert it.
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
+		}
 		have, err := scanKey(t.QueryRow(ctx, `SELECT `+keyCols+` FROM keys WHERE user_id = $1 AND hash = $2`, user.ID, marker))
 		if err == nil {
 			out = have
@@ -346,6 +353,9 @@ func (a *Accounts) CreateKey(ctx context.Context, user *User, body map[string]an
 	}
 	var out *NewKeyResult
 	err = a.inTx(ctx, func(t *txn) error {
+		if err := lockUser(ctx, t, user.ID); err != nil { // the cap and the name check must see every concurrent create
+			return err
+		}
 		rows, err := t.Query(ctx, `SELECT name FROM keys WHERE user_id = $1 AND revoked_at IS NULL`, user.ID)
 		if err != nil {
 			return err
@@ -422,6 +432,9 @@ type RotateResult struct {
 func (a *Accounts) RotateKey(ctx context.Context, user *User, id string) (*RotateResult, error) {
 	var out *RotateResult
 	err := a.inTx(ctx, func(t *txn) error {
+		if err := lockUser(ctx, t, user.ID); err != nil { // two rotations must not both start from the same "current" hash
+			return err
+		}
 		k, err := a.ownKey(ctx, t, user, id)
 		if err != nil {
 			return err
@@ -440,45 +453,59 @@ func (a *Accounts) RotateKey(ctx context.Context, user *User, id string) (*Rotat
 	return out, err
 }
 
-// PauseKey pauses or resumes a key; pausing cancels what it still had queued.
+// PauseKey pauses or resumes a key; pausing cancels what it still had queued. The change and the cancellations commit together,
+// under the account lock, so a create that raced with it either lands before (and is cancelled) or sees the pause.
 func (a *Accounts) PauseKey(ctx context.Context, user *User, id string, paused bool) (*KeyView, error) {
-	k, err := a.ownKey(ctx, a.pool, user, id)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := a.pool.Exec(ctx, `UPDATE keys SET paused = $1 WHERE id = $2`, paused, id); err != nil {
-		return nil, err
-	}
-	ev := "key_resumed"
-	if paused {
-		ev = "key_paused"
-	}
-	if err := a.store.Audit(ctx, a.pool, user.ID, "", ev, "device", map[string]any{"key": k.Name}); err != nil {
-		return nil, err
-	}
-	if paused {
-		if err := a.store.CancelAllForKey(ctx, id, "key_paused", "system"); err != nil {
-			return nil, err
+	var out *KeyView
+	err := a.inTx(ctx, func(t *txn) error {
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
 		}
-	}
-	k.Paused = paused
-	v := a.MakeKeyView(k)
-	return &v, nil
+		k, err := a.ownKey(ctx, t, user, id)
+		if err != nil {
+			return err
+		}
+		if _, err := t.Exec(ctx, `UPDATE keys SET paused = $1 WHERE id = $2`, paused, id); err != nil {
+			return err
+		}
+		ev := "key_resumed"
+		if paused {
+			ev = "key_paused"
+		}
+		if err := a.store.Audit(ctx, t, user.ID, "", ev, "device", map[string]any{"key": k.Name}); err != nil {
+			return err
+		}
+		if paused {
+			if err := a.store.cancelAllForKeyTx(ctx, t, id, "key_paused", "system"); err != nil {
+				return err
+			}
+		}
+		k.Paused = paused
+		v := a.MakeKeyView(k)
+		out = &v
+		return nil
+	})
+	return out, err
 }
 
-// RevokeKey permanently disables a key and cancels everything it still had queued.
+// RevokeKey permanently disables a key and cancels everything it still had queued (same guarantees as PauseKey).
 func (a *Accounts) RevokeKey(ctx context.Context, user *User, id string) error {
-	k, err := a.ownKey(ctx, a.pool, user, id)
-	if err != nil {
-		return err
-	}
-	if _, err := a.pool.Exec(ctx, `UPDATE keys SET revoked_at = $1, prev_hash = NULL, prev_expires_at = NULL WHERE id = $2`, a.now(), id); err != nil {
-		return err
-	}
-	if err := a.store.Audit(ctx, a.pool, user.ID, "", "key_revoked", "device", map[string]any{"key": k.Name}); err != nil {
-		return err
-	}
-	return a.store.CancelAllForKey(ctx, id, "key_revoked", "system")
+	return a.inTx(ctx, func(t *txn) error {
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
+		}
+		k, err := a.ownKey(ctx, t, user, id)
+		if err != nil {
+			return err
+		}
+		if _, err := t.Exec(ctx, `UPDATE keys SET revoked_at = $1, prev_hash = NULL, prev_expires_at = NULL WHERE id = $2`, a.now(), id); err != nil {
+			return err
+		}
+		if err := a.store.Audit(ctx, t, user.ID, "", "key_revoked", "device", map[string]any{"key": k.Name}); err != nil {
+			return err
+		}
+		return a.store.cancelAllForKeyTx(ctx, t, id, "key_revoked", "system")
+	})
 }
 
 // ───────────────────────── devices ─────────────────────────
@@ -553,25 +580,31 @@ func (a *Accounts) SetApnsToken(ctx context.Context, device *Device, body map[st
 
 // RevokeDevice removes one of the user's devices (never the last one).
 func (a *Accounts) RevokeDevice(ctx context.Context, user *User, id string) error {
-	var one int
-	err := a.pool.QueryRow(ctx, `SELECT 1 FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, id, user.ID).Scan(&one)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return herr.New(404, "not_found", "no such device")
-	}
-	if err != nil {
-		return err
-	}
-	left, err := a.store.count(ctx, a.pool, `SELECT COUNT(*) FROM devices WHERE user_id = $1 AND revoked_at IS NULL`, user.ID)
-	if err != nil {
-		return err
-	}
-	if left <= 1 {
-		return herr.New(409, "last_device", "cannot revoke your only device; delete the account instead")
-	}
-	if _, err := a.pool.Exec(ctx, `UPDATE devices SET revoked_at = $1, apns_token = NULL WHERE id = $2`, a.now(), id); err != nil {
-		return err
-	}
-	return a.store.Audit(ctx, a.pool, user.ID, "", "device_revoked", "device", map[string]any{"device": id})
+	return a.inTx(ctx, func(t *txn) error {
+		// Under the account lock: two devices revoking each other at the same moment must not leave the account with none.
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
+		}
+		var one int
+		err := t.QueryRow(ctx, `SELECT 1 FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, id, user.ID).Scan(&one)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return herr.New(404, "not_found", "no such device")
+		}
+		if err != nil {
+			return err
+		}
+		left, err := a.store.count(ctx, t, `SELECT COUNT(*) FROM devices WHERE user_id = $1 AND revoked_at IS NULL`, user.ID)
+		if err != nil {
+			return err
+		}
+		if left <= 1 {
+			return herr.New(409, "last_device", "cannot revoke your only device; delete the account instead")
+		}
+		if _, err := t.Exec(ctx, `UPDATE devices SET revoked_at = $1, apns_token = NULL WHERE id = $2`, a.now(), id); err != nil {
+			return err
+		}
+		return a.store.Audit(ctx, t, user.ID, "", "device_revoked", "device", map[string]any{"device": id})
+	})
 }
 
 // MarkUnreachable stops pushing to a token Apple said is dead (410 / BadDeviceToken).
@@ -600,41 +633,49 @@ func (a *Accounts) PushTargets(ctx context.Context, userID string) ([]*Device, e
 
 // ───────────────────────── account state ─────────────────────────
 
-// SetPaused is the hub-side "approve off": pausing cancels everything queued.
+// SetPaused is the hub-side "approve off": pausing cancels everything queued. One transaction under the account lock (see PauseKey).
 func (a *Accounts) SetPaused(ctx context.Context, user *User, paused bool) error {
-	if _, err := a.pool.Exec(ctx, `UPDATE users SET paused = $1 WHERE id = $2`, paused, user.ID); err != nil {
-		return err
-	}
-	ev := "resumed"
-	if paused {
-		ev = "paused"
-	}
-	if err := a.store.Audit(ctx, a.pool, user.ID, "", ev, "device", nil); err != nil {
-		return err
-	}
-	if !paused {
+	return a.inTx(ctx, func(t *txn) error {
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
+		}
+		if _, err := t.Exec(ctx, `UPDATE users SET paused = $1 WHERE id = $2`, paused, user.ID); err != nil {
+			return err
+		}
+		ev := "resumed"
+		if paused {
+			ev = "paused"
+		}
+		if err := a.store.Audit(ctx, t, user.ID, "", ev, "device", nil); err != nil {
+			return err
+		}
+		if !paused {
+			return nil
+		}
+		rows, err := t.Query(ctx, `SELECT id FROM keys WHERE user_id = $1 AND revoked_at IS NULL`, user.ID)
+		if err != nil {
+			return err
+		}
+		var keyIDs []string
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			keyIDs = append(keyIDs, id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		for _, id := range keyIDs {
+			if err := a.store.cancelAllForKeyTx(ctx, t, id, "key_paused", "system"); err != nil {
+				return err
+			}
+		}
 		return nil
-	}
-	rows, err := a.pool.Query(ctx, `SELECT id FROM keys WHERE user_id = $1 AND revoked_at IS NULL`, user.ID)
-	if err != nil {
-		return err
-	}
-	var keyIDs []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		keyIDs = append(keyIDs, id)
-	}
-	rows.Close()
-	for _, id := range keyIDs {
-		if err := a.store.CancelAllForKey(ctx, id, "key_paused", "system"); err != nil {
-			return err
-		}
-	}
-	return nil
+	})
 }
 
 // SetAnnounce opts in to "every question I can answer is time-sensitive" (Siri reads it out on AirPods; it breaks through Focus).

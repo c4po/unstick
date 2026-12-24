@@ -114,10 +114,10 @@ func serve() error {
 	}
 
 	h := hub.New(cfg, pool, clock.System{}, log, nil)
+	api := httpapi.New(h) // registers its tick hooks, so it must exist before the scheduler starts
 	if err := h.Start(ctx); err != nil {
 		return err
 	}
-	api := httpapi.New(h)
 	srv := &http.Server{
 		Handler:           api,
 		ReadHeaderTimeout: 15 * time.Second, // bounds how long a client may take to SEND a request (slow-loris);
@@ -132,6 +132,8 @@ func serve() error {
 		"registration", cfg.Registration, "graceSec", cfg.GraceSec)
 	if cfg.APNs == nil {
 		log.Warn("no push channel configured (APNs): asks are only logged and require_delivery asks are refused")
+	} else {
+		log.Warn("APNs settings are present, but sending Apple pushes is not part of this build yet: asks are only logged")
 	}
 	if cfg.Registration == "open" && cfg.RegisterToken == "" {
 		log.Warn("sign-up is open without HUB_REGISTER_TOKEN: fine on localhost; before exposing this server set HUB_REGISTER_TOKEN or HUB_REGISTRATION=closed")

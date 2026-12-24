@@ -164,12 +164,35 @@ func (s *Store) CreateAsk(ctx context.Context, user *User, key *Key, in *model.A
 		now := s.now()
 		// Everything below runs under this lock: one account's creations are serialised, so quotas and de-duplication are exact
 		// even with several hub instances.
-		var one int
-		if err := t.QueryRow(ctx, `SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE`, user.ID).Scan(&one); err != nil {
+		if err := lockUser(ctx, t, user.ID); err != nil {
+			return err
+		}
+		// The caller authenticated a moment ago, WITHOUT this lock. A revoke or pause that committed in between must win: it has
+		// already cancelled what the key had queued, so an ask created now would stay answerable on a key that no longer exists.
+		fresh, err := loadUser(ctx, t, user.ID)
+		if err != nil {
+			return err
+		}
+		if fresh == nil {
+			return herr.New(401, "unauthorized", "invalid credentials")
+		}
+		if fresh.Paused {
+			return herr.New(409, "paused", "this account is paused (approve off)")
+		}
+		var keyPaused bool
+		var keyRevoked *int64
+		var keyHash string
+		if err := t.QueryRow(ctx, `SELECT paused, revoked_at, hash FROM keys WHERE id = $1 AND user_id = $2`, key.ID, user.ID).Scan(&keyPaused, &keyRevoked, &keyHash); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return herr.New(401, "unauthorized", "invalid credentials")
 			}
 			return err
+		}
+		if keyRevoked != nil && !strings.HasPrefix(keyHash, testSenderMarker) { // the hidden test sender is born revoked
+			return herr.New(401, "unauthorized", "invalid credentials")
+		}
+		if keyPaused {
+			return herr.New(403, "key_paused", "this key is paused")
 		}
 		if in.IdemKey != "" {
 			dup, err := oneAsk(ctx, t, false, `SELECT `+askCols+` FROM asks WHERE key_id = $1 AND idem_key = $2`, key.ID, in.IdemKey)
@@ -224,12 +247,7 @@ func (s *Store) CreateAsk(ctx context.Context, user *User, key *Key, in *model.A
 			return err
 		}
 
-		// A fresh read of the user: the row we were handed may be stale (away mode just changed).
-		fresh, err := loadUser(ctx, t, user.ID)
-		if err != nil {
-			return err
-		}
-		away := fresh != nil && s.IsAway(fresh)
+		away := s.IsAway(fresh) // `fresh`, not `user`: the row we were handed may be stale (away mode just changed)
 		// Grace period only makes sense for prompts the harness ALSO shows locally (hook-sourced approvals).
 		mirrored := in.Type == "approval" && in.Source == "hook"
 		pushAfterSec := 0
@@ -405,12 +423,17 @@ func (s *Store) AckOwn(ctx context.Context, keyID, id string) (*model.Ask, error
 
 // CancelAllForKey cancels whatever a revoked/paused key still had queued, and an account deletion's leftovers.
 func (s *Store) CancelAllForKey(ctx context.Context, keyID, reason, actor string) error {
-	rows, err := manyAsks(ctx, s.pool, false, `SELECT `+askCols+` FROM asks WHERE key_id = $1 AND status = 'pending'`, keyID)
+	return s.inTx(ctx, func(t *txn) error { return s.cancelAllForKeyTx(ctx, t, keyID, reason, actor) })
+}
+
+// cancelAllForKeyTx is CancelAllForKey inside the caller's transaction (so a revoke and its cancellations commit together).
+func (s *Store) cancelAllForKeyTx(ctx context.Context, t *txn, keyID, reason, actor string) error {
+	rows, err := manyAsks(ctx, t, false, `SELECT `+askCols+` FROM asks WHERE key_id = $1 AND status = 'pending'`, keyID)
 	if err != nil {
 		return err
 	}
 	for _, r := range rows {
-		if _, err := s.transitionTx(ctx, r, "cancelled", transOpts{reason: reason, actor: actor}); err != nil {
+		if _, err := s.transition(ctx, t, r, "cancelled", transOpts{reason: reason, actor: actor}); err != nil {
 			return err
 		}
 	}
@@ -424,6 +447,9 @@ type transOpts struct {
 	answer *model.Answer
 	actor  string
 	data   map[string]any
+	// leaseBefore, when not zero, makes the transition conditional on the ask's lease STILL being older than this. The scheduler
+	// decides "the agent is gone" from a read; an agent that reconnected since then must not be cancelled on stale evidence.
+	leaseBefore int64
 }
 
 func (s *Store) transitionTx(ctx context.Context, a *model.Ask, status string, o transOpts) (*model.Ask, error) {
@@ -447,7 +473,7 @@ func (s *Store) transition(ctx context.Context, t *txn, a *model.Ask, status str
 		actor = "system"
 	}
 	tag, err := t.Exec(ctx, `UPDATE asks SET status = $1, status_reason = $2, version = version + 1, seq = $3, resolved_at = $4, answer = $5
-		WHERE id = $6 AND status = 'pending'`, status, nilIfEmpty(o.reason), seq, now, o.answer, a.ID)
+		WHERE id = $6 AND status = 'pending' AND ($7::bigint = 0 OR lease_until < $7)`, status, nilIfEmpty(o.reason), seq, now, o.answer, a.ID, o.leaseBefore)
 	if err != nil {
 		return nil, err
 	}
@@ -800,7 +826,8 @@ func (s *Store) RenewLeases(ctx context.Context) error {
 
 // ExpireLeases cancels asks whose agent vanished without cancelling (killed, crashed, network gone): the lease ran out and nobody waits.
 func (s *Store) ExpireLeases(ctx context.Context) ([]*model.Ask, error) {
-	rows, err := manyAsks(ctx, s.pool, false, `SELECT `+askCols+` FROM asks WHERE status = 'pending' AND lease_until IS NOT NULL AND lease_until < $1`, s.now())
+	now := s.now()
+	rows, err := manyAsks(ctx, s.pool, false, `SELECT `+askCols+` FROM asks WHERE status = 'pending' AND lease_until IS NOT NULL AND lease_until < $1`, now)
 	if err != nil {
 		return nil, err
 	}
@@ -810,7 +837,7 @@ func (s *Store) ExpireLeases(ctx context.Context) ([]*model.Ask, error) {
 			due = append(due, r)
 		}
 	}
-	return s.transitionAll(ctx, due, "cancelled", transOpts{reason: "agent_gone", actor: "system"})
+	return s.transitionAll(ctx, due, "cancelled", transOpts{reason: "agent_gone", actor: "system", leaseBefore: now})
 }
 
 // TakePushDue makes asks whose grace period is over visible to the user's devices and returns them (to be pushed).

@@ -67,6 +67,8 @@ type Recording struct {
 	reach    map[string]bool
 	calls    []Call
 	ChanName string
+	gate     chan struct{}
+	blocked  int
 }
 
 // Call is one recorded channel call.
@@ -75,6 +77,7 @@ type Call struct {
 	ID     string
 	UserID string
 	View   core.DeviceView
+	CtxErr error // the context's error when the call was made (a delivery must not be cut short)
 }
 
 // NewRecording makes an empty recorder.
@@ -96,27 +99,53 @@ func (r *Recording) Reachable(_ context.Context, userID string) bool {
 	return r.reach[userID]
 }
 
-func (r *Recording) rec(method string, v *core.DeviceView, userID string) (notify.Result, error) {
+// SetGate holds every channel call until ch is closed (nil removes the gate): a delivery that is in flight while the test does something else.
+func (r *Recording) SetGate(ch chan struct{}) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.gate = ch
+}
+
+// Blocked is how many channel calls are waiting at the gate.
+func (r *Recording) Blocked() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.blocked
+}
+
+func (r *Recording) rec(ctx context.Context, method string, v *core.DeviceView, userID string) (notify.Result, error) {
+	r.mu.Lock()
+	gate := r.gate
+	if gate != nil {
+		r.blocked++
+	}
+	r.mu.Unlock()
+	if gate != nil {
+		<-gate
+		r.mu.Lock()
+		r.blocked--
+		r.mu.Unlock()
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.Fail {
 		return notify.Result{}, fmt.Errorf("channel down")
 	}
-	r.calls = append(r.calls, Call{Method: method, ID: v.ID, UserID: userID, View: *v})
+	r.calls = append(r.calls, Call{Method: method, ID: v.ID, UserID: userID, View: *v, CtxErr: ctx.Err()})
 	if r.Silent {
 		return notify.Result{}, nil
 	}
 	return notify.Result{Sent: 1}, nil
 }
 
-func (r *Recording) Requested(_ context.Context, v *core.DeviceView, u string) (notify.Result, error) {
-	return r.rec("requested", v, u)
+func (r *Recording) Requested(ctx context.Context, v *core.DeviceView, u string) (notify.Result, error) {
+	return r.rec(ctx, "requested", v, u)
 }
-func (r *Recording) Reminded(_ context.Context, v *core.DeviceView, u string) (notify.Result, error) {
-	return r.rec("reminded", v, u)
+func (r *Recording) Reminded(ctx context.Context, v *core.DeviceView, u string) (notify.Result, error) {
+	return r.rec(ctx, "reminded", v, u)
 }
-func (r *Recording) Resolved(_ context.Context, v *core.DeviceView, u string) (notify.Result, error) {
-	return r.rec("resolved", v, u)
+func (r *Recording) Resolved(ctx context.Context, v *core.DeviceView, u string) (notify.Result, error) {
+	return r.rec(ctx, "resolved", v, u)
 }
 
 // Of returns the recorded calls of a method, optionally only for one ask.
@@ -171,6 +200,7 @@ type Options struct {
 	Env      map[string]string // configuration variables, like the real environment
 	RealTime bool              // use the wall clock and let the hub sweep itself (processes talking to the hub over the network)
 	Channel  *Recording
+	Waiters  core.Waiters // nil = the in-process registry
 	// Reuse boots the hub over the database (and the clock) of an earlier Env that has been shut down: a process restart. Prefer Env.Restart.
 	Reuse *Env
 }
@@ -248,11 +278,12 @@ func Start(t *testing.T, opts ...Options) *Env {
 	}
 	sink := &logSink{}
 	log := slog.New(slog.NewJSONHandler(sink, nil))
-	h := hub.New(cfg, pool, clk, log, nil, rec)
+	h := hub.New(cfg, pool, clk, log, o.Waiters, rec)
+	api := httpapi.New(h) // before Start: it registers the scheduler's tick hooks
 	if err := h.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(httpapi.New(h))
+	srv := httptest.NewServer(api)
 	e := &Env{T: t, Clock: fake, Cfg: cfg, Hub: h, Pool: pool, Chan: rec, Server: srv, Base: srv.URL, logs: sink, schema: schema, opts: o}
 	t.Cleanup(func() {
 		e.Shutdown()

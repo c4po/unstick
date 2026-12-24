@@ -16,6 +16,8 @@ type window struct {
 	clock clock.Clock
 	ms    int64
 	m     map[string]*windowEntry
+	// lastPrune: a flood of distinct keys must not make every hit scan the whole map, so pruning runs at most once a second.
+	lastPrune int64
 }
 
 type windowEntry struct {
@@ -38,7 +40,7 @@ func (w *window) hit(k string) int {
 		w.m[k] = e
 	}
 	e.n++
-	if len(w.m) > 20_000 {
+	if len(w.m) > 20_000 && t-w.lastPrune >= 1000 {
 		w.pruneLocked(t)
 	}
 	return e.n
@@ -63,6 +65,7 @@ func (w *window) prune() {
 }
 
 func (w *window) pruneLocked(t int64) {
+	w.lastPrune = t
 	for k, e := range w.m {
 		if t-e.start >= w.ms {
 			delete(w.m, k)

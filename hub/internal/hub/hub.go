@@ -93,7 +93,19 @@ func (h *Hub) PushNow(ctx context.Context, a *model.Ask) (notify.Delivery, error
 	return h.deliver(ctx, pushed)
 }
 
+// deliverTimeout bounds one claimed ask's delivery (every channel has its own, shorter limit).
+const deliverTimeout = 20 * time.Second
+
+// detach gives a claimed ask's delivery a context that outlives its trigger. Claiming an ask (pushed_at / reminded_at) is permanent and
+// nothing selects it again, so a delivery cut short by the agent hanging up, or by the scheduler stopping on SIGTERM during a
+// rolling update, would be a push that is silently lost.
+func detach(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), deliverTimeout)
+}
+
 func (h *Hub) deliver(ctx context.Context, pushed *model.Ask) (notify.Delivery, error) {
+	ctx, cancel := detach(ctx)
+	defer cancel()
 	v, err := h.ViewFor(ctx, pushed)
 	if err != nil || v == nil {
 		return notify.Delivery{}, err
@@ -107,6 +119,27 @@ func (h *Hub) deliver(ctx context.Context, pushed *model.Ask) (notify.Delivery, 
 	return d, nil
 }
 
+func (h *Hub) remind(ctx context.Context, row *model.Ask) {
+	ctx, cancel := detach(ctx)
+	defer cancel()
+	if v, err := h.ViewFor(ctx, row); err == nil && v != nil {
+		h.Notifier.Remind(ctx, v, row.UserID)
+	}
+}
+
+// each runs fn for every row at once and waits for all of them.
+func each(rows []*model.Ask, fn func(*model.Ask)) {
+	var wg sync.WaitGroup
+	for _, row := range rows {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			fn(row)
+		}()
+	}
+	wg.Wait()
+}
+
 // Tick is one scheduler step. Everything in it is derived from the database, so a restart loses nothing: overdue asks expire,
 // vanished agents are cancelled, asks whose grace period is over are pushed, loud reminders go out.
 func (h *Hub) Tick(ctx context.Context) error {
@@ -116,35 +149,22 @@ func (h *Hub) Tick(ctx context.Context) error {
 	if _, err := h.Store.ExpireLeases(ctx); err != nil {
 		return err
 	}
+	// The Take* calls return what they claimed even when a later claim failed. Those rows are already marked, so they are delivered
+	// before the error is reported: nothing would ever pick them up again.
 	due, err := h.Store.TakePushDue(ctx)
+	each(due, func(row *model.Ask) {
+		if _, err := h.deliver(ctx, row); err != nil {
+			h.Log.Warn("push failed", "error", err.Error())
+		}
+	})
 	if err != nil {
 		return err
 	}
-	var wg sync.WaitGroup
-	for _, row := range due {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if _, err := h.deliver(ctx, row); err != nil {
-				h.Log.Warn("push failed", "error", err.Error())
-			}
-		}()
-	}
-	wg.Wait()
 	reminders, err := h.Store.TakeReminders(ctx)
+	each(reminders, func(row *model.Ask) { h.remind(ctx, row) })
 	if err != nil {
 		return err
 	}
-	for _, row := range reminders {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if v, err := h.ViewFor(ctx, row); err == nil && v != nil {
-				h.Notifier.Remind(ctx, v, row.UserID)
-			}
-		}()
-	}
-	wg.Wait()
 	for _, f := range h.TickHooks {
 		f()
 	}

@@ -1,8 +1,13 @@
 # Unstick hub (Go)
 
-The hub is the service agents call to ask a human for a decision. This is the Go implementation: stateless, backed by a plain
-PostgreSQL 17, built to run as N replicas behind a load balancer on any Kubernetes. It speaks the same HTTP API as the Node
+The hub is the service agents call to ask a human for a decision. This is the Go implementation: all state in a plain
+PostgreSQL 17, designed to run as N replicas behind a load balancer on any Kubernetes. It speaks the same HTTP API as the Node
 hub in `../server` (see `../docs/API.md`), which stays in place until this one has passed the same acceptance tests.
+
+**Status: run ONE replica for now.** Phase G1 (this code) is single-instance: long-poll wake-ups, the one-waiter-per-ask rule,
+the per-account waiter cap and the lease check are held in process memory, and the Apple push channel is not wired yet. Phase G2
+moves the waiter registry into PostgreSQL, adds LISTEN/NOTIFY wake-ups across replicas, `/readyz`, `/metrics` and APNs; only then
+is it safe to scale out.
 
 ## Layout
 

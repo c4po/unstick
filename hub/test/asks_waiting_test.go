@@ -31,14 +31,20 @@ func recv(t *testing.T, ch <-chan Resp, within time.Duration, what string) Resp 
 func TestWaitingLeasesAndExpiry(t *testing.T) {
 	h := Start(t)
 	tn := h.Signup()
-	pause := func() { time.Sleep(80 * time.Millisecond) }
+	// held waits until the hub has the ask's long-poll registered, instead of guessing how long a request takes.
+	held := func(t *testing.T, ids ...string) {
+		t.Helper()
+		for _, id := range ids {
+			Until(t, 10*time.Second, func() bool { return h.Hub.Store.Waiters().Has(id) })
+		}
+	}
 
 	t.Run("a long-poll returns the moment the human answers", func(t *testing.T) {
 		a := tn.Ask(uniq(nil))
 		id := a.Str("id")
 		t0 := time.Now()
 		poll := async(func() Resp { return tn.Get(id, "?wait=20&waiter=w1") })
-		pause()
+		held(t, id)
 		tn.Answer(id, nil)
 		r := recv(t, poll, 5*time.Second, "long-poll")
 		eq(t, r.Str("status"), "answered", "status")
@@ -58,14 +64,13 @@ func TestWaitingLeasesAndExpiry(t *testing.T) {
 		a := tn.Ask(uniq(nil))
 		id := a.Str("id")
 		first := async(func() Resp { return tn.Get(id, "?wait=20&waiter=w1") })
-		pause()
+		held(t, id)
 		other := tn.Get(id, "?wait=20&waiter=w2")
 		eq(t, other.Status, 409, "second waiter")
 		eq(t, other.Str("error.code"), "waiter_conflict", "code")
 		takeover := async(func() Resp { return tn.Get(id, "?wait=20&waiter=w1") })
 		old := recv(t, first, 5*time.Second, "superseded poll") // returns immediately with the current (pending) state
-		eq(t, old.Status, 200, "superseded status")
-		pause()
+		eq(t, old.Status, 200, "superseded status")             // the takeover registered before the old poll was told so
 		tn.Answer(id, nil)
 		eq(t, recv(t, takeover, 5*time.Second, "takeover").Str("status"), "answered", "takeover sees the answer")
 	})
@@ -105,7 +110,7 @@ func TestWaitingLeasesAndExpiry(t *testing.T) {
 		a := tn.Ask(uniq(M{"ttl_sec": 10}))
 		id := a.Str("id")
 		poll := async(func() Resp { return tn.Get(id, "?wait=30&waiter=w9") })
-		pause()
+		held(t, id)
 		h.Advance(11 * time.Second)
 		h.Tick()
 		eq(t, recv(t, poll, 5*time.Second, "poll woken by expiry").Str("status"), "expired", "status")
@@ -141,7 +146,7 @@ func TestWaitingLeasesAndExpiry(t *testing.T) {
 		a := tn.Ask(uniq(nil))
 		id := a.Str("id")
 		poll := async(func() Resp { return tn.Get(id, "?wait=3&waiter=w1") })
-		pause()
+		held(t, id)
 		h.Advance(time.Duration(h.Cfg.LeaseSec)*time.Second + 5*time.Second)
 		h.Tick()
 		eq(t, tn.View(id).Str("status"), "pending", "held connection keeps it alive")
@@ -227,7 +232,9 @@ func TestQuotasAndFairness(t *testing.T) {
 		}
 		a := async(func() Resp { return tn.Get(ids[0], "?wait=2&waiter=a") })
 		b := async(func() Resp { return tn.Get(ids[1], "?wait=2&waiter=b") })
-		time.Sleep(150 * time.Millisecond)
+		Until(t, 10*time.Second, func() bool {
+			return h.Hub.Store.Waiters().Has(ids[0]) && h.Hub.Store.Waiters().Has(ids[1])
+		})
 		c := tn.Get(ids[2], "?wait=2&waiter=c")
 		eq(t, c.Status, 429, "third long-poll")
 		recv(t, a, 6*time.Second, "poll a")

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/c4po/unstick/hub/internal/model"
+	"github.com/c4po/unstick/hub/internal/racecheck"
 )
 
 func bash(cmd string) model.RawAction { return model.RawAction{Kind: "bash", Command: cmd} }
@@ -102,7 +103,7 @@ func TestHostileInputsStayFast(t *testing.T) {
 	for name, text := range hostile {
 		start := time.Now()
 		Classify(bash(text))
-		if d := time.Since(start); d > 3*time.Second {
+		if d := time.Since(start); d > racecheck.Ceiling(3*time.Second) {
 			t.Errorf("%s: %v", name, d)
 		} else {
 			t.Logf("%s: %v", name, d)

@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/c4po/unstick/hub/internal/racecheck"
 )
 
 func has(flags []string, f string) bool {
@@ -204,7 +206,7 @@ func TestHostileInputsStayFast(t *testing.T) {
 		start := time.Now()
 		Redact(text)
 		SafeText(text, 8000)
-		if d := time.Since(start); d > 3*time.Second {
+		if d := time.Since(start); d > racecheck.Ceiling(3*time.Second) {
 			t.Errorf("%s: %v", name, d)
 		} else {
 			t.Logf("%s: %v", name, d)

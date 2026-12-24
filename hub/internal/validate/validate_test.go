@@ -7,6 +7,7 @@ import (
 
 	"github.com/c4po/unstick/hub/internal/herr"
 	"github.com/c4po/unstick/hub/internal/model"
+	"github.com/c4po/unstick/hub/internal/racecheck"
 )
 
 var cfg = Config{DefaultTTLSec: 300, MaxTTLSec: 86_400}
@@ -215,7 +216,7 @@ func TestBacktrackingShapedPatternsAreHarmlessUnderRE2(t *testing.T) {
 		if he, ok := err.(*herr.Error); !ok || he.Message != "text does not match the required format" {
 			t.Errorf("%s: %v", p, err)
 		}
-		if d := time.Since(start); d > time.Second {
+		if d := time.Since(start); d > racecheck.Ceiling(time.Second) {
 			t.Errorf("%s took %v", p, d)
 		}
 	}
@@ -265,7 +266,7 @@ func TestHostileTextPatternAnswerIsBounded(t *testing.T) {
 	if he, ok := err.(*herr.Error); !ok || he.Status != 400 {
 		t.Errorf("%v", err)
 	}
-	if d := time.Since(start); d > time.Second {
+	if d := time.Since(start); d > racecheck.Ceiling(time.Second) {
 		t.Errorf("%v", d)
 	}
 }

@@ -1,6 +1,6 @@
 # Unstick — HTTP API v1
 
-Wire format of the hub implemented in `server/`. This file only says what goes over the wire. Anything not listed here is not implemented (no MCP adapter, no request signing, no App Attest, no `extend`, no pairing).
+Wire format of the hub implemented in `hub/`. This file only says what goes over the wire. Anything not listed here is not implemented (no MCP adapter, no request signing, no App Attest, no `extend`, no pairing).
 
 Base URL: `https://unstick.bonesoul.com` for the official hosted service (once deployed), or your own server. All bodies are JSON (`content-type: application/json`), all times ISO-8601 UTC, all ids opaque strings.
 
@@ -12,7 +12,7 @@ Three kinds of caller, three kinds of credential. Credentials are 256-bit random
 |---|---|---|---|
 | **Agent** (Claude Code hook, script, CI) | send-only key `ahk_…` + the account's public `hub_id` | `Authorization: Basic base64(hub_id:key)` | create / read / cancel **its own** asks; send notices; set presence. **Never** answer, never manage keys/devices (P11) |
 | **Device** (the phone/watch app) | device credential `dvc_…` | `Authorization: Bearer dvc_…` | see pushed asks, answer, manage keys / devices / account |
-| **Public** | — | — | `GET /healthz`, `GET /readyz`, `GET /v1/capabilities`, `POST /v1/register`, `GET`/`POST /d/…` (signed link) |
+| **Public** | — | — | `GET /healthz`, `GET /readyz`, `GET /v1/capabilities`, `POST /v1/register` |
 
 `hub_id` is shown as `K7M2-9QXR-4T3` (10 Crockford-base32 characters + 1 check character); dashes, case and the look-alikes O/I/L are normalised. It only routes — it grants nothing.
 
@@ -30,7 +30,7 @@ Credentials never go in a URL or query string.
 |---|---|---|
 | 400 | `invalid_request`, `payload_hash_mismatch` | malformed or out-of-range input; `message` says which field |
 | 401 | `unauthorized` | **one identical answer** for unknown hub id, wrong key, revoked key, deleted account (so nobody can probe which part was wrong). Carries `WWW-Authenticate`. Only *failures* are rate-limited (per source address and per hub id), so a valid credential is never refused because someone else guessed wrong; behind a reverse proxy run the hub with `HUB_TRUST_PROXY=1` so the address is the client's, not the proxy's |
-| 403 | `forbidden`, `scope`, `key_paused`, `bad_nonce`, `bad_signature`, `needs_device`, `registration_closed` | authenticated, but not allowed. `forbidden` = a *valid* credential of the wrong kind (an agent key on a device endpoint, or the reverse) |
+| 403 | `forbidden`, `scope`, `key_paused`, `bad_nonce`, `registration_closed` | authenticated, but not allowed. `forbidden` = a *valid* credential of the wrong kind (an agent key on a device endpoint, or the reverse) |
 | 404 | `not_found` | no such ask **or** it belongs to someone else (the two cases are indistinguishable) |
 | 409 | `paused`, `already_<status>`, `version_conflict`, `waiter_conflict`, `channel_unavailable` | state conflict; first writer wins |
 | 424 | `undeliverable` | `require_delivery` was set and no device/channel is reachable; `state` holds the ask (status `undeliverable`) |
@@ -158,16 +158,6 @@ First valid answer wins; everyone else gets `409 already_<status>` with the winn
 
 ### `POST /v1/asks/{id}/receipts` — `{ "kind": "delivered" | "seen" }` (device)
 
-### `POST /d/{ask}/{option}?s=<signature>` — one-time decision link (public)
-
-Used by the transitional ntfy channel. The signature binds (ask, option, nonce); only approvals up to `HUB_LINK_MAX_RISK` (default `medium`) can be answered this way — `high` risk asks answer `403 needs_device`.
-
-A link can be opened by anything — mail scanners, chat previews, browsers prefetching — so **opening it decides nothing**:
-
-* `GET /d/{ask}/{option}?s=…` returns a small HTML confirmation page (what is being approved, risk, binding code, expiry) with one `<form method="post">` button. No state or audit row changes. Every shown string is HTML-escaped; the page carries `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'` (no scripts at all), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`. A bad signature is a `403` page without a button; an answered, expired, high-risk or non-approval ask shows a one-line explanation and no button.
-* `POST` to the same URL answers. With `Accept: text/html` (the form on the confirmation page) the result is an HTML page — also for errors (`403`, `409 already_answered`/`already_expired`); anything else gets JSON.
-* A link is invalid (`403 bad_signature`) until the ask has actually been pushed, and it only ever works for its own ask: the signature covers the ask id, option id and the ask's private nonce.
-
 ## 3. Account
 
 | | |
@@ -178,7 +168,6 @@ A link can be opened by anything — mail scanners, chat previews, browsers pref
 | `POST /v1/pause` *(device)* | `{paused: bool}` — account-wide off switch: new asks get `409 paused` and hooks fall back to local prompts |
 | `PUT /v1/presence` *(device or ask-scope key)* | `{away: bool, for_sec?: 60..604800}` — away ⇒ no grace period. Grants nothing, so agents may set it |
 | `PUT /v1/prefs` *(device only)* | `{announce: bool}` — every question the human can answer (approval, choice, text) is pushed as **time-sensitive**, so Siri reads it out on AirPods and it breaks through Focus. Default off (only high risk is time-sensitive). Returned as `announce` by `GET /v1/me`. An agent key cannot set it (403) |
-| `PUT /v1/channels/ntfy` *(device)* | `{topic}`, `{topic: null}` or `{generate: true}` — transitional push channel. The topic is a bearer secret (anyone who knows it can read your questions), so it must be 24–64 chars `[A-Za-z0-9_-]` and **unique** across accounts (`409 topic_in_use`). `{generate: true}` makes the hub pick one with 128 random bits and returns `{ok, topic}` |
 | `GET/POST /v1/keys` *(device)* | list / create `{name, scope: ask\|notify_only, rate_per_min?, daily_quota?}` |
 | `POST /v1/keys/{id}/rotate` | new secret, old one valid for 24 h more |
 | `POST /v1/keys/{id}/pause` | `{paused: bool}`; pausing cancels the key's queued asks |

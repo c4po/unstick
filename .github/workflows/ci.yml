@@ -14,28 +14,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  hub:
-    name: Hub and CLI tests (Node ${{ matrix.node }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["22", "24"]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ matrix.node }}
-      - name: Hub tests
-        working-directory: server
-        run: npm test
-      - name: CLI tests
-        working-directory: cli
-        run: npm test
-
   go-hub:
     name: Go hub (format, vet, race tests on Postgres 17, portability, vulnerabilities)
     runs-on: ubuntu-24.04
@@ -127,16 +105,11 @@ jobs:
       - name: Build the hub binary and the test-schema helper (a test tool, never part of the image)
         working-directory: hub
         run: go build -o "$RUNNER_TEMP/bin/" ./cmd/unstick-hub ./cmd/unstick-testdb
-      - name: CLI tests (the same 65) against the Go hub process
+      - name: CLI tests against the Go hub process (each test gets a fresh schema in the Postgres service)
         working-directory: cli
         env:
           HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
         run: npm test
-      - name: Differential smoke (the same requests to the Node hub and the Go hub; deliberate differences are listed, anything else fails)
-        env:
-          HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
-        run: node scripts/diff-smoke.mjs
-
   public-check:
     name: Nothing private in the public repo
     runs-on: ubuntu-24.04
@@ -168,57 +141,10 @@ jobs:
         run: |
           set -euo pipefail
           # only the scripts that ship with the product
-          mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh' 'hub/scripts/*.sh')
+          mapfile -t files < <(git ls-files -- 'scripts/*.sh' 'hub/scripts/*.sh')
           shellcheck "${files[@]}"
       - name: App string catalogs (English and Chinese) and untranslated Chinese literals
         run: node ios/scripts/check-l10n.mjs
-
-  container:
-    name: Container image and deploy files
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the hub image
-        run: docker build --tag unstick-hub:ci server
-      - name: Start the image and register an account against it
-        run: |
-          set -euo pipefail
-          docker volume create hub-ci-data >/dev/null
-          docker run --detach --name hub-ci --publish 18080:8080 --volume hub-ci-data:/data unstick-hub:ci >/dev/null
-          for _ in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:18080/healthz; echo
-          curl -fsS -X POST http://127.0.0.1:18080/v1/register -H 'content-type: application/json' -d '{"device_name":"ci"}' | grep -q '"hub_id"'
-          # The database lives on the volume and the container has to be able to restart on it.
-          docker restart hub-ci >/dev/null
-          for _ in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:18080/healthz; echo
-      - name: Hub container logs
-        if: always()
-        run: docker logs hub-ci 2>&1 | tail -n 40 || true
-      - name: Compose file and Caddyfile are valid
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/deploy-check"
-          mkdir -p "$work"
-          cp deploy/compose.yml deploy/Caddyfile deploy/litestream.yml "$work"/
-          cp deploy/hub.env.example "$work/hub.env"
-          cp deploy/backup.env.example "$work/backup.env"
-          cp deploy/env.example "$work/.env"
-          docker compose --project-directory "$work" --file "$work/compose.yml" config --quiet
-          docker run --rm -e HUB_DOMAIN=hub.example.com -v "$work/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
-      - name: Deploy script tests (fake docker)
-        run: deploy/test/run.sh
-      - name: Backup and restore round trip (real Litestream, file replica)
-        run: deploy/test/backup-roundtrip.sh unstick-hub:ci
 
   ios:
     name: iOS app (build, unit, contract, UI)
@@ -251,6 +177,19 @@ jobs:
           # A hosted runner has no Apple account. Ad-hoc signing ("-") still embeds the entitlements, which the Keychain and
           # App Group tests need in the simulator; fully unsigned builds fail those tests.
           echo "UNSTICK_XCODEBUILD_ARGS=CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: hub/go.sum
+      - name: Postgres 17 for the hub (the contract and UI tests run the compiled Go hub on a fresh schema)
+        run: |
+          set -euo pipefail
+          brew install postgresql@17
+          hub/scripts/dev-db.sh start
+      - name: Build the hub binary and the test-schema helper (a test tool, never part of the image)
+        working-directory: hub
+        run: go build -o "$RUNNER_TEMP/bin/" ./cmd/unstick-hub ./cmd/unstick-testdb
       - name: Unit tests
         working-directory: ios
         run: |
@@ -261,15 +200,17 @@ jobs:
             -only-testing:UnstickTests $UNSTICK_XCODEBUILD_ARGS test 2>&1 | tee "$RUNNER_TEMP/unit.log" | tail -n 25
       - name: Localization - the catalog matches the strings the compiler extracted
         run: node ios/scripts/check-l10n.mjs "$RUNNER_TEMP/dd"
-      - name: Contract test (Swift client against a real hub)
+      - name: Contract test (Swift client against the compiled Go hub)
         if: ${{ !cancelled() }}
         env:
           UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
+          HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
         run: node ios/scripts/contract-test.mjs
       - name: UI tests
         if: ${{ !cancelled() }}
         env:
           UNSTICK_DERIVED_DATA: ${{ runner.temp }}/dd
+          HUB_BIN: ${{ runner.temp }}/bin/unstick-hub
         run: node ios/scripts/ui-test.mjs
       - name: Release build for a device (unsigned; proves the phone, Watch and extension targets compile)
         if: ${{ !cancelled() }}
@@ -292,27 +233,23 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [hub, go-hub, go-acceptance, public-check, lint, container, ios]
+    needs: [go-hub, go-acceptance, public-check, lint, ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job must have succeeded
         env:
-          HUB: ${{ needs.hub.result }}
           GO_HUB: ${{ needs.go-hub.result }}
           GO_ACCEPTANCE: ${{ needs.go-acceptance.result }}
           PUBLIC_CHECK: ${{ needs.public-check.result }}
           LINT: ${{ needs.lint.result }}
-          CONTAINER: ${{ needs.container.result }}
           IOS: ${{ needs.ios.result }}
         run: |
           fail=0
           require() { if [ "$2" != success ]; then echo "::error::$1 job: $2"; fail=1; fi; }
-          require hub "$HUB"
           require go-hub "$GO_HUB"
           require go-acceptance "$GO_ACCEPTANCE"
           require public-check "$PUBLIC_CHECK"
           require lint "$LINT"
-          require container "$CONTAINER"
           # GitHub's macOS arm64 runners are sometimes unavailable and the job is cancelled after ~15 minutes without running a
           # single step. That is not a test failure, so it must not block a merge forever, but it must not pass silently either.
           case "$IOS" in

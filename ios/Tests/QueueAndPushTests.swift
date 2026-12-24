@@ -95,7 +95,7 @@ final class AnswerQueueTests: XCTestCase {
 }
 
 final class PushTests: XCTestCase {
-    /// Exactly the shape server/src/notify/apns.mjs builds.
+    /// Exactly the shape the hub's APNs channel builds (hub/internal/notify/apns).
     private let userInfo: [AnyHashable: Any] = [
         "aps": ["alert": ["title": "t", "body": "b"], "category": "APPROVAL"],
         "hub": ["v": 1, "id": "ask_A9XVNYDFWS6F251G8Z0PR9T4SR", "type": "approval", "nonce": "abc123", "risk": "low", "code": "D6", "expires_at": "2027-01-15T08:05:00.000Z"],

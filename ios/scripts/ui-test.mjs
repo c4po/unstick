@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // UI test: the real app in the iPhone simulator against a throw-away hub.
 //   node ios/scripts/ui-test.mjs
-// Boots a throw-away hub (Node with an in-memory database; with HUB_BIN=<compiled unstick-hub>, the Go hub on a fresh Postgres
-// schema, see hub-process.mjs), signs an account up, creates a second key, and runs UnstickUITests with the hub URL and the
+// Boots a throw-away Go hub on a fresh Postgres schema (see hub-process.mjs), signs an account up, creates a second key, and runs UnstickUITests with the hub URL and the
 // device credential in the environment (the DEBUG build signs itself in from them).
 // Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.
 import { spawn } from 'node:child_process';

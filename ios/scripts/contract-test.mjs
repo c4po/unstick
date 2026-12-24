@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Contract test: the app's Swift client and answer queue against a REAL hub process.
 //   node ios/scripts/contract-test.mjs
-// Boots a throw-away hub (the Node hub with an in-memory database; with HUB_BIN=<compiled unstick-hub>, the Go hub on a fresh
-// Postgres schema, see hub-process.mjs), signs up a user, has an "agent" ask four questions, runs the XCTest
+// Boots a throw-away Go hub on a fresh Postgres schema (see hub-process.mjs), signs up a user, has an "agent" ask four questions, runs the XCTest
 // (UnstickTests/ContractTests) on the iPhone Air simulator with the hub's URL/credentials in its environment,
 // then checks the hub's side: every answer arrived, with the right shape.
 // Extra xcodebuild arguments (space separated) can be passed in UNSTICK_XCODEBUILD_ARGS; CI uses it for ad-hoc signing.

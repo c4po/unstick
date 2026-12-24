@@ -104,7 +104,7 @@ struct KeyDetailView: View {
                 Text("这把密钥已经不存在。").foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(key?.name ?? "密钥")
+        .navigationTitle(key?.name ?? String(localized: "密钥"))
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("轮换后要在 agent 上换成新密钥，旧密钥 24 小时后失效。", isPresented: $confirmRotate, titleVisibility: .visible) {
             Button("轮换") { if let key { Task { await model.rotateKey(key) } } }

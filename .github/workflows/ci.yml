@@ -69,6 +69,8 @@ jobs:
           # only the scripts that ship with the product; m0/ holds old zsh experiments that shellcheck cannot parse
           mapfile -t files < <(git ls-files -- 'deploy/*.sh' 'scripts/*.sh')
           shellcheck "${files[@]}"
+      - name: App string catalogs (English and Chinese) and untranslated Chinese literals
+        run: node ios/scripts/check-l10n.mjs
 
   container:
     name: Container image and deploy files
@@ -156,6 +158,8 @@ jobs:
           xcodebuild -project Unstick.xcodeproj -scheme Unstick -destination "$UNSTICK_SIM" \
             -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
             -only-testing:UnstickTests $UNSTICK_XCODEBUILD_ARGS test 2>&1 | tee "$RUNNER_TEMP/unit.log" | tail -n 25
+      - name: Localization - the catalog matches the strings the compiler extracted
+        run: node ios/scripts/check-l10n.mjs "$RUNNER_TEMP/dd"
       - name: Contract test (Swift client against a real hub)
         if: ${{ !cancelled() }}
         env:

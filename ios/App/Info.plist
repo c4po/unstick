@@ -12,6 +12,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hans</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -30,9 +35,9 @@
 		<true/>
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>批准高风险操作前，用 Face ID 确认是你本人。</string>
+	<string>Confirm it is you with Face ID before approving a high-risk action.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接你放在局域网里的 Unstick 服务（自托管或测试用）。</string>
+	<string>Connect to the Unstick server you run on your local network (self-hosting or testing).</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,7 +5,7 @@ Delivery is to iPhone → Apple Watch / AirPods; the answer goes back to the age
 
 It is an optional **assist, not a gate** (design principle D0): it only mirrors questions the agent's harness would ask you anyway. If the hub is down, slow, paused, has no phone to reach, or you simply answer at the keyboard first, the agent behaves exactly as if Unstick were not installed — the hook prints nothing and the normal local prompt stands. There is no "deny on timeout".
 
-> Status: the hub, the CLI and hook adapters (M1) and the iPhone + Apple Watch app (M2: push notifications, answers from the lock screen, Watch dictation, AirPods read-out) are implemented and covered by automated tests and real-device checks. Deployment, CI/CD and App Store preparation are in progress: see [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/APPSTORE.md](docs/APPSTORE.md). Progress logs: [M1](docs/M1-PROGRESS.md), [M2](docs/M2-PROGRESS.md).
+> Status: the hub, the CLI and hook adapters (M1) and the iPhone + Apple Watch app (M2: push notifications, answers from the lock screen, Watch dictation, AirPods read-out) are implemented and covered by automated tests and real-device checks. Deployment, CI/CD and App Store preparation are in progress: see [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/APPSTORE.md](docs/APPSTORE.md). Progress logs: [M1](docs/M1-PROGRESS.md), [M2](docs/M2-PROGRESS.md). The app speaks English and Simplified Chinese (it follows the phone's language; English is the fallback).
 
 ## Layout
 

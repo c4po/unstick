@@ -30,6 +30,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.bonesoul.unstick
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES   # the compiler lists every localizable string; ios/scripts/check-l10n.mjs checks the catalog against it
         # The hosted hub the first screen suggests (kept editable for self-hosting). Debug builds suggest nothing, so tests type their own.
         UNSTICK_DEFAULT_HUB_URL: ""
       configs:
@@ -57,8 +58,10 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
-        NSFaceIDUsageDescription: 批准高风险操作前，用 Face ID 确认是你本人。
-        NSLocalNetworkUsageDescription: 连接你放在局域网里的 Unstick 服务（自托管或测试用）。
+        # English is the fallback language; the Chinese texts are in App/InfoPlist.xcstrings
+        NSFaceIDUsageDescription: Confirm it is you with Face ID before approving a high-risk action.
+        NSLocalNetworkUsageDescription: Connect to the Unstick server you run on your local network (self-hosting or testing).
+        CFBundleLocalizations: [en, zh-Hans]
         # Lets the app talk to a plain-http hub on the local network (self-hosting / testing); every other host must be https.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -139,3 +142,6 @@ schemes:
         UnstickUITests: [test]
     test:
       targets: [UnstickTests, UnstickUITests]
+      # The existing tests assert the Chinese texts; tests of the English UI say so in their own launch arguments.
+      language: zh-Hans
+      region: CN

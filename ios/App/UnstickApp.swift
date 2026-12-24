@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        AppModel.shared.error = "无法注册推送：\(error.localizedDescription)"
+        AppModel.shared.error = String(localized: "无法注册推送：\(error.localizedDescription)")
     }
 }
 

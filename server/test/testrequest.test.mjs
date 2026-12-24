@@ -165,6 +165,10 @@ describe('the app\'s "send a test request"', () => {
 });
 
 describe('language of the sample', () => {
+  let h0;
+  before(async () => (h0 = await startHub({ env: { HUB_LANG: 'en' } })));
+  after(() => h0.close());
+
   test('follows the hub language', async () => {
     const zh = await startHub({ env: { HUB_LANG: 'zh' } });
     try {
@@ -174,5 +178,33 @@ describe('language of the sample', () => {
     } finally {
       await zh.close();
     }
+  });
+
+  test('the app can ask for its own language, whatever the hub speaks', async () => {
+    const zh = await startHub({ env: { HUB_LANG: 'zh' } });
+    try {
+      const t = await zh.signup();
+      const en = await send(zh, t, { type: 'choice', lang: 'en' });
+      assert.equal(en.status, 201);
+      assert.equal(en.body.title, 'Test question: which one would you pick?');
+      assert.deepEqual((await t.view(en.body.id)).body.options.map((o) => o.label), ['Option A', 'Option B', 'Option C']);
+      // a language tag is fine, and so is the other language on an English hub
+      const tagged = await send(zh, t, { type: 'text', lang: 'en-US' });
+      assert.equal(tagged.body.title, 'Test question: type a short reply');
+      const hans = await send(zh, t, { type: 'approval', lang: 'zh-Hans' });
+      assert.equal(hans.body.title, 'Unstick 测试请求');
+      const onEnglishHub = await send(h0, await h0.signup(), { lang: 'zh-Hans-CN' });
+      assert.equal(onEnglishHub.body.title, 'Unstick 测试请求');
+    } finally {
+      await zh.close();
+    }
+  });
+
+  test('another language, or none, means the hub language; a wrong type is refused', async () => {
+    const t = await h0.signup();
+    assert.equal((await send(h0, t, { type: 'approval', lang: 'ja-JP' })).body.title, 'Test request from Unstick');
+    const bad = await send(h0, await h0.signup(), { lang: 7 });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.error.code, 'invalid_request');
   });
 });

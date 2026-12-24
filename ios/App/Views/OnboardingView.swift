@@ -49,14 +49,14 @@ struct OnboardingView: View {
                         }
                     } label: {
                         HStack {
-                            Text(mode == 0 ? "创建账号并开始" : "连接")
+                            Text(mode == 0 ? String(localized: "创建账号并开始") : String(localized: "连接"))
                             if model.busy { Spacer(); ProgressView() }
                         }
                     }
                     .disabled(!canSubmit)
                     if let e = model.error { Text(e).font(.footnote).foregroundStyle(.red) }
                 } footer: {
-                    Text(mode == 0 ? "创建账号后，你会得到一组标识码和密钥，交给你的 AI agent 就能向你发送请求。密钥只显示一次。" : "凭证只保存在这台设备的钥匙串里。")
+                    Text(mode == 0 ? String(localized: "创建账号后，你会得到一组标识码和密钥，交给你的 AI agent 就能向你发送请求。密钥只显示一次。") : String(localized: "凭证只保存在这台设备的钥匙串里。"))
                 }
             }
             .navigationTitle("欢迎使用 Unstick")

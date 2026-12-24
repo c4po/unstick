@@ -15,6 +15,8 @@ final class AppModel: ObservableObject {
     @Published var hubURL: URL?
     @Published var hubId: String?
     @Published var error: String?
+    /// The text of the "cannot reach the server" message while it is the one shown, so a later success can clear exactly that.
+    private var connectionErrorText: String?
     @Published var busy = false
     @Published var apnsToken: String?
     @Published var tokenRegistered = false
@@ -89,7 +91,7 @@ final class AppModel: ObservableObject {
     // MARK: account
 
     func createAccount(urlText: String, registerToken: String) async {
-        guard let url = HubClient.normalizeURL(urlText) else { error = "服务器地址不对"; return }
+        guard let url = HubClient.normalizeURL(urlText) else { error = String(localized: "服务器地址不对"); return }
         await run {
             let c = HubClient(baseURL: url, credential: nil)
             let r = try await c.register(deviceName: UIDevice.current.name, apnsToken: self.apnsToken, apnsEnv: Self.apnsEnv, registerToken: registerToken)
@@ -101,9 +103,9 @@ final class AppModel: ObservableObject {
     }
 
     func connect(urlText: String, credential: String) async {
-        guard let url = HubClient.normalizeURL(urlText) else { error = "服务器地址不对"; return }
+        guard let url = HubClient.normalizeURL(urlText) else { error = String(localized: "服务器地址不对"); return }
         let cred = credential.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard cred.hasPrefix("dvc_") else { error = "设备凭证以 dvc_ 开头"; return }
+        guard cred.hasPrefix("dvc_") else { error = String(localized: "设备凭证以 dvc_ 开头"); return }
         await run {
             let me = try await HubClient(baseURL: url, credential: cred).me()
             self.store(url: url, credential: cred, hubId: me.hubId)
@@ -161,7 +163,7 @@ final class AppModel: ObservableObject {
             try await client.setApnsToken(token, env: Self.apnsEnv, name: UIDevice.current.name)
             tokenRegistered = true
         } catch {
-            self.error = "推送注册失败：\(error.localizedDescription)"
+            self.error = String(localized: "推送注册失败：\(error.localizedDescription)")
         }
     }
 
@@ -181,11 +183,15 @@ final class AppModel: ObservableObject {
             asks = list.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
             for a in list { cache[a.id] = a }
             lastSync = Date()
-            if error?.hasPrefix("无法连接") == true { error = nil }
+            // a connection problem goes away by itself once the hub answers again; other messages stay until dismissed
+            if let shown = connectionErrorText, error == shown { error = nil }
+            connectionErrorText = nil
         } catch let e as HubError where e.isUnauthorized {
-            error = "设备凭证已失效，请断开后重新连接"
+            error = String(localized: "设备凭证已失效，请断开后重新连接")
         } catch {
-            self.error = "无法连接服务器：\(error.localizedDescription)"
+            let text = String(localized: "无法连接服务器：\(error.localizedDescription)")
+            connectionErrorText = text
+            self.error = text
         }
     }
 
@@ -243,8 +249,8 @@ final class AppModel: ObservableObject {
     private func reportRefusals(_ results: [DeliveryResult], push: HubPush) async {
         for case .rejected(let id, let code) in results where id == push.askId {
             let c = UNMutableNotificationContent()
-            c.title = "回答没有送达"
-            c.body = "服务器拒绝了这个回答（\(code)）。点开重新回答。"
+            c.title = String(localized: "回答没有送达")
+            c.body = String(localized: "服务器拒绝了这个回答（\(code)）。点开重新回答。")
             c.userInfo = ["hub": ["v": 1, "id": push.askId, "type": push.type ?? "text", "resolved": true]]
             let req = UNNotificationRequest(identifier: "refused-\(push.askId)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
             try? await UNUserNotificationCenter.current().add(req)
@@ -260,8 +266,8 @@ final class AppModel: ObservableObject {
     func refreshAccount() async {
         guard let client else { return }
         do { account = try await client.me() }
-        catch let e as HubError where e.isUnauthorized { accountError = "设备凭证已失效，请断开后重新连接" }
-        catch { accountError = "读取账号失败：\(error.localizedDescription)" }
+        catch let e as HubError where e.isUnauthorized { accountError = String(localized: "设备凭证已失效，请断开后重新连接") }
+        catch { accountError = String(localized: "读取账号失败：\(error.localizedDescription)") }
     }
 
     /// Runs one account action, then re-reads the account so the screen shows what the hub now says.
@@ -311,10 +317,15 @@ final class AppModel: ObservableObject {
     func sendTestRequest(_ type: String) async {
         testRequestNote = nil
         var result: TestRequestResult?
-        let ok = await perform { result = try await $0.sendTestRequest(type: type) }
+        let ok = await perform { result = try await $0.sendTestRequest(type: type, language: Self.interfaceLanguage) }
         guard ok, let result else { return }
-        testRequestNote = result.deduplicated == true ? "已经有一条测试请求在等你回答了。" : "已发送，几秒内会收到通知；也可以直接在列表里打开。"
+        testRequestNote = result.deduplicated == true ? String(localized: "已经有一条测试请求在等你回答了。") : String(localized: "已发送，几秒内会收到通知；也可以直接在列表里打开。")
         await sync()
+    }
+
+    /// "zh" when the app is showing Chinese, otherwise "en": what language the hub should write the sample request in.
+    static var interfaceLanguage: String {
+        (Bundle.main.preferredLocalizations.first ?? "en").lowercased().hasPrefix("zh") ? "zh" : "en"
     }
 
     func removeDevice(_ device: DeviceInfo) async { await perform { try await $0.removeDevice(device.id) } }
@@ -329,18 +340,18 @@ final class AppModel: ObservableObject {
     // MARK: diagnostics (D12)
 
     func diagnose() async -> [String] {
-        guard let url = hubURL else { return ["没有配置服务器"] }
-        var lines = ["服务器：\(url.absoluteString)"]
+        guard let url = hubURL else { return [String(localized: "没有配置服务器")] }
+        var lines = [String(localized: "服务器：\(url.absoluteString)")]
         let started = Date()
-        do { try await HubClient(baseURL: url, credential: nil).health(); lines.append("✓ 服务器可达（\(Int(Date().timeIntervalSince(started) * 1000)) ms）") }
-        catch { lines.append("✗ 服务器不可达：\(error.localizedDescription)") }
+        do { try await HubClient(baseURL: url, credential: nil).health(); lines.append(String(localized: "✓ 服务器可达（\(Int(Date().timeIntervalSince(started) * 1000)) ms）")) }
+        catch { lines.append(String(localized: "✗ 服务器不可达：\(error.localizedDescription)")) }
         if let c = client {
-            do { let me = try await c.me(); lines.append("✓ 凭证有效（账号 \(me.hubId)\(me.paused ? "，已暂停" : "")）") }
-            catch { lines.append("✗ 凭证检查失败：\(error.localizedDescription)") }
+            do { let me = try await c.me(); lines.append(me.paused ? String(localized: "✓ 凭证有效（账号 \(me.hubId)，已暂停）") : String(localized: "✓ 凭证有效（账号 \(me.hubId)）")) }
+            catch { lines.append(String(localized: "✗ 凭证检查失败：\(error.localizedDescription)")) }
         }
-        lines.append("通知权限：\(notificationStatus.label)")
-        lines.append(apnsToken == nil ? "✗ 还没有拿到推送 token" : (tokenRegistered ? "✓ 推送 token 已登记到服务器" : "… 推送 token 尚未登记"))
-        lines.append("待发送的答案：\(queueCount)")
+        lines.append(String(localized: "通知权限：\(notificationStatus.label)"))
+        lines.append(apnsToken == nil ? String(localized: "✗ 还没有拿到推送 token") : (tokenRegistered ? String(localized: "✓ 推送 token 已登记到服务器") : String(localized: "… 推送 token 尚未登记")))
+        lines.append(String(localized: "待发送的答案：\(queueCount)"))
         return lines
     }
 
@@ -357,11 +368,11 @@ final class AppModel: ObservableObject {
 extension UNAuthorizationStatus {
     var label: String {
         switch self {
-        case .authorized: return "已允许"
-        case .provisional: return "临时允许"
-        case .ephemeral: return "临时"
-        case .denied: return "已拒绝（到系统设置里打开）"
-        default: return "尚未询问"
+        case .authorized: return String(localized: "已允许")
+        case .provisional: return String(localized: "临时允许")
+        case .ephemeral: return String(localized: "临时")
+        case .denied: return String(localized: "已拒绝（到系统设置里打开）")
+        default: return String(localized: "尚未询问")
         }
     }
 }

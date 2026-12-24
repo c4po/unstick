@@ -35,7 +35,7 @@ struct AgentSetupView: View {
                         UIPasteboard.general.string = snippet
                         copied = true
                     } label: {
-                        Label(copied ? "已复制配置" : "复制 agent 配置（JSON）", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? String(localized: "已复制配置") : String(localized: "复制 agent 配置（JSON）"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                 } footer: {
                     Text("通用剪贴板会把它同步到你的 Mac。")

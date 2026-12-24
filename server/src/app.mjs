@@ -4,7 +4,7 @@ import { Accounts } from './accounts.mjs';
 import { getMeta, setMeta } from './db.mjs';
 import { HTML_HEADERS, confirmPage, messagePage, pageText } from './confirm.mjs';
 import { createNotifier } from './notify/index.mjs';
-import { TEST_TYPES, testRequestBody } from './testrequest.mjs';
+import { TEST_TYPES, sampleLanguage, testRequestBody } from './testrequest.mjs';
 import { LIMITS, validateAsk } from './validate.mjs';
 import { Store, agentView, deviceView, hydrate } from './store.mjs';
 import { HubError, formatHubId, hmac, iso, riskRank, safeEqual } from './util.mjs';
@@ -398,12 +398,15 @@ export function createHub({ cfg, db, now = Date.now, fetch = globalThis.fetch, l
   /**
    * "Send a test request" in the app: a sample ask from the hidden "Unstick test" sender to this account's own devices.
    * It lets a person (and App Review) try the whole flow without an agent. Device credentials only; rate limited per account.
-   * Body (optional): { type: "approval" | "choice" | "text" }, default approval.
+   * Body (optional): { type: "approval" | "choice" | "text" (default approval), lang: "en" | "zh" | a BCP 47 tag starting with one of them }.
+   * The sample text is written in `lang` (the app sends its own UI language); without it, or for another language, in the hub's HUB_LANG.
    */
   route('POST', '/v1/test-request', ['device'], async (ctx) => {
     const { user } = ctx.auth;
-    const type = (await readJson(ctx.req))?.type ?? 'approval';
-    const body = testRequestBody(type, cfg.lang);
+    const input = await readJson(ctx.req);
+    const type = input?.type ?? 'approval';
+    if (input?.lang !== undefined && typeof input.lang !== 'string') throw new HubError(400, 'invalid_request', 'lang must be a string');
+    const body = testRequestBody(type, sampleLanguage(input?.lang) ?? cfg.lang);
     if (!body) throw new HubError(400, 'invalid_request', `type must be one of ${TEST_TYPES}`);
     const key = accounts.testSender(user);
     // One waiting sample per type: pressing the button twice must not pile requests onto the phone.

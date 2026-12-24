@@ -8,6 +8,7 @@ final class TestRequestUITests: XCTestCase {
         guard let url = env["UNSTICK_UITEST_URL"], let cred = env["UNSTICK_UITEST_CRED"] else { throw XCTSkip("run via ios/scripts/ui-test.mjs") }
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]   // these tests assert the Chinese texts
         app.launchEnvironment["UNSTICK_UITEST_URL"] = url
         app.launchEnvironment["UNSTICK_UITEST_CRED"] = cred
         app.launch()
@@ -26,7 +27,7 @@ final class TestRequestUITests: XCTestCase {
         let row = app.staticTexts[approvalTitle]
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the sample did not appear in the list")
         XCTAssertTrue(app.staticTexts["Unstick test"].exists, "the sample should be attributed to the built-in sender")
-        XCTAssertFalse(button.exists, "the empty state should be gone once there is a request")
+        XCTAssertTrue(button.waitForNonExistence(timeout: 10), "the empty state should be gone once there is a request")
         row.tap()
         let approve = app.buttons["批准"]
         XCTAssertTrue(approve.waitForExistence(timeout: 10), "the sample cannot be approved from its page")

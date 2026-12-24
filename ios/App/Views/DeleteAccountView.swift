@@ -25,7 +25,7 @@ struct DeleteAccountView: View {
                 Section { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
             }
             Section {
-                TextField(model.hubId ?? "标识码", text: $typed)
+                TextField(model.hubId ?? String(localized: "标识码"), text: $typed)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .font(.system(.body, design: .monospaced))

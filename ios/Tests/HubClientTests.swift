@@ -50,7 +50,7 @@ final class HubClientTests: XCTestCase {
 
     func testSendTestRequestPostsTheTypeWithTheDeviceCredential() async throws {
         StubURLProtocol.handler = { _ in (201, json(["id": "ask_TEST", "status": "pending"])) }
-        let r = try await client().sendTestRequest(type: "choice")
+        let r = try await client().sendTestRequest(type: "choice", language: "en")
         XCTAssertEqual(r.id, "ask_TEST")
         XCTAssertNil(r.deduplicated)
         let seen = try XCTUnwrap(StubURLProtocol.seen.first)
@@ -58,6 +58,14 @@ final class HubClientTests: XCTestCase {
         XCTAssertEqual(seen.request.url?.path, "/v1/test-request")
         XCTAssertEqual(seen.request.value(forHTTPHeaderField: "authorization"), "Bearer dvc_TEST")
         XCTAssertEqual(jsonBody(seen.body)["type"] as? String, "choice")
+        XCTAssertEqual(jsonBody(seen.body)["lang"] as? String, "en", "the sample is written in the app's language")
+    }
+
+    func testSendTestRequestWithoutALanguageLeavesItToTheHub() async throws {
+        StubURLProtocol.handler = { _ in (201, json(["id": "ask_TEST", "status": "pending"])) }
+        _ = try await client().sendTestRequest()
+        let seen = try XCTUnwrap(StubURLProtocol.seen.first)
+        XCTAssertNil(jsonBody(seen.body)["lang"])
     }
 
     func testSendTestRequestReportsAnAlreadyWaitingSample() async throws {

@@ -13,10 +13,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Why every job checks out with plain git instead of actions/checkout: this repository uses the SHA-256 object format,
-# and actions/checkout always initialises a SHA-1 repository, which cannot fetch from it. The step below asks the remote
-# which format it has, so it keeps working if the repository is ever converted to SHA-1.
-
 jobs:
   hub:
     name: Hub and CLI tests (Node ${{ matrix.node }})
@@ -27,19 +23,9 @@ jobs:
       matrix:
         node: ["22", "24"]
     steps:
-      - name: Check out
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -55,19 +41,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check out
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Scan tracked files for secrets, key files, local paths and device identifiers
         env:
           # Extra project-private patterns (names, devices, employer) live in a repository variable, never in this public file.
@@ -79,19 +55,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check out
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: actionlint
         run: |
           set -euo pipefail
@@ -109,19 +75,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the hub image
         run: docker build --tag unstick-hub:ci server
       - name: Start the image and register an account against it
@@ -166,19 +122,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - name: Check out
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"

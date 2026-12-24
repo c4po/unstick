@@ -38,26 +38,16 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - name: Check out (plain git, because actions/checkout cannot clone a SHA-256 repository)
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Image name and tag
         id: meta
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
-          echo "name=ghcr.io/${OWNER,,}/unstick-hub" >> "$GITHUB_OUTPUT"
+          echo "name=ghcr.io/${OWNER,,}/unstick/hub" >> "$GITHUB_OUTPUT"
           echo "tag=sha-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
       - name: Build
         env:
@@ -98,19 +88,9 @@ jobs:
       name: production
       url: https://${{ vars.DEPLOY_DOMAIN }}
     steps:
-      - name: Check out (plain git, see above)
-        shell: bash
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          len=$(git ls-remote "$REPO_URL" HEAD | awk '{ print length($1) }')
-          fmt=sha1; [ "$len" = 64 ] && fmt=sha256
-          git init --quiet --object-format="$fmt" .
-          git remote add origin "$REPO_URL"
-          git fetch --quiet --depth=1 origin "$SHA"
-          git checkout --quiet --detach FETCH_HEAD
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Choose the tag
         id: tag
         env:

@@ -21,7 +21,10 @@ done < <(git ls-files)
 
 # 2. content patterns (text files only; this script and the CI config that names the patterns are excluded)
 # Tests that deliberately contain fake secrets (they test the redaction code) are skipped for the secret patterns only.
-FAKES=(':!server/test/sanitize.test.mjs' ':!server/test/asks.test.mjs' ':!server/test/identity.test.mjs' ':!server/test/chaos.test.mjs')
+FAKES=(':!server/test/sanitize.test.mjs' ':!server/test/asks.test.mjs' ':!server/test/identity.test.mjs' ':!server/test/chaos.test.mjs'
+  ':!hub/internal/text/text_test.go' ':!hub/internal/text/parity_golden_test.go' ':!hub/internal/ids/ids_test.go'
+  ':!hub/internal/validate/validate_test.go' ':!hub/internal/validate/testdata/gen_golden.mjs' ':!hub/internal/validate/testdata/validate_cases.json'
+  ':!hub/test/asks_create_test.go' ':!hub/test/chaos_test.go' ':!hub/test/identity_test.go')
 scan() { # scan <label> <regex> [grep -v filter] [skip fake-secret tests: 1]
   local label=$1 re=$2 filter=${3:-^$} skip=${4:-0} hits
   if [ "$skip" = 1 ]; then hits=$(git grep -nIE -e "$re" -- . ':!scripts/check-public.sh' "${FAKES[@]}"); else hits=$(git grep -nIE -e "$re" -- . ':!scripts/check-public.sh'); fi || true

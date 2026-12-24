@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: gomod
+    directory: /hub
+    schedule:
+      interval: weekly
   - package-ecosystem: docker
     directory: /server
     schedule:

@@ -1,0 +1,4051 @@
+{
+ "asks": [
+  {
+   "name": "approval defaults",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "approval defaults with unicode command",
+   "body": {
+    "title": "部署",
+    "action": {
+     "kind": "bash",
+     "command": "echo 你好 😀"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "missing title",
+   "body": {
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "empty title",
+   "body": {
+    "title": "",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "numeric title",
+   "body": {
+    "title": 5,
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "unknown type",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "type": "poll"
+   },
+   "forceType": null
+  },
+  {
+   "name": "non-string type",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "type": 5
+   },
+   "forceType": null
+  },
+  {
+   "name": "null type means approval",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "type": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "approval without action",
+   "body": {
+    "title": "x"
+   },
+   "forceType": null
+  },
+  {
+   "name": "action null",
+   "body": {
+    "title": "x",
+    "action": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "action is a string",
+   "body": {
+    "title": "x",
+    "action": "rm -rf /"
+   },
+   "forceType": null
+  },
+  {
+   "name": "action on a choice",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "action on a text",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "bad risk",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "risk": "extreme"
+   },
+   "forceType": null
+  },
+  {
+   "name": "risk null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "risk": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl too short",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": 5
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl too long",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": 864000
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl not an integer",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": 12.5
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl integral float",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": 30
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl string",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": "30"
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl boolean",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": true
+   },
+   "forceType": null
+  },
+  {
+   "name": "ttl null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "max_total_sec smaller than ttl",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "ttl_sec": 100,
+    "max_total_sec": 50
+   },
+   "forceType": null
+  },
+  {
+   "name": "max_total_sec too large",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "max_total_sec": 100000
+   },
+   "forceType": null
+  },
+  {
+   "name": "unknown action kind",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "rm",
+     "command": "x"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "action kind null defaults to other",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": null,
+     "command": "x"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "empty action",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "action tool only",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "tool": "Edit"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "action command not a string",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": 5
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "patch with detail and cwd",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "patch",
+     "tool": "Edit",
+     "detail": "edit server.pem",
+     "cwd": "/tmp"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "option label over 12 characters",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "this label is way too long",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option label of 12 emoji is fine",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "😀😀😀😀😀😀😀😀😀😀😀😀",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option label of 13 emoji is too long",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "duplicate option ids",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "a",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "a",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "approval option without effect",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "approval without a deny option",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "approval without an allow option",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "unknown effect",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "maybe"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "effect is not a string",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": 5
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option not an object",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow"
+     },
+     "no"
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "options not an array",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": "yes"
+   },
+   "forceType": null
+  },
+  {
+   "name": "options null falls back to defaults",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "empty options array",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": []
+   },
+   "forceType": null
+  },
+  {
+   "name": "option id with a space",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "a b",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option id too long is cut to 40",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option id missing",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "label": "A",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option label missing",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "a",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option description is cleaned and cut",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "description": "ghp_abcdefghijklmnopqrstuvwxyz0123456789 dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "deny with stop",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "stop": true
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "allow with stop is ignored",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "stop": true
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option style unknown",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "style": "shiny"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option style null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "style": null
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "option style valid",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "style": "neutral"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "style": "primary"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "auth unknown",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "auth": "sometimes"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "auth null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "auth": null
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "auth cannot be lowered below the high-risk floor",
+   "body": {
+    "title": "x",
+    "action": {
+     "kind": "bash",
+     "command": "kubectl delete ns prod"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "auth": "none"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "auth can be raised above the low-risk floor",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow",
+      "auth": "biometric"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "auth on deny stays none unless raised",
+   "body": {
+    "title": "x",
+    "action": {
+     "kind": "bash",
+     "command": "kubectl delete ns prod"
+    },
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny",
+      "auth": "unlock"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "medium risk floor is unlock",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "risk": "medium"
+   },
+   "forceType": null
+  },
+  {
+   "name": "payload hash mismatch",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payload_hash": "sha256:deadbeef"
+   },
+   "forceType": null
+  },
+  {
+   "name": "payload hash null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payload_hash": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "payload hash number",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payload_hash": 5
+   },
+   "forceType": null
+  },
+  {
+   "name": "payload hash matches",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "payload_hash": "sha256:20f153d4903e3198fc96f263d04876d8c3e6c56e4c642fd3f83401f83d84c35f"
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta too large",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": {
+     "blob": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta exactly at the limit",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": {
+     "b": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta one over the limit",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": {
+     "b": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta is an array",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": [
+     1
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "meta ok",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "meta": {
+     "target": "prod",
+     "n": 3,
+     "nested": {
+      "a": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "bad mode",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "mode": "stream"
+   },
+   "forceType": null
+  },
+  {
+   "name": "async mode",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "mode": "async"
+   },
+   "forceType": null
+  },
+  {
+   "name": "bad replaces",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "replaces": "nope"
+   },
+   "forceType": null
+  },
+  {
+   "name": "good replaces",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "replaces": "ask_0123456789ABCDEFGHJKMNPQRS"
+   },
+   "forceType": null
+  },
+  {
+   "name": "replaces not a string",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "replaces": 7
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec out of range",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": 100000
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec negative",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": -1
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec ok",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": 30
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec zero",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": 0
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "push_after_sec string",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "push_after_sec": "5"
+   },
+   "forceType": null
+  },
+  {
+   "name": "risk can only go up: terraform apply",
+   "body": {
+    "title": "x",
+    "risk": "low",
+    "action": {
+     "kind": "bash",
+     "command": "terraform apply -auto-approve"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "risk stays high",
+   "body": {
+    "title": "x",
+    "risk": "high",
+    "action": {
+     "kind": "bash",
+     "command": "ls -la"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "git push is medium",
+   "body": {
+    "title": "x",
+    "action": {
+     "kind": "bash",
+     "command": "git push origin main"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "claimed medium, command high",
+   "body": {
+    "title": "x",
+    "risk": "medium",
+    "action": {
+     "kind": "bash",
+     "command": "rm -rf /tmp/x"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "redaction, hidden characters and flags",
+   "body": {
+    "title": "deploy ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+    "body": "a\r\nb",
+    "action": {
+     "kind": "bash",
+     "command": "deploy --token ghp_abcdefghijklmnopqrstuvwxyz0123456789 ‮rm -rf /",
+     "cwd": "/tmp/​x"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "mixed script flags",
+   "body": {
+    "title": "git рush",
+    "action": {
+     "kind": "bash",
+     "command": "git рush"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "title and body are cut",
+   "body": {
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "body": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "long command is cut",
+   "body": {
+    "title": "x",
+    "action": {
+     "kind": "bash",
+     "command": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "source hook",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "source": "hook"
+   },
+   "forceType": null
+  },
+  {
+   "name": "source unknown",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "source": "cli"
+   },
+   "forceType": null
+  },
+  {
+   "name": "source null",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "source": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "optional strings",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "thread": "th",
+    "idempotency_key": "idem-1",
+    "corr": "c1",
+    "challenge": "ch"
+   },
+   "forceType": null
+  },
+  {
+   "name": "optional strings are cut at 128",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "thread": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "idempotency_key": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+    "corr": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "challenge": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "forceType": null
+  },
+  {
+   "name": "optional string wrong type",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "thread": 5
+   },
+   "forceType": null
+  },
+  {
+   "name": "allow_comment and require_delivery",
+   "body": {
+    "title": "deploy",
+    "action": {
+     "kind": "bash",
+     "command": "echo hi"
+    },
+    "allow_comment": true,
+    "require_delivery": true
+   },
+   "forceType": null
+  },
+  {
+   "name": "allow_comment as a string is not true",
+   "body": {
+    "title": "deploy",
+    "type": "choice",
+    "allow_comment": "true",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice single",
+   "body": {
+    "title": "where?",
+    "type": "choice",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice with allow_comment",
+   "body": {
+    "title": "where?",
+    "type": "choice",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice with one option",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "options": [
+     {
+      "id": "a",
+      "label": "A"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice with eleven options",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "options": [
+     {
+      "id": "o0",
+      "label": "O0"
+     },
+     {
+      "id": "o1",
+      "label": "O1"
+     },
+     {
+      "id": "o2",
+      "label": "O2"
+     },
+     {
+      "id": "o3",
+      "label": "O3"
+     },
+     {
+      "id": "o4",
+      "label": "O4"
+     },
+     {
+      "id": "o5",
+      "label": "O5"
+     },
+     {
+      "id": "o6",
+      "label": "O6"
+     },
+     {
+      "id": "o7",
+      "label": "O7"
+     },
+     {
+      "id": "o8",
+      "label": "O8"
+     },
+     {
+      "id": "o9",
+      "label": "O9"
+     },
+     {
+      "id": "o10",
+      "label": "O10"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice with ten options",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "options": [
+     {
+      "id": "o0",
+      "label": "O0"
+     },
+     {
+      "id": "o1",
+      "label": "O1"
+     },
+     {
+      "id": "o2",
+      "label": "O2"
+     },
+     {
+      "id": "o3",
+      "label": "O3"
+     },
+     {
+      "id": "o4",
+      "label": "O4"
+     },
+     {
+      "id": "o5",
+      "label": "O5"
+     },
+     {
+      "id": "o6",
+      "label": "O6"
+     },
+     {
+      "id": "o7",
+      "label": "O7"
+     },
+     {
+      "id": "o8",
+      "label": "O8"
+     },
+     {
+      "id": "o9",
+      "label": "O9"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice without options",
+   "body": {
+    "title": "x",
+    "type": "choice"
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice ignores effect",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "options": [
+     {
+      "id": "go",
+      "label": "Go",
+      "effect": "allow"
+     },
+     {
+      "id": "no",
+      "label": "No",
+      "effect": "deny"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "choice risk floor from the risk claim",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "risk": "high",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi defaults",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": true,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi min max",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": true,
+    "min": 1,
+    "max": 2,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi min greater than max",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": true,
+    "min": 3,
+    "max": 1,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi min out of range",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": true,
+    "min": 4,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi max zero",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": true,
+    "max": 0,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "multi as a string is single",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "multi": "true",
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "min and max are ignored for single choice",
+   "body": {
+    "title": "x",
+    "type": "choice",
+    "min": 9,
+    "max": 9,
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "text defaults",
+   "body": {
+    "title": "version?",
+    "type": "text"
+   },
+   "forceType": null
+  },
+  {
+   "name": "text spec",
+   "body": {
+    "title": "version?",
+    "type": "text",
+    "text": {
+     "max_len": 8,
+     "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text spec not an object",
+   "body": {
+    "title": "version?",
+    "type": "text",
+    "text": "x"
+   },
+   "forceType": null
+  },
+  {
+   "name": "text bad pattern",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "("
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text nested quantifier",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "(a+)+$"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text nested star",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "^(a*)*$"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text min greater than max",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "min_len": 5,
+     "max_len": 2
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text max_len zero",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "max_len": 0
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text max_len too large",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "max_len": 1001
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text max_len string",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "max_len": "5"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text empty pattern is none",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": ""
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text null pattern is none",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": null
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text pattern number",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": 5
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text pattern is cut at 200",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "^aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa$"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text ticket pattern",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "^[A-Z]+-\\d+$",
+     "max_len": 100
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "text pattern with JS whitespace class",
+   "body": {
+    "title": "x",
+    "type": "text",
+    "text": {
+     "pattern": "^[\\s\\S]{1,5}$"
+    }
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify plain",
+   "body": {
+    "title": "deploy finished",
+    "type": "notify"
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify with require_ack",
+   "body": {
+    "title": "need to know",
+    "type": "notify",
+    "require_ack": true
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify with require_ack and options",
+   "body": {
+    "title": "x",
+    "type": "notify",
+    "require_ack": true,
+    "options": [
+     {
+      "id": "seen",
+      "label": "Seen"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify with empty options and require_ack",
+   "body": {
+    "title": "x",
+    "type": "notify",
+    "require_ack": true,
+    "options": []
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify options null",
+   "body": {
+    "title": "x",
+    "type": "notify",
+    "options": null
+   },
+   "forceType": null
+  },
+  {
+   "name": "notify custom options",
+   "body": {
+    "title": "x",
+    "type": "notify",
+    "options": [
+     {
+      "id": "a",
+      "label": "A"
+     },
+     {
+      "id": "b",
+      "label": "B"
+     }
+    ]
+   },
+   "forceType": null
+  },
+  {
+   "name": "forced notify overrides the body type",
+   "body": {
+    "title": "x",
+    "type": "approval"
+   },
+   "forceType": "notify"
+  },
+  {
+   "name": "forced notify with risk and ttl",
+   "body": {
+    "title": "x",
+    "ttl_sec": 3600,
+    "risk": "high",
+    "mode": "async"
+   },
+   "forceType": "notify"
+  },
+  {
+   "name": "body is an array",
+   "body": [
+    1,
+    2
+   ],
+   "forceType": null
+  },
+  {
+   "name": "body is a string",
+   "body": "x",
+   "forceType": null
+  },
+  {
+   "name": "body is null",
+   "body": null,
+   "forceType": null
+  }
+ ],
+ "answers": [
+  {
+   "name": "accept allow",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": "allow"
+   }
+  },
+  {
+   "name": "accept second allow via option_ids",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "allow2"
+    ]
+   }
+  },
+  {
+   "name": "accept with a comment",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": "allow",
+    "comment": "ok ghp_abcdefghijklmnopqrstuvwxyz0123456789 ‮"
+   }
+  },
+  {
+   "name": "accept without option",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept"
+   }
+  },
+  {
+   "name": "accept a deny option",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": "deny"
+   }
+  },
+  {
+   "name": "accept unknown option",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": "nope"
+   }
+  },
+  {
+   "name": "accept with numeric option",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": 5
+   }
+  },
+  {
+   "name": "unknown action",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "maybe"
+   }
+  },
+  {
+   "name": "missing action",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {}
+  },
+  {
+   "name": "action not a string",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": 5
+   }
+  },
+  {
+   "name": "decline default deny",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline"
+   }
+  },
+  {
+   "name": "decline specific deny",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "option_id": "deny_stop"
+   }
+  },
+  {
+   "name": "decline unknown option falls back to first deny",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "option_id": "nope"
+   }
+  },
+  {
+   "name": "decline with reason",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "reason": "args"
+   }
+  },
+  {
+   "name": "decline with bad reason",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "reason": "because"
+   }
+  },
+  {
+   "name": "decline with null reason",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "reason": null
+   }
+  },
+  {
+   "name": "decline stop true",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "stop": true
+   }
+  },
+  {
+   "name": "decline stop as a string",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline",
+    "stop": "true"
+   }
+  },
+  {
+   "name": "decline picks a stop option",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "A",
+      "effect": "allow",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "D",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline"
+   }
+  },
+  {
+   "name": "defer",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer"
+   }
+  },
+  {
+   "name": "defer with comment",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer",
+    "comment": "later"
+   }
+  },
+  {
+   "name": "comment too long is cut",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer",
+    "comment": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   }
+  },
+  {
+   "name": "comment not a string",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer",
+    "comment": 5
+   }
+  },
+  {
+   "name": "empty comment is null",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer",
+    "comment": ""
+   }
+  },
+  {
+   "name": "null comment",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer",
+    "comment": null
+   }
+  },
+  {
+   "name": "body is an array",
+   "ask": {
+    "type": "approval",
+    "allow_comment": true,
+    "options": [
+     {
+      "id": "allow",
+      "label": "批准",
+      "effect": "allow",
+      "scope": "once",
+      "style": "primary",
+      "auth": "none"
+     },
+     {
+      "id": "allow2",
+      "label": "Allow 2",
+      "effect": "allow",
+      "scope": "once",
+      "auth": "none"
+     },
+     {
+      "id": "deny",
+      "label": "拒绝",
+      "effect": "deny",
+      "style": "destructive",
+      "auth": "none"
+     },
+     {
+      "id": "deny_stop",
+      "label": "Stop",
+      "effect": "deny",
+      "stop": true,
+      "auth": "none"
+     }
+    ]
+   },
+   "body": [
+    1
+   ]
+  },
+  {
+   "name": "single choice",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "canary"
+    ]
+   }
+  },
+  {
+   "name": "single choice via option_id",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_id": "canary"
+   }
+  },
+  {
+   "name": "comment refused",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "canary"
+    ],
+    "comment": "nobody asked"
+   }
+  },
+  {
+   "name": "comment allowed",
+   "ask": {
+    "type": "choice",
+    "allow_comment": true,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "canary"
+    ],
+    "comment": "先观察 30 分钟"
+   }
+  },
+  {
+   "name": "two options for single",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "staging",
+     "canary"
+    ]
+   }
+  },
+  {
+   "name": "no options",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": []
+   }
+  },
+  {
+   "name": "no option at all",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept"
+   }
+  },
+  {
+   "name": "unknown option",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "prod"
+    ]
+   }
+  },
+  {
+   "name": "duplicate options",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "staging",
+     "staging"
+    ]
+   }
+  },
+  {
+   "name": "numeric option",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     5
+    ]
+   }
+  },
+  {
+   "name": "null option",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     null
+    ]
+   }
+  },
+  {
+   "name": "option_ids not an array falls back to option_id",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": "canary",
+    "option_id": "hold"
+   }
+  },
+  {
+   "name": "decline refused",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "decline"
+   }
+  },
+  {
+   "name": "defer ok",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": false
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "defer"
+   }
+  },
+  {
+   "name": "multi in range",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 2
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "staging",
+     "hold"
+    ]
+   }
+  },
+  {
+   "name": "multi too many",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 2
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "staging",
+     "canary",
+     "hold"
+    ]
+   }
+  },
+  {
+   "name": "multi too few",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 2
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": []
+   }
+  },
+  {
+   "name": "multi duplicates",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": true,
+     "min": 1,
+     "max": 2
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": [
+     "staging",
+     "staging"
+    ]
+   }
+  },
+  {
+   "name": "multi zero allowed",
+   "ask": {
+    "type": "choice",
+    "allow_comment": false,
+    "spec": {
+     "multi": true,
+     "min": 0,
+     "max": 3
+    },
+    "options": [
+     {
+      "id": "staging",
+      "label": "Staging",
+      "auth": "none"
+     },
+     {
+      "id": "canary",
+      "label": "Canary 5%",
+      "auth": "none"
+     },
+     {
+      "id": "hold",
+      "label": "先别部署",
+      "style": "destructive",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept",
+    "option_ids": []
+   }
+  },
+  {
+   "name": "text matches",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "v1.2.3"
+   }
+  },
+  {
+   "name": "text missing",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    }
+   },
+   "body": {
+    "action": "accept"
+   }
+  },
+  {
+   "name": "text wrong format",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "banana"
+   }
+  },
+  {
+   "name": "text too long",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "v10.20.300"
+   }
+  },
+  {
+   "name": "text not a string",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 8,
+      "min_len": 0,
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": 5
+   }
+  },
+  {
+   "name": "text too short",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 10,
+      "min_len": 3
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "ab"
+   }
+  },
+  {
+   "name": "text counts code points",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 10,
+      "min_len": 3
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "😀😀😀"
+   }
+  },
+  {
+   "name": "text is NFC normalised",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 10,
+      "min_len": 3
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "ééé"
+   }
+  },
+  {
+   "name": "text longer in code points than max",
+   "ask": {
+    "type": "text",
+    "allow_comment": false,
+    "spec": {
+     "text": {
+      "max_len": 10,
+      "min_len": 3
+     }
+    }
+   },
+   "body": {
+    "action": "accept",
+    "text": "😀😀😀😀😀😀😀😀😀😀😀"
+   }
+  },
+  {
+   "name": "default max is 200",
+   "ask": {
+    "type": "text",
+    "allow_comment": false
+   },
+   "body": {
+    "action": "accept",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "name": "over the default max",
+   "ask": {
+    "type": "text",
+    "allow_comment": false
+   },
+   "body": {
+    "action": "accept",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "name": "ack",
+   "ask": {
+    "type": "notify",
+    "allow_comment": false,
+    "options": [
+     {
+      "id": "ack",
+      "label": "知道了",
+      "style": "primary",
+      "auth": "none"
+     }
+    ]
+   },
+   "body": {
+    "action": "accept"
+   }
+  },
+  {
+   "name": "ack without options",
+   "ask": {
+    "type": "notify",
+    "allow_comment": false
+   },
+   "body": {
+    "action": "accept"
+   }
+  }
+ ],
+ "cfg": {
+  "defaultTtlSec": 300,
+  "maxTtlSec": 86400,
+  "graceSec": 30
+ }
+}

@@ -2,7 +2,8 @@
 # token of one service account. There is no key to store, leak or rotate.
 #
 # The condition below is the real lock. A job gets credentials only when its token says: this repository (by numeric ID, so a deleted
-# and re-created name does not count), this owner, the "production" environment, the main branch.
+# and re-created name does not count), this owner, the "production" environment, the main branch, and this workflow file (so no other
+# workflow on main that names the environment gets them either).
 
 resource "google_service_account" "deploy" {
   account_id   = "unstick-deploy"
@@ -24,6 +25,9 @@ locals {
       "assertion.repository_id == '${var.github_repository_id}'",
       "assertion.repository_owner_id == '${var.github_repository_owner_id}'",
       "assertion.environment == '${var.deploy_environment}'",
+      var.deploy_ref == ""
+      ? "assertion.workflow_ref.startsWith('${var.github_repository}/.github/workflows/deploy-hub.yml@')"
+      : "assertion.workflow_ref == '${var.github_repository}/.github/workflows/deploy-hub.yml@${var.deploy_ref}'",
     ],
     var.deploy_ref == "" ? [] : ["assertion.ref == '${var.deploy_ref}'"],
   )
@@ -66,11 +70,20 @@ resource "google_project_iam_member" "deploy_kubernetes" {
   member  = "serviceAccount:${google_service_account.deploy.email}"
 }
 
-# ... and read the three secrets it copies into the cluster, each one on its own.
-resource "google_secret_manager_secret_iam_member" "deploy_reads_secrets" {
-  for_each = local.secret_ids
+# ... and read the three secrets it copies into the cluster, each one on its own. Two roles: reading the value (secretAccessor), and
+# looking up which version is the latest (viewer: metadata only, it cannot read a value), because the deploy puts the version numbers
+# on the pods.
+locals {
+  deploy_secret_roles = {
+    for pair in setproduct(keys(local.secret_ids), ["roles/secretmanager.secretAccessor", "roles/secretmanager.viewer"]) :
+    "${pair[0]}/${pair[1]}" => { secret = pair[0], role = pair[1] }
+  }
+}
 
-  secret_id = google_secret_manager_secret.this[each.key].id
-  role      = "roles/secretmanager.secretAccessor"
+resource "google_secret_manager_secret_iam_member" "deploy_reads_secrets" {
+  for_each = local.deploy_secret_roles
+
+  secret_id = google_secret_manager_secret.this[each.value.secret].id
+  role      = each.value.role
   member    = "serviceAccount:${google_service_account.deploy.email}"
 }

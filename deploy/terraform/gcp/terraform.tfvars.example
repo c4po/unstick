@@ -5,6 +5,7 @@ project_id  = "unstick-prod" # the GCP project you created and linked to billing
 domain      = "hub.example.com"
 alert_email = "alerts@example.com"
 
+github_repository          = "c4po/unstick"
 github_repository_id       = "1509356478"
 github_repository_owner_id = "2971935"
 

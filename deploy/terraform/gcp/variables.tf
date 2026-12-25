@@ -32,6 +32,16 @@ variable "alert_email" {
 
 # --- deployment identity (GitHub Actions -> Google Cloud, no long-lived key)
 
+variable "github_repository" {
+  description = "The repository allowed to deploy, as owner/name. Used to pin the workflow FILE (the numeric IDs below pin the repository itself)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
+    error_message = "github_repository is owner/name."
+  }
+}
+
 variable "github_repository_id" {
   description = "Numeric ID of the repository allowed to deploy:  gh api repos/OWNER/REPO --jq .id . Numbers, not the name: a deleted-and-recreated name is a different repository."
   type        = string

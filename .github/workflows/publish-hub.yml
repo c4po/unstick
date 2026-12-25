@@ -27,7 +27,8 @@ concurrency:
 jobs:
   publish:
     name: Build, check, push, sign
-    if: vars.PUBLISH_ENABLED == 'true'
+    # Only from main: the Deploy workflow accepts signatures made by this workflow on main and nothing else.
+    if: vars.PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

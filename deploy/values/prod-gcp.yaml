@@ -30,6 +30,10 @@ apns:
   teamId: M7EFW5NX5H
   topic: com.bonesoul.unstick
 
+# On a brand-new Autopilot cluster the first pod waits for a node to be made, and the migration job's deadline counts from its start.
+migrate:
+  activeDeadlineSeconds: 900
+
 networkPolicy:
   postgres:
     # The address range Cloud SQL's private IP is allocated from: private_services_cidr in deploy/terraform/gcp (CI checks the two agree).

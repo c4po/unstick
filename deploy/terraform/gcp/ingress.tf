@@ -27,6 +27,8 @@ resource "google_certificate_manager_certificate" "hub" {
 
 resource "google_certificate_manager_certificate_map" "hub" {
   name = local.certificate_map_name
+
+  depends_on = [google_project_service.apis]
 }
 
 resource "google_certificate_manager_certificate_map_entry" "hub" {

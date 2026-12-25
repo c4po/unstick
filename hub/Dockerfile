@@ -4,7 +4,7 @@
 # Both base images are pinned by digest (the tag is only a comment for humans); Dependabot proposes new digests.
 # Multi-arch: the builder always runs natively and cross-compiles, so `--platform linux/amd64,linux/arm64` needs no emulation.
 
-FROM --platform=$BUILDPLATFORM golang:1.26@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
 # Never let the Go command fetch another toolchain behind our back: the one in this image is the one that builds.
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 ARG TARGETOS=linux

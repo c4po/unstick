@@ -1,10 +1,22 @@
 # Overlay for GKE (Autopilot): helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f <your values> ...
 #
 # STATUS: CI renders this overlay and validates the standard Kubernetes kinds in it against the Kubernetes schemas. The GKE-specific
-# objects below (Gateway class, GCPBackendPolicy, HealthCheckPolicy) are written from Google's documentation and are NOT validated
-# against a real cluster yet: that happens in phase G5/G6, on the real cloud, and only then is this overlay known to work.
+# objects below (Gateway with its certificate map, GCPBackendPolicy, HealthCheckPolicy, PodMonitoring) are written from Google's
+# documentation and are NOT validated against a real cluster yet: that happens in phase G6, on the real cloud, and only then is this
+# overlay known to work.
 #
-# Placeholders to replace for a real deployment (hub.example.com, unstick-cert, unstick-ip) come from the Terraform for GCP.
+# The names under `gcp:` below are the ones the Terraform in deploy/terraform/gcp creates (see its outputs); hub.example.com is a
+# placeholder for your own host name (deploy/values/prod-gcp.yaml has the official service's).
+
+# Names of objects that exist OUTSIDE the cluster (made by deploy/terraform/gcp). The defaults are the Terraform's defaults.
+gcp:
+  # The reserved global static IP address the Gateway uses.
+  addressName: unstick-ip
+  # The Certificate Manager certificate map (a map of host name -> certificate) the Gateway serves TLS from.
+  certificateMap: unstick-certs
+  # Optional: the name of a Cloud Armor security policy to attach to the backend (empty = none). Terraform makes one when
+  # enable_cloud_armor is true (its output cloud_armor_policy).
+  securityPolicy: ""
 
 hub:
   # Google's external Application Load Balancer appends two entries to X-Forwarded-For: the client's address and its own forwarding
@@ -35,7 +47,9 @@ httpRoute:
 # The overlay's objects are in cloudObjects, not extraObjects: a values file of yours that sets extraObjects would otherwise replace
 # this list and silently remove the Gateway and the 65 s backend timeout.
 cloudObjects:
-  # The global external Application Load Balancer, with a static address and an SSL certificate that already exist.
+  # The global external Application Load Balancer, with a static address and a Certificate Manager certificate map that already exist.
+  # Per Google's documentation the HTTPS listener has NO tls section when the certificate comes from the annotation (and the two ways
+  # to name a certificate, the annotation and tls.certificateRefs, are an error together).
   - |
     apiVersion: gateway.networking.k8s.io/v1
     kind: Gateway
@@ -43,19 +57,17 @@ cloudObjects:
       name: {{ include "unstick.fullname" . }}
       labels:
         {{- include "unstick.labels" . | nindent 8 }}
+      annotations:
+        networking.gke.io/certmap: {{ .Values.gcp.certificateMap | quote }}
     spec:
       gatewayClassName: gke-l7-global-external-managed
       listeners:
         - name: https
           protocol: HTTPS
           port: 443
-          tls:
-            mode: Terminate
-            options:
-              networking.gke.io/pre-shared-certs: unstick-cert
       addresses:
         - type: NamedAddress
-          value: unstick-ip
+          value: {{ .Values.gcp.addressName | quote }}
   # The long-poll lasts up to 50 s: the backend timeout has to be longer (the default, 30 s, would cut every poll).
   - |
     apiVersion: networking.gke.io/v1
@@ -67,6 +79,9 @@ cloudObjects:
     spec:
       default:
         timeoutSec: 65
+        {{- with .Values.gcp.securityPolicy }}
+        securityPolicy: {{ . | quote }}
+        {{- end }}
       targetRef:
         group: ""
         kind: Service
@@ -90,3 +105,22 @@ cloudObjects:
         group: ""
         kind: Service
         name: {{ include "unstick.fullname" . }}
+  # Google Managed Prometheus (on by default in Autopilot) scrapes the hub's metrics port: the alerts in Terraform are written
+  # against these metrics. Needs networkPolicy.metricsFrom to let the collector (namespace gmp-system) reach the port: prod-gcp.yaml does.
+  # (The condition is inside the string: a values file is not a template, only the strings in cloudObjects are.)
+  - |
+    {{- if .Values.metrics.enabled }}
+    apiVersion: monitoring.googleapis.com/v1
+    kind: PodMonitoring
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      selector:
+        matchLabels:
+          {{- include "unstick.selectorLabels" . | nindent 10 }}
+      endpoints:
+        - port: metrics
+          interval: 30s
+    {{- end }}

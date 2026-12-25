@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (which git ignores) and fill in. Nothing here is secret, but it is YOURS: the project, the address, the
+# mailbox. The values below for github_repository_id and github_repository_owner_id are those of the public repository c4po/unstick.
+
+project_id  = "unstick-prod" # the GCP project you created and linked to billing; the ID has to be globally unique
+domain      = "hub.example.com"
+alert_email = "alerts@example.com"
+
+github_repository          = "c4po/unstick"
+github_repository_id       = "1509356478"
+github_repository_owner_id = "2971935"
+
+# Everything below has a default (see variables.tf); uncomment to change.
+# region                = "us-central1"
+# zone                  = "us-central1-a"
+# db_tier               = "db-custom-1-3840"
+# enable_cloud_armor    = false
+# enable_uptime_check   = false # turn on after the DNS record points at the load balancer

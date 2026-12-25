@@ -23,6 +23,8 @@ declare -A sets=(
   [base]="-f $chart/ci/render.yaml"
   [gcp]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml"
   [gcp-user]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml -f $chart/ci/user-extra.yaml"
+  # the official service: exactly what the deploy workflow renders (the image digest is the only thing it adds)
+  [prod-gcp]="-f $chart/values-gcp.yaml -f ../values/prod-gcp.yaml --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000"
   [aws]="-f $chart/values-aws.yaml -f $chart/ci/render.yaml"
   [all-options]="-f $chart/ci/render-all-options.yaml"
 )
@@ -34,11 +36,12 @@ for name in "${!sets[@]}"; do
   echo "ok - lint and render: $name"
 done
 
-# --- 2. schemas. The GKE-specific kinds have no published schema: they are skipped here and only a real cluster can check them.
+# --- 2. schemas. The GKE-specific kinds (and Google Managed Prometheus' PodMonitoring) have no published schema: they are skipped here
+# and only a real cluster can check them.
 "${kubeconform[@]}" -strict -summary -kubernetes-version 1.32.0 \
   -schema-location default \
   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-  -skip GCPBackendPolicy,HealthCheckPolicy \
+  -skip GCPBackendPolicy,HealthCheckPolicy,PodMonitoring \
   "$out"/*.yaml || fail "a rendered manifest does not match the Kubernetes schemas"
 echo "ok - schemas"
 
@@ -60,6 +63,7 @@ expect_fail "ingress.host" "${base[@]}" --set ingress.enabled=true
 expect_fail "httpRoute.parentRefs" "${base[@]}" --set httpRoute.enabled=true
 expect_fail "registration" "${base[@]}" --set hub.registration=maybe # the values schema
 expect_fail "digest" "${base[@]}" --set image.digest=latest # the values schema
+expect_fail "certificateMap" -f "$chart/values-gcp.yaml" "${base[@]}" --set gcp.certificateMap= # the values schema
 expect_fail "latest" "${base[@]}" --set image.tag=latest
 expect_fail "not both" "${base[@]}" --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000
 # these must NOT be refused
@@ -95,6 +99,35 @@ has_after gcp 'name: HUB_TRUSTED_PROXY_HOPS' 'value: "2"'
 has_after gcp 'name: HUB_IDLE_TIMEOUT_SEC' 'value: "620"' # the load balancer reuses its backend connections for 600 s
 has gcp 'terminationGracePeriodSeconds: 65' # HUB_DRAIN_SEC 25 + 40
 has gcp 'memory: 192Mi'
+# TLS comes from a Certificate Manager certificate map named by an annotation, and the listener has no tls section (Google: using both
+# the annotation and tls.certificateRefs is an error). The old pre-shared certificate is gone.
+has gcp 'networking.gke.io/certmap: "unstick-certs"'
+has gcp 'value: "unstick-ip"'
+lacks gcp 'pre-shared-certs'
+lacks gcp '^ *tls:'
+# Cloud Armor is off unless a policy is named; naming one attaches it to the backend
+lacks gcp 'securityPolicy'
+"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set gcp.securityPolicy=unstick-armor >"$out/gcp-armor.yaml"
+has gcp-armor 'securityPolicy: "unstick-armor"'
+# Managed Prometheus scrapes the metrics port (the alerts in Terraform depend on it), and not when metrics are off
+has gcp 'kind: PodMonitoring'
+has_after gcp 'endpoints:' '- port: metrics'
+"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set metrics.enabled=false >"$out/gcp-nometrics.yaml"
+lacks gcp-nometrics 'kind: PodMonitoring'
+has gcp-nometrics 'kind: Gateway'
+# the deploy workflow puts the secrets' version numbers on the pods, so that a new secret version rolls them (they read it at start)
+"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set-string podAnnotations.secretVersions=unstick-db-3_unstick-apns-1 >"$out/gcp-annotated.yaml"
+has gcp-annotated 'secretVersions: unstick-db-3_unstick-apns-1'
+# the official service: its own host name, Apple identifiers, the database range and the metrics collector's namespace
+has prod-gcp 'unstick.bonesoul.com'
+has_after prod-gcp 'name: HUB_PUBLIC_URL' 'value: "https://unstick.bonesoul.com"'
+has_after prod-gcp 'name: HUB_LANG' 'value: "en"'
+has prod-gcp 'cidr: 10.40.0.0/20'
+has prod-gcp 'kubernetes.io/metadata.name: gmp-system'
+has prod-gcp 'kind: PodMonitoring'
+has prod-gcp 'activeDeadlineSeconds: 900'
+has prod-gcp '@sha256:'
+lacks prod-gcp 'hub.example.com'
 has_after base 'name: HUB_IDLE_TIMEOUT_SEC' 'value: "65"'
 has aws 'kind: Ingress'
 has aws 'idle_timeout.timeout_seconds=60' # below the hub's keep-alive (65 s), above its 50 s long-poll

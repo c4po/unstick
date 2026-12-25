@@ -164,6 +164,25 @@ jobs:
           helm version --short
           deploy/helm/test/render-test.sh
 
+  terraform:
+    name: Terraform for GCP (format, validate, lint, names the chart and workflows rely on)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.x
+          terraform_wrapper: false # the wrapper would capture the output of every terraform command
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.60.0
+      # No credentials and no state: init without a backend, validate against the providers' schemas. Nothing is planned or applied.
+      - name: Check
+        run: deploy/terraform/gcp/check.sh
+
   kubernetes:
     name: Container image and Kubernetes (kind - two replicas, rolling upgrade, pod loss)
     runs-on: ubuntu-24.04
@@ -292,7 +311,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [go-hub, go-acceptance, public-check, lint, helm, kubernetes, ios]
+    needs: [go-hub, go-acceptance, public-check, lint, helm, terraform, kubernetes, ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job must have succeeded
@@ -302,6 +321,7 @@ jobs:
           PUBLIC_CHECK: ${{ needs.public-check.result }}
           LINT: ${{ needs.lint.result }}
           HELM: ${{ needs.helm.result }}
+          TERRAFORM: ${{ needs.terraform.result }}
           KUBERNETES: ${{ needs.kubernetes.result }}
           IOS: ${{ needs.ios.result }}
         run: |
@@ -312,6 +332,7 @@ jobs:
           require public-check "$PUBLIC_CHECK"
           require lint "$LINT"
           require helm "$HELM"
+          require terraform "$TERRAFORM"
           require kubernetes "$KUBERNETES"
           # GitHub's macOS arm64 runners are sometimes unavailable and the job is cancelled after ~15 minutes without running a
           # single step. That is not a test failure, so it must not block a merge forever, but it must not pass silently either.

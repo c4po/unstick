@@ -48,6 +48,14 @@
       }
     },
     "extraObjects": { "type": "array" },
-    "cloudObjects": { "type": "array" }
+    "cloudObjects": { "type": "array" },
+    "gcp": {
+      "type": "object",
+      "properties": {
+        "addressName": { "type": "string", "minLength": 1 },
+        "certificateMap": { "type": "string", "minLength": 1 },
+        "securityPolicy": { "type": "string" }
+      }
+    }
   }
 }

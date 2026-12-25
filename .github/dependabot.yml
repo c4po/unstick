@@ -1,4 +1,5 @@
-# Weekly pull requests that bump the pinned GitHub Actions, the Go dependencies and the digests of the hub image's base images.
+# Weekly pull requests that bump the pinned GitHub Actions, the Go dependencies, the digests of the hub image's base images and the
+# Terraform providers (the version constraints and .terraform.lock.hcl).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,5 +12,9 @@ updates:
       interval: weekly
   - package-ecosystem: docker
     directory: /hub
+    schedule:
+      interval: weekly
+  - package-ecosystem: terraform
+    directory: /deploy/terraform/gcp
     schedule:
       interval: weekly

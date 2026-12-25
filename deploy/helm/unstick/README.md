@@ -61,10 +61,10 @@ The `LISTEN` connection has to go straight to Postgres, not through a transactio
 
 | File | For | State |
 |---|---|---|
-| `values-gcp.yaml` | GKE (Autopilot): Gateway API Gateway + HTTPRoute (the Gateway is named after the release), `GCPBackendPolicy` (timeout 65 s), `HealthCheckPolicy` (`/readyz`), 2 proxy hops, hub keep-alive 620 s, memory request = limit (Autopilot sets limits equal to requests) | rendered and schema-checked in CI for the standard kinds; the GKE-specific objects are written from Google's documentation and **not yet checked on a real cluster** |
+| `values-gcp.yaml` | GKE (Autopilot): Gateway API Gateway + HTTPRoute (the Gateway is named after the release; TLS from a Certificate Manager certificate map named by `gcp.certificateMap`, address `gcp.addressName`), `GCPBackendPolicy` (timeout 65 s; a Cloud Armor policy if `gcp.securityPolicy` is set), `HealthCheckPolicy` (`/readyz`), a Google Managed Prometheus `PodMonitoring` for the metrics port, 2 proxy hops, hub keep-alive 620 s, memory request = limit (Autopilot sets limits equal to requests). The objects it names are made by `deploy/terraform/gcp`; the official service's values are `deploy/values/prod-gcp.yaml` | rendered and schema-checked in CI for the standard kinds; the GKE-specific objects are written from Google's documentation and **not yet checked on a real cluster** |
 | `values-aws.yaml` | EKS + AWS Load Balancer Controller: Ingress with ALB annotations (idle timeout 60 s, health check `/readyz`), 1 proxy hop. Label the namespace `elbv2.k8s.aws/pod-readiness-gate-inject=enabled` **before** installing, so that a rolling update waits until the load balancer has registered the new pods | rendered and schema-checked in CI; nothing has run on AWS |
 
-The hostnames, certificate names and the certificate ARN in them are placeholders (`hub.example.com`, ...).
+The host names and the AWS certificate ARN in them are placeholders (`hub.example.com`, ...). `gcp.addressName` and `gcp.certificateMap` default to the names `deploy/terraform/gcp` creates (CI checks that they agree).
 
 ## Tests
 

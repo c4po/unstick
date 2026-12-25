@@ -8,6 +8,15 @@
 *.db-*
 data/
 
+# Terraform: state, plans and your own variable values never; the provider lock file (.terraform.lock.hcl) and the .example file are committed
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+crash.log
+terraform.tfvars
+*.auto.tfvars
+
 # dependencies / build output
 node_modules/
 .DS_Store

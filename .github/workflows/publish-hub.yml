@@ -1,0 +1,96 @@
+name: Publish hub image
+
+# Builds the hub image, checks it, pushes it to the GitHub container registry as  ghcr.io/<owner>/<repo>/hub:sha-<commit>  and signs it
+# (cosign, keyless: the signature says "this exact workflow of this repository built it"). The digest it prints is what the Deploy
+# workflow takes. Nothing here touches the cloud.
+#
+# It stays OFF until the repository variable PUBLISH_ENABLED is "true" (Settings > Secrets and variables > Actions > Variables).
+# It then runs by itself after a change to hub/ lands on main, or by hand with "Run workflow".
+#
+# One manual step after the FIRST push: the package is created private. Make it public (GitHub: your profile or organization >
+# Packages > hub > Package settings > Change visibility), or the cluster cannot pull it. The Deploy workflow checks this first.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hub/**"
+      - ".github/workflows/publish-hub.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-hub
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, check, push, sign
+    if: vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io with the job's own token
+      id-token: write # the keyless signature: GitHub vouches for this job to Sigstore
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The base images come from public registries that now and then refuse a pull for a moment: try a few times (as CI does).
+      - name: Build the image (amd64)
+        run: |
+          for try in 1 2 3; do
+            docker build --tag unstick-hub:publish --build-arg REVISION="$GITHUB_SHA" hub && exit 0
+            echo "build failed (try $try); waiting"
+            sleep $((try * 10))
+          done
+          exit 1
+      - name: What must be true of the image
+        run: hub/scripts/check-image.sh unstick-hub:publish "$GITHUB_SHA"
+      - name: Push
+        id: push
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=${GITHUB_REPOSITORY,,} # registry names are lower case
+          image="ghcr.io/$repo/hub"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag unstick-hub:publish "$image:sha-$GITHUB_SHA"
+          out=$(docker push "$image:sha-$GITHUB_SHA")
+          echo "$out"
+          digest=$(grep -oE 'digest: sha256:[a-f0-9]{64}' <<<"$out" | head -n 1 | cut -d' ' -f2)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::could not read the pushed digest"; exit 1; }
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign, and verify the signature the way the Deploy workflow will
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$IMAGE@$DIGEST"
+          # The identity is this workflow, on main. deploy-hub.yml asks for exactly this.
+          cosign verify \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-hub.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE@$DIGEST" >/dev/null
+          echo "signed and verified: $IMAGE@$DIGEST"
+      - name: Say what was published
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Hub image published"
+            echo
+            echo "- Image: \`$IMAGE@$DIGEST\`"
+            echo "- Tag: \`sha-$GITHUB_SHA\`"
+            echo "- To deploy it: run the **Deploy hub** workflow with the digest \`$DIGEST\`."
+            echo "- First push? Make the package public, or the cluster cannot pull it."
+          } >> "$GITHUB_STEP_SUMMARY"

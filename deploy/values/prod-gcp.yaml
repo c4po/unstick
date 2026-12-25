@@ -1,0 +1,43 @@
+# The official hosted service on GKE. Used by the deploy workflow (.github/workflows/deploy-hub.yml) together with the cloud overlay:
+#   helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f deploy/values/prod-gcp.yaml \
+#     --set image.digest=sha256:...
+# Nothing secret is in this file: it only NAMES the Kubernetes Secrets the deploy workflow fills from Secret Manager (see
+# deploy/terraform/gcp/README.md). The image is not here on purpose: a deployment must name what it runs, and the workflow passes the digest.
+#
+# Self-hosting on GKE: copy this file, change the host name, the Apple identifiers and the database range.
+
+hub:
+  publicUrl: https://unstick.bonesoul.com
+  lang: en
+  # Invitation-only sign-up: the code is in the Secret registerToken names, and goes into the App Review notes.
+  registration: open
+
+httpRoute:
+  hostnames:
+    - unstick.bonesoul.com
+
+database:
+  existingSecret: unstick-db
+  key: url
+registerToken:
+  existingSecret: unstick-register
+  key: token
+apns:
+  existingSecret: unstick-apns
+  key: AuthKey.p8
+  # The production key (the sandbox key is only for development builds). Key id, team id and the app's bundle id are not secrets.
+  keyId: 9SB5ZP3QLH
+  teamId: M7EFW5NX5H
+  topic: com.bonesoul.unstick
+
+networkPolicy:
+  postgres:
+    # The address range Cloud SQL's private IP is allocated from: private_services_cidr in deploy/terraform/gcp (CI checks the two agree).
+    to:
+      - ipBlock:
+          cidr: 10.40.0.0/20
+  # Google Managed Prometheus' collector runs in this namespace.
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gmp-system

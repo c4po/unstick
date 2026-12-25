@@ -47,7 +47,9 @@ secret_copy() { # secret_copy <id in locals.tf> <section of the values file>
   source=$(awk -v key="$id" '/secret_ids *= *\{/{f=1} f&&$1==key{gsub(/"/,"",$3); print $3; exit}' locals.tf)
   name=$(prod_value "$section" existingSecret)
   key=$(prod_value "$section" key)
-  [ -n "$source" ] && [ -n "$name" ] && [ -n "$key" ] || fail "secret $id: could not read the names from locals.tf and $prod (section $section)"
+  if [ -z "$source" ] || [ -z "$name" ] || [ -z "$key" ]; then
+    fail "secret $id: could not read the names from locals.tf and $prod (section $section)"
+  fi
   grep -qE "^[[:space:]]*copy $source $name ${key//./\\.}\$" "$deploy_wf" ||
     fail "the deploy workflow has no line 'copy $source $name $key' (Secret Manager $source -> Kubernetes Secret $name, key $key)"
   echo "ok - the deploy workflow copies $source -> Kubernetes Secret $name ($key)"

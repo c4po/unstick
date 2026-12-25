@@ -52,7 +52,8 @@ pull() { # the registry sometimes refuses an anonymous pull for a moment
 echo "== cluster"
 kind create cluster --name "$CLUSTER" --config deploy/helm/test/kind-config.yaml --wait 180s
 pull postgres:17
-kind load docker-image "$IMAGE" postgres:17 --name "$CLUSTER"
+pull busybox:1.37 # the network policy test runs a client pod from it
+kind load docker-image "$IMAGE" postgres:17 busybox:1.37 --name "$CLUSTER"
 
 echo "== database"
 password=$(openssl rand -hex 16)
@@ -66,6 +67,8 @@ kubectl create namespace "$NS"
 kubectl label namespace "$NS" pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=latest
 kubectl -n "$NS" create secret generic unstick-db \
   --from-literal=url="postgres://postgres:${password}@postgres.unstick-db.svc.cluster.local:5432/unstick?sslmode=disable"
+# A throw-away Apple push key for test 6: generated here, straight into the Secret, never on disk and never from a real account.
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | kubectl -n "$NS" create secret generic unstick-apns --from-file=AuthKey.p8=/dev/stdin
 helm upgrade --install "$RELEASE" "$CHART" --namespace "$NS" --values "$VALUES" \
   --set image.repository="$repo" --set image.tag="$tag" --wait --timeout 5m
 

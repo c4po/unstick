@@ -33,19 +33,23 @@ HTTPRoute lacks its host or Gateway. `hub.allowOpenSignup=true` exists for throw
 | Object | Notes |
 |---|---|
 | Deployment | 2 replicas; rolling update with `maxUnavailable: 0`; the container runs as uid 65532 with a read-only root file system, no capabilities, seccomp `RuntimeDefault` (valid under the *restricted* Pod Security level); probes `/healthz` (started, live) and `/readyz` (ready); replicas spread over nodes and zones, best effort |
-| migration Job | Helm `pre-install` + `pre-upgrade` hook running `unstick-hub migrate`; pods start with `HUB_AUTO_MIGRATE=0`. Migrations are forward-only and each one must work for the previous version's pods too (old and new pods overlap during a rollout), so `helm rollback` never needs a database restore |
+| migration Job | Helm `pre-install` + `pre-upgrade` hook running `unstick-hub migrate`; pods start with `HUB_AUTO_MIGRATE=0`. Migrations are forward-only and each one must work for the previous version's pods too (old and new pods overlap during a rollout), so `helm rollback` should not need a database restore. That is a convention of this repository, **not yet covered by a test** |
 | Service | ClusterIP, port 80 |
 | PodDisruptionBudget | `minAvailable: 1`, rendered only when two replicas can exist |
 | HorizontalPodAutoscaler | off by default; scale-in is slow because it ends the long-polls of the pods that leave |
-| NetworkPolicy | egress only to DNS, the database port and Apple's push servers (`17.0.0.0/8`, port 443); ingress to the API port, and to the metrics port only from `networkPolicy.metricsFrom`. The cluster has to enforce NetworkPolicy |
+| NetworkPolicy | egress to DNS (kube-dns), TCP 5432 to `networkPolicy.postgres.to` (**left empty, any address**: set it to the database's range) and Apple's push servers (`17.0.0.0/8`, port 443); ingress to the API port from `networkPolicy.ingressFrom` (empty = anyone) and to the metrics port only from `networkPolicy.metricsFrom`. The cluster's network plugin has to enforce NetworkPolicy (the chart cannot tell). The migration Job of a *first* install runs before the policy exists (it is not a hook): in a namespace that denies all egress by default, allow DNS and the database for that one run |
 | Ingress / HTTPRoute | off by default; the overlays turn one on |
-| `extraObjects` | any more manifests, rendered as they are (strings are templated): the objects only one cloud has |
+| `cloudObjects`, `extraObjects` | more manifests, rendered as they are (strings are templated). The overlays put the objects only one cloud has in `cloudObjects`; `extraObjects` is yours: a values file of yours that sets it does not remove what the overlay added |
 
 ### Shutdown and the grace period
 
 On SIGTERM the hub fails `/readyz`, keeps serving for `hub.drainSec` (default 10 s) so the load balancer stops choosing it, ends every
 long-poll (clients simply poll again, on another pod), then stops. `terminationGracePeriodSeconds` is derived: `drainSec + 40`.
-The load balancer's backend / idle timeout must be **longer than the 50 s long-poll** (the overlays use 65 s).
+The load balancer's response timeout must be **longer than the 50 s long-poll**, and the hub's keep-alive (`hub.idleTimeoutSec`, default 65 s) longer than the
+load balancer's idle timeout toward the hub: an AWS ALB's is 60 s by default (the AWS overlay keeps it at 60 and the hub's default), Google's external
+Application Load Balancer keeps backend connections for 600 s, so the GCP overlay sets `hub.idleTimeoutSec: 620`. The overlays set `drainSec: 25`, more
+than the default, for the time a load balancer's health checks need to notice (a first guess; measure it in G6). The figures are from the providers'
+documentation, not yet seen on a real load balancer.
 
 ### Database connections
 
@@ -57,8 +61,8 @@ The `LISTEN` connection has to go straight to Postgres, not through a transactio
 
 | File | For | State |
 |---|---|---|
-| `values-gcp.yaml` | GKE (Autopilot): Gateway API Gateway + HTTPRoute, `GCPBackendPolicy` (timeout 65 s), `HealthCheckPolicy` (`/readyz`), 2 proxy hops | rendered and schema-checked in CI for the standard kinds; the GKE-specific objects are written from Google's documentation and **not yet checked on a real cluster** |
-| `values-aws.yaml` | EKS + AWS Load Balancer Controller: Ingress with ALB annotations (idle timeout 65 s, health check `/readyz`), 1 proxy hop | rendered and schema-checked in CI; nothing has run on AWS |
+| `values-gcp.yaml` | GKE (Autopilot): Gateway API Gateway + HTTPRoute (the Gateway is named after the release), `GCPBackendPolicy` (timeout 65 s), `HealthCheckPolicy` (`/readyz`), 2 proxy hops, hub keep-alive 620 s, memory request = limit (Autopilot sets limits equal to requests) | rendered and schema-checked in CI for the standard kinds; the GKE-specific objects are written from Google's documentation and **not yet checked on a real cluster** |
+| `values-aws.yaml` | EKS + AWS Load Balancer Controller: Ingress with ALB annotations (idle timeout 60 s, health check `/readyz`), 1 proxy hop. Label the namespace `elbv2.k8s.aws/pod-readiness-gate-inject=enabled` **before** installing, so that a rolling update waits until the load balancer has registered the new pods | rendered and schema-checked in CI; nothing has run on AWS |
 
 The hostnames, certificate names and the certificate ARN in them are placeholders (`hub.example.com`, ...).
 
@@ -73,5 +77,7 @@ deploy/helm/test/kind-test.sh                                                   
 `render-test.sh` needs no cluster. `kind-test.sh` builds a two-worker kind cluster with a throw-away PostgreSQL and checks, through
 a NodePort Service balanced by kube-proxy (`smoke.mjs`): two ready replicas under the *restricted* level; an answer on one replica
 ending a long-poll held on the other; a rolling upgrade (with its migration job) during which no request fails and an open ask and
-long-poll survive; deleting a pod and killing one without warning; the disruption budget refusing to evict the last ready replica.
+long-poll survive (and the pods really were replaced); deleting a pod and killing one without warning; the disruption budget refusing to evict the last
+ready replica; the Apple push key mounted from a Secret (a generated throw-away key) and read by the hub; and, from a pod in another namespace, the
+API port reachable and the metrics port blocked by the NetworkPolicy.
 CI runs all three (jobs `helm` and `kubernetes`).

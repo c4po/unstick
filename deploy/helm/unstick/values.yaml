@@ -36,6 +36,10 @@ hub:
   # HUB_DRAIN_SEC: after SIGTERM the pod fails /readyz and keeps serving for this long, so the load balancer stops using it before any
   # connection is closed. terminationGracePeriodSeconds is derived from it (drain + 20 s shutdown + 20 s margin).
   drainSec: 10
+  # HUB_IDLE_TIMEOUT_SEC: how long the hub keeps an idle client connection. It has to be LONGER than the load balancer's idle time for
+  # its reused connections, or the load balancer sends a request into a connection the hub just closed (a sporadic 502). The default
+  # suits a load balancer that idles out at 60 s; the overlays set the right value for theirs.
+  idleTimeoutSec: 65
   # HUB_DB_MAX_CONNS per replica (plus one LISTEN connection). Keep  replicas x (this + 1)  below the database's max_connections,
   # counting the largest replica count the autoscaler may reach and a migration in progress.
   dbMaxConns: 10
@@ -86,8 +90,12 @@ httpRoute: # Gateway API HTTPRoute
   enabled: false
   hostnames: []
   parentRefs: [] # the Gateway(s) to attach to
-# More manifests, rendered as they are (strings are templated first). For the objects only one cloud has.
+# More manifests, rendered as they are (strings are templated first): yours.
 extraObjects: []
+# The same, but owned by the cloud overlay (the load balancer objects it needs). Do not set it in your own values file: a list in a
+# later values file REPLACES the list of an earlier one, so setting this (or anything under the same name) there would drop the
+# overlay's objects without a warning. Put your own objects in extraObjects.
+cloudObjects: []
 
 resources:
   requests:
@@ -142,6 +150,7 @@ networkPolicy:
 
 # The migration job (a Helm pre-install / pre-upgrade hook that runs `unstick-hub migrate` before any new pod starts).
 migrate:
+  podAnnotations: {} # for example a mesh sidecar switch; the job otherwise follows nodeSelector, tolerations, affinity and priorityClassName above
   backoffLimit: 2
   activeDeadlineSeconds: 300
   resources:

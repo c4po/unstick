@@ -5,8 +5,12 @@
 //   2. an answer given on one replica ends a long-poll held on the OTHER replica at once;
 //   3. a rolling upgrade (which runs the migration job first) serves every request, and an ask and its long-poll live through it;
 //   4. deleting a pod loses nothing, and so does killing one without warning;
-//   5. the disruption budget refuses to evict the last ready replica.
-import test from 'node:test';
+//   5. the disruption budget refuses to evict the last ready replica;
+//   6. the Apple push key from a Secret is mounted and read by the hub (a key it cannot parse stops it from starting);
+//   7. the network policy lets the API port in and keeps the metrics port closed to other pods.
+// A failing test must not leave a background probe running: every helper that loops is stopped in a finally block, and the process
+// is forced to exit shortly after the last test, so that kind-test.sh always reaches its clean-up.
+import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { execFile, spawn } from 'node:child_process';
@@ -34,6 +38,13 @@ const until = async (what, fn, ms = 60000, every = 500) => {
   }
 };
 const log = (...a) => console.log('   ', ...a);
+let failed = false;
+afterEach((t) => {
+  if (!t.passed) failed = true;
+});
+after(() => {
+  setTimeout(() => process.exit(failed ? 1 : 0), 3000).unref(); // a forgotten background loop must not keep the process (and the cluster) alive
+});
 
 // ---- HTTP: a new connection per request, so kube-proxy chooses a pod every time
 function request(base, method, path, { agent, device, body, timeoutMs = 70000 } = {}) {
@@ -94,6 +105,7 @@ async function hubPods() {
   const { stdout } = await kubectl('get', 'pods', '-l', `app.kubernetes.io/instance=${RELEASE},app.kubernetes.io/component=hub`, '-o', 'json');
   return JSON.parse(stdout).items.map((p) => ({
     name: p.metadata.name,
+    ip: p.status.podIP,
     terminating: Boolean(p.metadata.deletionTimestamp),
     ready: !p.metadata.deletionTimestamp && (p.status.conditions ?? []).some((c) => c.type === 'Ready' && c.status === 'True'),
   }));
@@ -104,6 +116,11 @@ const settled = (n = 2, ms = 180000) =>
     const pods = await hubPods();
     return pods.length === n && pods.every((p) => p.ready) && pods;
   }, ms, 1000);
+
+/** helm upgrade of the release with the test values and the image under test; `extra` are more helm flags. */
+const upgrade = (...extra) =>
+  sh('helm', ['upgrade', RELEASE, env('CHART'), '--namespace', NS, '--values', env('VALUES'), '--set', `image.repository=${env('IMAGE_REPO')}`,
+    '--set', `image.tag=${env('IMAGE_TAG')}`, ...extra, '--wait', '--timeout', '5m'], { maxBuffer: 1 << 24 });
 
 function forward(pod, localPort, remotePort = 8080) {
   const child = spawn('kubectl', ['--namespace', NS, 'port-forward', `pod/${pod}`, `${localPort}:${remotePort}`], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -142,8 +159,9 @@ function startProbe(everyMs = 150) {
 /** Holds a long-poll on an ask and starts another the moment one ends, until the ask is answered (what the CLI does). */
 function startPoller(acct, id, waiter) {
   const r = { polls: [], errors: [], final: null };
+  let stopped = false;
   const done = (async () => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 200 && !stopped; i++) {
       const t = Date.now();
       try {
         const res = await readAsk(acct, id, `?wait=50&waiter=${waiter}`);
@@ -161,7 +179,7 @@ function startPoller(acct, id, waiter) {
       }
     }
   })();
-  return { result: r, done };
+  return { result: r, done, stop: () => { stopped = true; } }; // an open poll still ends by itself within 50 s
 }
 
 // ================================================================================================================================
@@ -217,30 +235,33 @@ test('2. an answer given on one replica ends a long-poll held on the other one a
 });
 
 test('3. a rolling upgrade serves every request and an ask and its long-poll live through it', { timeout: 600000 }, async () => {
-  await settled(2);
+  const before = (await settled(2)).map((p) => p.name);
   const acct = await newAccount();
   const id = await createAsk(acct);
   const probe = startProbe();
   const poller = startPoller(acct, id, 'smoke-roll');
-  await sleep(2000);
+  try {
+    await sleep(2000);
+    const t0 = Date.now();
+    // new pod template (an annotation) => a rolling update; the chart's pre-upgrade hook migrates the database first
+    await upgrade('--set-string', `podAnnotations.rollout=${Date.now()}`);
+    log(`helm upgrade returned after ${Math.round((Date.now() - t0) / 1000)} s`);
+    const now = (await settled(2)).map((p) => p.name);
+    assert.ok(now.every((n) => !before.includes(n)), `the upgrade did not replace the pods (before: ${before}, after: ${now}): nothing was tested`);
 
-  const rollout = String(Date.now());
-  const t0 = Date.now();
-  // new pod template (an annotation) => a rolling update; the chart's pre-upgrade hook migrates the database first
-  await sh('helm', ['upgrade', RELEASE, env('CHART'), '--namespace', NS, '--values', env('VALUES'), '--set', `image.repository=${env('IMAGE_REPO')}`,
-    '--set', `image.tag=${env('IMAGE_TAG')}`, '--set-string', `podAnnotations.rollout=${rollout}`, '--wait', '--timeout', '5m'], { maxBuffer: 1 << 24 });
-  log(`helm upgrade returned after ${Math.round((Date.now() - t0) / 1000)} s`);
-  await settled(2);
-
-  await answer(acct, id); // the ask was created before the upgrade: it has to be there, and answerable
-  await poller.done;
-  const p = await probe.stop();
-  log(`${p.total} probe requests during the upgrade, ${p.failures.length} failed`);
-  const early = poller.result.polls.filter((x) => x.ask === 'pending' && x.ms < 45000).length;
-  log(`${poller.result.polls.length} long-polls; ${early} ended early with the ask still pending (their replica went away; the client polled again)`);
-  assert.deepEqual(p.failures, [], 'requests failed during the rolling upgrade');
-  assert.deepEqual(poller.result.errors, [], 'the long-polling client saw errors during the rolling upgrade');
-  assert.equal(poller.result.final, 'answered');
+    await answer(acct, id); // the ask was created before the upgrade: it has to be there, and answerable
+    await poller.done;
+    const p = await probe.stop();
+    log(`${p.total} probe requests during the upgrade, ${p.failures.length} failed`);
+    const early = poller.result.polls.filter((x) => x.ask === 'pending' && x.ms < 45000).length;
+    log(`${poller.result.polls.length} long-polls; ${early} ended early with the ask still pending (their replica went away; the client polled again)`);
+    assert.deepEqual(p.failures, [], 'requests failed during the rolling upgrade');
+    assert.deepEqual(poller.result.errors, [], 'the long-polling client saw errors during the rolling upgrade');
+    assert.equal(poller.result.final, 'answered');
+  } finally {
+    poller.stop();
+    await probe.stop();
+  }
 });
 
 test('4. deleting a pod loses nothing, and neither does killing one without warning', { timeout: 600000 }, async () => {
@@ -250,25 +271,35 @@ test('4. deleting a pod loses nothing, and neither does killing one without warn
 
   // (a) an ordinary delete: the pod drains first, so not one request may fail
   const probe = startProbe();
-  const [victim] = await hubPods();
-  await kubectl('delete', 'pod', victim.name, '--wait=true');
-  const pods = await settled(2);
-  const p = await probe.stop();
-  log(`graceful delete of ${victim.name}: ${p.total} probe requests, ${p.failures.length} failed`);
-  assert.deepEqual(p.failures, [], 'requests failed while a pod was being deleted');
+  let pods;
+  try {
+    const [victim] = await hubPods();
+    await kubectl('delete', 'pod', victim.name, '--wait=true');
+    pods = await settled(2);
+    const p = await probe.stop();
+    log(`graceful delete of ${victim.name}: ${p.total} probe requests, ${p.failures.length} failed`);
+    assert.deepEqual(p.failures, [], 'requests failed while a pod was being deleted');
+  } finally {
+    await probe.stop();
+  }
 
   // (b) SIGKILL-like: a poll is open on that very pod when it dies. The client sees an error; then everything has to work again
   const doomed = pods[0];
   const fwd = await forward(doomed.name, 18083);
-  const inFlight = readAsk(acct, id, '?wait=50&waiter=smoke-kill', fwd.base).then((r) => `HTTP ${r.status}`, (e) => `error: ${e.message}`);
-  await sleep(1500);
-  await kubectl('delete', 'pod', doomed.name, '--grace-period=0', '--force', '--wait=false');
-  log(`force-killed ${doomed.name}; the poll that was open on it ended with: ${await inFlight}`);
-  fwd.stop();
+  try {
+    const inFlight = readAsk(acct, id, '?wait=50&waiter=smoke-kill', fwd.base).then((r) => `HTTP ${r.status}`, (e) => `error: ${e.message}`);
+    await sleep(1500);
+    await kubectl('delete', 'pod', doomed.name, '--grace-period=0', '--force', '--wait=false');
+    log(`force-killed ${doomed.name}; the poll that was open on it ended with: ${await inFlight}`);
+  } finally {
+    fwd.stop();
+  }
   await until('the service answers again', async () => (await request(BASE, 'GET', '/readyz', { timeoutMs: 3000 })).status === 200, 30000);
-  // the same client id takes its poll over on another replica at once (its claim did not outlive the pod's connection)
+  // The poller (same waiter id) continues on another replica. A claim by the SAME id is always taken over, so this shows that the ask
+  // survived the crash and can be polled again; it does not show how fast the dead pod's own claim expires (that is tested in the hub's
+  // Go tests).
   const again = await readAsk(acct, id, '?wait=1&waiter=smoke-kill');
-  assert.equal(again.status, 200, `the poller could not take over after the crash: ${again.text}`);
+  assert.equal(again.status, 200, `the poller could not continue after the crash: ${again.text}`);
   assert.equal(again.body.status, 'pending');
   await settled(2);
   await answer(acct, id);
@@ -288,11 +319,56 @@ test('5. the disruption budget refuses to evict the last ready replica', { timeo
       p.on('exit', (code) => resolve({ code, out }));
       p.stdin.end(body);
     });
-  const first = await evict(a.name);
-  assert.equal(first.code, 0, `the first eviction should be allowed: ${first.out}`);
+  // the budget's status may still be catching up with the pods the previous test replaced: ask again until it allows one
+  const first = await until('the first eviction is allowed', async () => {
+    const r = await evict(a.name);
+    return r.code === 0 ? r : false;
+  }, 60000, 2000);
+  assert.equal(first.code, 0);
   const second = await evict(b.name); // the replacement is not ready yet, so this would leave nothing
   assert.notEqual(second.code, 0, 'the second eviction should have been refused');
   assert.match(second.out, /disruption budget/i, second.out);
   log('second eviction refused:', second.out.trim().slice(0, 120));
   await settled(2);
+});
+
+test('6. the Apple push key from a Secret is mounted and read by the hub', { timeout: 600000 }, async () => {
+  await settled(2);
+  // kind-test.sh created the Secret unstick-apns with a key it generated (P-256, PKCS#8, the form Apple's .p8 files have). The hub reads
+  // the key when it starts, and refuses to start with one it cannot use, so ready pods that name the apns channel prove the whole path:
+  // Secret -> volume (mode 0440, group 65532, a read-only root file system) -> APNS_KEY_PATH -> parsed.
+  await upgrade('--set', 'apns.enabled=true', '--set', 'apns.existingSecret=unstick-apns', '--set', 'apns.keyId=ABCDE12345',
+    '--set', 'apns.teamId=FGHIJ67890', '--set-string', `podAnnotations.rollout=${Date.now()}`);
+  const pods = await settled(2);
+  for (const pod of pods) {
+    const { stdout } = await kubectl('logs', pod.name);
+    assert.match(stdout, /"notifiers":\["apns"\]/, `${pod.name} did not start with the apns channel:\n${stdout.slice(-600)}`);
+  }
+  log('both replicas started with the apns channel');
+});
+
+test('7. the network policy lets the API port in and keeps the metrics port closed to other pods', { timeout: 300000 }, async () => {
+  const [pod] = await settled(2);
+  const ip = (await hubPods()).find((p) => p.name === pod.name).ip;
+  assert.ok(ip, 'the pod has no address');
+  // From a pod in ANOTHER namespace (no policy selects it): the API port is open to anyone (networkPolicy.ingressFrom is empty); the
+  // metrics port (networkPolicy.metricsFrom is empty) to nobody. busybox was loaded into the cluster by kind-test.sh.
+  const reach = async (port, path) => {
+    const name = `nettest-${port}`;
+    try {
+      await sh('kubectl', ['--namespace', 'default', 'run', name, '--image=busybox:1.37', '--image-pull-policy=Never', '--restart=Never', '--command', '--',
+        'sh', '-c', `wget -q -T 4 -O /dev/null http://${ip}:${port}${path} && echo RESULT=reachable || echo RESULT=blocked`]);
+      await until(`${name} to finish`, async () => {
+        const { stdout } = await sh('kubectl', ['--namespace', 'default', 'get', 'pod', name, '-o', 'jsonpath={.status.phase}']);
+        return stdout === 'Succeeded' || stdout === 'Failed';
+      }, 90000, 1000);
+      const { stdout } = await sh('kubectl', ['--namespace', 'default', 'logs', name]);
+      return /RESULT=(\w+)/.exec(stdout)?.[1] ?? assert.fail(`no result from ${name}: ${stdout}`);
+    } finally {
+      await sh('kubectl', ['--namespace', 'default', 'delete', 'pod', name, '--ignore-not-found', '--wait=false']).catch(() => {});
+    }
+  };
+  assert.equal(await reach(8080, '/readyz'), 'reachable', 'the API port should be open to other pods: without this the next check proves nothing');
+  assert.equal(await reach(9090, '/metrics'), 'blocked', 'the metrics port is reachable from another namespace: the policy is not enforced');
+  log('from another namespace: API port reachable, metrics port blocked');
 });

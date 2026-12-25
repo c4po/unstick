@@ -16,12 +16,30 @@ hub:
   registration: open
   env:
     HUB_RATE_PER_MIN: "120"
+    HUB_MAX_TTL: 1000000 # a number in a values file: must come out as 1000000, not 1e+06
 autoscaling:
   enabled: true
 metrics:
   podAnnotations: true
 podAnnotations:
   example.com/annotation: "yes"
+migrate:
+  podAnnotations:
+    example.com/migrate: "yes"
+nodeSelector:
+  example.com/pool: hub
+tolerations:
+  - key: example.com/dedicated
+    operator: Exists
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions:
+            - key: example.com/pool
+              operator: In
+              values: [hub]
 podLabels:
   example.com/label: "yes"
 priorityClassName: system-cluster-critical

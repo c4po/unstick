@@ -9,6 +9,14 @@
 hub:
   # An Application Load Balancer appends the client's address to X-Forwarded-For (one entry). To be checked on a real one.
   trustedProxyHops: 1
+  # AWS: the target's keep-alive must be LONGER than the load balancer's idle timeout (60 s below), or the load balancer sends a
+  # request into a connection the target has just closed and answers 502. The hub's default (65 s) is right for that, so it is not set.
+  # More time for the load balancer to stop sending to a pod that is shutting down; a first guess, to be measured in G6.
+  drainSec: 25
+
+# Register pods with the load balancer only when it considers them healthy, so a rolling update cannot remove the old pods before
+# the new ones are in service. This needs the namespace label  elbv2.k8s.aws/pod-readiness-gate-inject=enabled  (set it on the
+# namespace the chart is installed into, BEFORE installing) and the controller's webhook; the chart does not do it.
 
 ingress:
   enabled: true
@@ -20,6 +28,7 @@ ingress:
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
     alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000
-    # The long-poll lasts up to 50 s: the idle timeout has to be longer (the default, 60 s, is too close; use 65..120).
-    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=65
+    # The long-poll lasts up to 50 s, so the idle timeout has to be longer than that; 60 s (the default) is, and stays below the hub's
+    # keep-alive (65 s). Do not raise it to 65 or more without raising hub.idleTimeoutSec above it.
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=60
     alb.ingress.kubernetes.io/healthcheck-path: /readyz

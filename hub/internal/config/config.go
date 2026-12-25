@@ -44,10 +44,14 @@ type Config struct {
 	AuthFailPerMin   int
 	AuthFailPerHub   int
 
-	Registration        string // "open" | "closed"
-	RegisterToken       string
-	RegisterPerHour     int
-	TestRequestsPerHour int
+	Registration  string // "open" | "closed"
+	RegisterToken string
+	// RequireRegisterToken makes an empty RegisterToken a start-up error while sign-up is open. It is off by default (localhost and
+	// the tests sign up without a code); a deployment turns it on (HUB_REQUIRE_REGISTER_TOKEN=1) so that a Secret that turned out
+	// empty cannot silently leave sign-up open to anyone.
+	RequireRegisterToken bool
+	RegisterPerHour      int
+	TestRequestsPerHour  int
 
 	// TrustedProxyHops is how many reverse proxies in front of the hub append to X-Forwarded-For (0 = none, use the socket address).
 	// The client address is the entry that many places from the right: it is the last one a proxy WE run wrote, so
@@ -56,6 +60,12 @@ type Config struct {
 
 	LogNotifier bool
 	SweepMS     int
+
+	// IdleTimeoutSec is how long the hub keeps an idle client connection open. A load balancer that reuses its connections to the hub
+	// closes them after its own idle time, and the hub must never close first (the load balancer would then send a request into a
+	// closed connection and answer 502): so it has to be longer than the load balancer's. That is
+	// 60 s by default on some load balancers and fixed at 600 s on others: the deployment sets the value (see the chart's overlays).
+	IdleTimeoutSec int
 
 	// MetricsAddr is where /metrics is served, on its own listener so it is never reachable through the public load balancer
 	// (e.g. ":9090"; empty = no metrics endpoint).
@@ -102,6 +112,9 @@ func Load(getenv func(string) string) (*Config, error) {
 		SweepMS:     1000,
 		MetricsAddr: getenv("HUB_METRICS_ADDR"),
 		DrainSec:    e.int("HUB_DRAIN_SEC", 0),
+
+		RequireRegisterToken: getenv("HUB_REQUIRE_REGISTER_TOKEN") == "1",
+		IdleTimeoutSec:       e.int("HUB_IDLE_TIMEOUT_SEC", 65),
 	}
 	if getenv("HUB_LANG") == "en" {
 		c.Lang = "en"
@@ -120,6 +133,12 @@ func Load(getenv func(string) string) (*Config, error) {
 	}
 	if c.TrustedProxyHops < 0 || c.TrustedProxyHops > 10 {
 		return nil, errors.New("HUB_TRUSTED_PROXY_HOPS must be 0..10")
+	}
+	if c.IdleTimeoutSec < 5 || c.IdleTimeoutSec > 3600 {
+		return nil, errors.New("HUB_IDLE_TIMEOUT_SEC must be 5..3600")
+	}
+	if c.RequireRegisterToken && c.Registration == "open" && c.RegisterToken == "" {
+		return nil, errors.New("HUB_REQUIRE_REGISTER_TOKEN is set and sign-up is open, but HUB_REGISTER_TOKEN is empty: refusing to start with sign-up open to anyone")
 	}
 	apns, err := loadAPNs(getenv)
 	if err != nil {

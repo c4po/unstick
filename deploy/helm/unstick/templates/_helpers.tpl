@@ -39,7 +39,11 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 
 {{/* The image to run. Refuses to render without an explicit tag or digest. */}}
 {{- define "unstick.image" -}}
-{{- if .Values.image.digest -}}
+{{- if and .Values.image.digest .Values.image.tag -}}
+{{ fail "set image.tag OR image.digest, not both (the digest would silently win)" }}
+{{- else if eq .Values.image.tag "latest" -}}
+{{ fail "image.tag=latest is not a version: name the commit (sha-<commit>) or a digest" }}
+{{- else if .Values.image.digest -}}
 {{ .Values.image.repository }}@{{ .Values.image.digest }}
 {{- else if .Values.image.tag -}}
 {{ .Values.image.repository }}:{{ .Values.image.tag }}

@@ -10,15 +10,31 @@ hub:
   # Google's external Application Load Balancer appends two entries to X-Forwarded-For: the client's address and its own forwarding
   # rule's address. So the client is two places from the right. To be checked on the real load balancer in G6.
   trustedProxyHops: 2
+  # The load balancer keeps its connections to the backend for 600 s (fixed) and reuses them; the hub must not close an idle one
+  # first. Google's documentation recommends a backend keep-alive of 620 s.
+  idleTimeoutSec: 620
+  # Health checks every few seconds, two failures to mark a pod unhealthy, then the endpoint is detached: more than the 10 s default.
+  # A first guess; to be measured on the real load balancer in G6. The pod's grace period follows (drain + 40 s).
+  drainSec: 25
+
+# GKE Autopilot sets a pod's resource limits equal to its requests (per its documentation), so the memory request is also the limit.
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 192Mi
 
 httpRoute:
   enabled: true
   hostnames:
     - hub.example.com
   parentRefs:
-    - name: unstick
+    - name: '{{ include "unstick.fullname" . }}' # the Gateway below, whatever the release is called
 
-extraObjects:
+# The overlay's objects are in cloudObjects, not extraObjects: a values file of yours that sets extraObjects would otherwise replace
+# this list and silently remove the Gateway and the 65 s backend timeout.
+cloudObjects:
   # The global external Application Load Balancer, with a static address and an SSL certificate that already exist.
   - |
     apiVersion: gateway.networking.k8s.io/v1

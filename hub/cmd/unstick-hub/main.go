@@ -133,9 +133,9 @@ func serve() error {
 	}
 	srv := &http.Server{
 		Handler:           api,
-		ReadHeaderTimeout: 15 * time.Second, // bounds how long a client may take to SEND a request (slow-loris);
-		ReadTimeout:       30 * time.Second, // it does not limit how long a response is held, so long-polls are unaffected
-		IdleTimeout:       65 * time.Second,
+		ReadHeaderTimeout: 15 * time.Second,                                // bounds how long a client may take to SEND a request (slow-loris);
+		ReadTimeout:       30 * time.Second,                                // it does not limit how long a response is held, so long-polls are unaffected
+		IdleTimeout:       time.Duration(cfg.IdleTimeoutSec) * time.Second, // longer than the load balancer's (see config.IdleTimeoutSec)
 	}
 	ln, err := net.Listen("tcp", ":"+strconv.Itoa(cfg.Port))
 	if err != nil {

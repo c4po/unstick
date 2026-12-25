@@ -23,6 +23,7 @@
         "trustedProxyHops": { "type": "integer", "minimum": 0, "maximum": 10 },
         "drainSec": { "type": "integer", "minimum": 0, "maximum": 300 },
         "dbMaxConns": { "type": "integer", "minimum": 2 },
+        "idleTimeoutSec": { "type": "integer", "minimum": 5, "maximum": 3600 },
         "env": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } }
       }
     },
@@ -46,6 +47,7 @@
         "targetCPUUtilizationPercentage": { "type": "integer", "minimum": 1, "maximum": 100 }
       }
     },
-    "extraObjects": { "type": "array" }
+    "extraObjects": { "type": "array" },
+    "cloudObjects": { "type": "array" }
   }
 }

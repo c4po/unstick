@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # The hub image: one static Go binary on a distroless base, running as a non-root user.
 # Build context is this directory (hub/):   docker build --tag unstick-hub hub
 #

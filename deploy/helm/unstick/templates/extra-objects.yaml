@@ -1,4 +1,4 @@
-{{- range .Values.extraObjects }}
+{{- range concat .Values.cloudObjects .Values.extraObjects }}
 ---
 {{ if typeIs "string" . }}{{ tpl . $ }}{{ else }}{{ tpl (toYaml .) $ }}{{ end }}
 {{- end }}

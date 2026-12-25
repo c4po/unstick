@@ -7,7 +7,7 @@ metadata:
     {{- include "unstick.labels" . | nindent 4 }}
 spec:
   parentRefs:
-    {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
+    {{- tpl (toYaml .Values.httpRoute.parentRefs) . | nindent 4 }}
   {{- with .Values.httpRoute.hostnames }}
   hostnames:
     {{- toYaml . | nindent 4 }}

@@ -12,7 +12,7 @@
 - **CI**（`ci.yml`，每个 PR 和每次 push 到 main）：
   - Go hub：gofmt、`go mod tidy`、vet、staticcheck、带竞态检测的测试（每个测试一个独立 schema，跑在 Postgres 17 上）、可移植性规则（不引入云 SDK、应用代码里没有云名称）、已知漏洞扫描。
   - 验收：CLI 的测试（Node 22 / 24）对着**编译好的 hub 进程**跑；iOS 的契约测试和 UI 测试也对着它跑（macOS runner 上装 Postgres 17）。
-  - 容器与 Kubernetes（G4）：`helm` 任务检查 chart（lint、对 GCP / AWS 两个覆盖文件和一份打开全部选项的取值都渲染、按 Kubernetes schema 校验、该拒绝的配置确实被拒绝）；`kubernetes` 任务构建 hub 镜像（amd64，并确认 arm64 也能构建）、检查镜像本身（非 root、没有 shell、没有测试工具），再在 kind 集群里装两副本加一个真的 Postgres：一个副本上的答复立刻唤醒另一个副本上挂着的长轮询、滚动升级期间请求零失败且挂起的 ask 与长轮询不丢、删除或强杀 Pod 不丢数据、中断预算拒绝驱逐最后一个就绪副本。两个任务都是 `CI passed` 的必要条件。
+  - 容器与 Kubernetes（G4）：`helm` 任务检查 chart（lint、对 GCP / AWS 两个覆盖文件和一份打开全部选项的取值都渲染、按 Kubernetes schema 校验、该拒绝的配置确实被拒绝）；`kubernetes` 任务构建 hub 镜像（amd64，并确认 arm64 也能构建）、检查镜像本身（非 root、没有 shell、没有测试工具），再在 kind 集群里装两副本加一个真的 Postgres：一个副本上的答复立刻唤醒另一个副本上挂着的长轮询、滚动升级期间请求零失败且挂起的 ask 与长轮询不丢、删除或强杀 Pod 不丢数据、中断预算拒绝驱逐最后一个就绪副本、从 Secret 挂载的 Apple 推送密钥被 hub 读取、网络策略拦住其他命名空间对指标端口的访问。两个任务都是 `CI passed` 的必要条件。
   - 仓库里没有秘密或个人信息的扫描、workflow/shell 静态检查、App 的中英文字符串目录检查，以及 iOS 构建 + 单元测试。
 - **后端**：Go hub，所有状态在一个普通的 PostgreSQL 17 里，**多副本、无状态**，部署在 Kubernetes 上并放在云厂商的负载均衡后面。已选 GCP（GKE + Cloud SQL），**保留以后迁到 AWS 的灵活性**：Go 代码里没有云 SDK 和云名称（CI 强制），云相关的东西只在配置、Helm 覆盖文件和 Terraform 里。
 - **iOS**（`ios-testflight.yml`）：推一个 `v1.2.3` 标签 → 云端签名、归档、上传 App Store Connect → TestFlight。用 App Store Connect API key，不存 Apple ID 密码。
@@ -25,10 +25,10 @@
 | **分支与审阅** | 代码要合进 `main`；之后不能直接推 main | `main` 是默认分支，所有改动走 PR。分支保护（必须走 PR + 必须通过 `CI passed`，禁止强推/删除；**不要求他人审批**，管理员可绕过）等你同意再开。 |
 | **仓库是公开的** | 密钥、`.p8`、本机路径、设备 ID、雇主信息一旦推上去就删不掉 | `scripts/check-public.sh` 在每个 PR 里扫描；个人专属的关键字放在仓库变量 `PUBLIC_CHECK_EXTRA`，不写进公开文件。GitHub 的 secret scanning + push protection 已开。 |
 | **仓库对象格式** | 仓库最初是 SHA-256 格式，`actions/checkout`、Dependabot 等不能用 | **已转换为 SHA-1**（2026-12-23）。旧仓库改名为 `c4po/unstick-sha256-archive` 留作存档，没有删除。 |
-| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action，且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action 和 Go 依赖提 PR，合并前仍要看 CI。 |
-| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。计划推到 GitHub 容器仓库（公开），标签 `sha-<提交>`；回滚 = `helm rollback` 或部署旧标签（迁移只加不删，旧版本的 Pod 能在新库上运行）。**发布到 GHCR 的流水线还没写**：它会让 CI 对外发布东西，默认关闭、由你打开。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
+| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action，且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action、Go 依赖和 Docker 基础镜像（摘要）提 PR，合并前仍要看 CI。 |
+| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。计划推到 GitHub 容器仓库（公开），标签 `sha-<提交>`；回滚 = `helm rollback` 或部署旧标签（约定：迁移只加不删，旧版本的 Pod 能在新库上运行——**这一点还没有测试覆盖**，第一次真的需要回滚前先在预发环境演练一次）。**发布到 GHCR 的流水线还没写**：它会让 CI 对外发布东西，默认关闭、由你打开。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
 | **多副本** | 长轮询、调度器在多个 pod 上怎么协调 | 都在 Postgres 里：等待者登记在 `ask_waiters` 表，状态变化用 `LISTEN/NOTIFY` 叫醒别的 pod，调度器每个 pod 都跑、靠条件 `UPDATE` 认领。**LISTEN 连接必须直连 Postgres**，不能经过事务池代理（PgBouncer、RDS Proxy）。详见 [hub/README.md](../hub/README.md)。 |
-| **负载均衡** | 长轮询最长 50 秒 | 负载均衡的后端/空闲超时必须大于 50 秒（取 65 秒以上）；GCP 默认 30 秒太短。 |
+| **负载均衡** | 长轮询最长 50 秒 | 负载均衡的后端/空闲超时必须大于 50 秒。两家的规则不同：**AWS ALB** 的空闲超时（默认 60 秒）要**小于** hub 的 keep-alive（`HUB_IDLE_TIMEOUT_SEC`，默认 65 秒），否则 ALB 会往 hub 刚关掉的连接上发请求而得到 502，所以覆盖文件取 60；**GCP 外部应用负载均衡**对后端的连接保持 600 秒（固定），Google 建议后端 keep-alive 取 620 秒，所以 GCP 覆盖文件设 `hub.idleTimeoutSec: 620`，后端响应超时（`GCPBackendPolicy`）取 65 秒（大于 50 秒的长轮询）。这些数字来自两家的文档，**还没有在真实负载均衡上验证**（G6）。 |
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | 由负载均衡/Ingress 终结 TLS。你需要加 DNS 记录（**我不会动 bonesoul.com 的 DNS**）。请求体上限由 hub 自己执行（64 KiB）。 |
 | **机密** | APNs 私钥、数据库密码、部署凭据、ASC 密钥放哪 | 见下表。**不进仓库、不进镜像、不进日志。** |
 | **数据与备份** | 手机 token、请求文本都在 Postgres 里 | 交给托管 Postgres 的自动备份与时间点恢复；上线前配置，并用真实环境做一次恢复演练。账号删除后备份里的数据最长保留多久，要在隐私政策里如实写。 |

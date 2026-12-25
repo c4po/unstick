@@ -183,12 +183,25 @@ jobs:
           kubectl version --client
           helm version --short
           node --version
+      # The base images come from public registries that now and then refuse a pull for a moment: try a few times.
       - name: Build the hub image
-        run: docker build --tag unstick-hub:ci --build-arg REVISION="$GITHUB_SHA" hub
+        run: |
+          for try in 1 2 3; do
+            docker build --tag unstick-hub:ci --build-arg REVISION="$GITHUB_SHA" hub && exit 0
+            echo "build failed (try $try); waiting"
+            sleep $((try * 10))
+          done
+          exit 1
       - name: The arm64 image builds too (cross-compiled; nothing is run)
-        run: docker buildx build --platform linux/arm64 --build-arg REVISION="$GITHUB_SHA" hub
+        run: |
+          for try in 1 2 3; do
+            docker buildx build --platform linux/arm64 --build-arg REVISION="$GITHUB_SHA" hub && exit 0
+            echo "build failed (try $try); waiting"
+            sleep $((try * 10))
+          done
+          exit 1
       - name: What must be true of the image
-        run: hub/scripts/check-image.sh unstick-hub:ci
+        run: hub/scripts/check-image.sh unstick-hub:ci "$GITHUB_SHA"
       - name: Two replicas on kind - cross-replica wake-up, rolling upgrade, pod loss, disruption budget
         run: deploy/helm/test/kind-test.sh
 

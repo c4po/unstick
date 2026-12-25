@@ -39,7 +39,7 @@ spec:
             - containerPort: 5432
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "postgres", "-d", "unstick"]
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "unstick"] # over TCP: the temporary server of the first start only listens on a socket
             periodSeconds: 2
             failureThreshold: 30
           volumeMounts:

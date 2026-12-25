@@ -1,0 +1,161 @@
+# Unstick hub - default values.
+#
+# Plain Kubernetes objects only. Anything that belongs to one cloud (load balancer class and annotations, timeouts, certificates,
+# the address of the database) is in an overlay: values-gcp.yaml or values-aws.yaml, used as  helm install -f values-gcp.yaml ...
+# Secrets are never created by this chart: it only names Secrets that already exist (see README.md for the contract).
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/c4po/unstick/hub
+  # Exactly one of tag / digest. There is no default on purpose: a moving tag is not a version, and a deployment must name what it runs
+  # (for example tag "sha-<commit>", or a digest).
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Ignored when autoscaling.enabled. Two replicas so that a node loss or an upgrade never leaves the hub without an instance.
+replicaCount: 2
+
+hub:
+  port: 8080
+  # HUB_LANG: the language of the few lines the hub writes itself. "en" for the official service (the hub's own default is "zh").
+  lang: en
+  # HUB_PUBLIC_URL: the address people reach the hub at (the origin, no path).
+  publicUrl: ""
+  # "open": anyone who can reach the hub may sign up, but only with the invitation code in registerToken (below). "closed": nobody can.
+  registration: open
+  # A hub that is open to the internet without an invitation code is refused at render time, unless this is set. Only for tests.
+  allowOpenSignup: false
+  # HUB_PUSH_CONTENT: "minimal" (the push carries no request text; the app fetches it) or "full".
+  pushContent: minimal
+  # HUB_TRUSTED_PROXY_HOPS: how many proxies in front of the hub append to X-Forwarded-For. 0 = none. The cloud overlays set it.
+  trustedProxyHops: 0
+  # HUB_DRAIN_SEC: after SIGTERM the pod fails /readyz and keeps serving for this long, so the load balancer stops using it before any
+  # connection is closed. terminationGracePeriodSeconds is derived from it (drain + 20 s shutdown + 20 s margin).
+  drainSec: 10
+  # HUB_IDLE_TIMEOUT_SEC: how long the hub keeps an idle client connection. It has to be LONGER than the load balancer's idle time for
+  # its reused connections, or the load balancer sends a request into a connection the hub just closed (a sporadic 502). The default
+  # suits a load balancer that idles out at 60 s; the overlays set the right value for theirs.
+  idleTimeoutSec: 65
+  # HUB_DB_MAX_CONNS per replica (plus one LISTEN connection). Keep  replicas x (this + 1)  below the database's max_connections,
+  # counting the largest replica count the autoscaler may reach and a migration in progress.
+  dbMaxConns: 10
+  # Any other HUB_* setting, name -> value (see hub/README.md), for example { HUB_RATE_PER_MIN: "120" }.
+  env: {}
+
+# Where the connection URL is: an existing Secret, which must exist BEFORE the first install (the migration job runs first).
+database:
+  existingSecret: ""
+  key: url
+
+# Invitation code for sign-up (HUB_REGISTER_TOKEN): an existing Secret.
+registerToken:
+  existingSecret: ""
+  key: token
+
+# Apple push. The .p8 key is mounted as a file from an existing Secret (never an environment variable, never in the image).
+apns:
+  enabled: true
+  existingSecret: ""
+  key: AuthKey.p8
+  keyId: ""
+  teamId: ""
+  topic: com.bonesoul.unstick
+
+metrics:
+  # Prometheus text on its own port, never behind the public load balancer.
+  enabled: true
+  port: 9090
+  # prometheus.io/* annotations on the pods, for scrapers that use them.
+  podAnnotations: false
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null # only with type NodePort
+  annotations: {}
+
+# Entry points. Off by default; an overlay turns on the one its cloud uses.
+ingress: # networking.k8s.io/v1 Ingress
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  path: /
+  tls: [] # standard Ingress tls list
+httpRoute: # Gateway API HTTPRoute
+  enabled: false
+  hostnames: []
+  parentRefs: [] # the Gateway(s) to attach to
+# More manifests, rendered as they are (strings are templated first): yours.
+extraObjects: []
+# The same, but owned by the cloud overlay (the load balancer objects it needs). Do not set it in your own values file: a list in a
+# later values file REPLACES the list of an earlier one, so setting this (or anything under the same name) there would drop the
+# overlay's objects without a warning. Put your own objects in extraObjects.
+cloudObjects: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+# Spread the replicas over nodes and zones (best effort: a one-node cluster still schedules).
+spread:
+  enabled: true
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # The hub never calls the Kubernetes API, so it gets no token.
+  automountToken: false
+
+# Rendered only when at least two replicas can exist. minAvailable 1 lets a node drain move one pod at a time.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Egress: DNS, the database and Apple's push servers. Ingress: the API port, and the metrics port from the listed peers only.
+networkPolicy:
+  enabled: true
+  dns:
+    extraTo: [] # more peers that may serve DNS (NetworkPolicyPeer list), e.g. a node-local cache
+  postgres:
+    port: 5432
+    # Who the database is (NetworkPolicyPeer list: ipBlock / podSelector / namespaceSelector). Empty = any address on that port;
+    # set it in a real deployment to the database's address range.
+    to: []
+  # Apple owns 17.0.0.0/8, which is where the push servers are.
+  apnsCidrs:
+    - 17.0.0.0/8
+  ingressFrom: [] # who may reach the API port (NetworkPolicyPeer list). Empty = anyone: load balancers come from cloud-specific ranges
+  metricsFrom: [] # who may reach the metrics port. Empty = nobody
+
+# The migration job (a Helm pre-install / pre-upgrade hook that runs `unstick-hub migrate` before any new pod starts).
+migrate:
+  podAnnotations: {} # for example a mesh sidecar switch; the job otherwise follows nodeSelector, tolerations, affinity and priorityClassName above
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi

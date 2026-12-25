@@ -1,0 +1,92 @@
+# Overlay for GKE (Autopilot): helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f <your values> ...
+#
+# STATUS: CI renders this overlay and validates the standard Kubernetes kinds in it against the Kubernetes schemas. The GKE-specific
+# objects below (Gateway class, GCPBackendPolicy, HealthCheckPolicy) are written from Google's documentation and are NOT validated
+# against a real cluster yet: that happens in phase G5/G6, on the real cloud, and only then is this overlay known to work.
+#
+# Placeholders to replace for a real deployment (hub.example.com, unstick-cert, unstick-ip) come from the Terraform for GCP.
+
+hub:
+  # Google's external Application Load Balancer appends two entries to X-Forwarded-For: the client's address and its own forwarding
+  # rule's address. So the client is two places from the right. To be checked on the real load balancer in G6.
+  trustedProxyHops: 2
+  # The load balancer keeps its connections to the backend for 600 s (fixed) and reuses them; the hub must not close an idle one
+  # first. Google's documentation recommends a backend keep-alive of 620 s.
+  idleTimeoutSec: 620
+  # Health checks every few seconds, two failures to mark a pod unhealthy, then the endpoint is detached: more than the 10 s default.
+  # A first guess; to be measured on the real load balancer in G6. The pod's grace period follows (drain + 40 s).
+  drainSec: 25
+
+# GKE Autopilot sets a pod's resource limits equal to its requests (per its documentation), so the memory request is also the limit.
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    memory: 192Mi
+
+httpRoute:
+  enabled: true
+  hostnames:
+    - hub.example.com
+  parentRefs:
+    - name: '{{ include "unstick.fullname" . }}' # the Gateway below, whatever the release is called
+
+# The overlay's objects are in cloudObjects, not extraObjects: a values file of yours that sets extraObjects would otherwise replace
+# this list and silently remove the Gateway and the 65 s backend timeout.
+cloudObjects:
+  # The global external Application Load Balancer, with a static address and an SSL certificate that already exist.
+  - |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      gatewayClassName: gke-l7-global-external-managed
+      listeners:
+        - name: https
+          protocol: HTTPS
+          port: 443
+          tls:
+            mode: Terminate
+            options:
+              networking.gke.io/pre-shared-certs: unstick-cert
+      addresses:
+        - type: NamedAddress
+          value: unstick-ip
+  # The long-poll lasts up to 50 s: the backend timeout has to be longer (the default, 30 s, would cut every poll).
+  - |
+    apiVersion: networking.gke.io/v1
+    kind: GCPBackendPolicy
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      default:
+        timeoutSec: 65
+      targetRef:
+        group: ""
+        kind: Service
+        name: {{ include "unstick.fullname" . }}
+  # Health checks use the same signal as the pod's readiness: a draining pod leaves the load balancer first.
+  - |
+    apiVersion: networking.gke.io/v1
+    kind: HealthCheckPolicy
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      default:
+        config:
+          type: HTTP
+          httpHealthCheck:
+            portSpecification: USE_SERVING_PORT
+            requestPath: /readyz
+      targetRef:
+        group: ""
+        kind: Service
+        name: {{ include "unstick.fullname" . }}

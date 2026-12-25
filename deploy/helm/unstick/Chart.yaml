@@ -1,0 +1,10 @@
+apiVersion: v2
+name: unstick
+description: The Unstick hub - agents ask a human for a decision; N stateless replicas on one plain PostgreSQL
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/c4po/unstick
+sources:
+  - https://github.com/c4po/unstick

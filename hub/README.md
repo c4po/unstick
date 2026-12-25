@@ -23,10 +23,30 @@ Replicas are peers: no sticky sessions, no leader. Everything they share is in P
 - **Shutdown (SIGTERM).** `/readyz` turns 503 → keep serving for `HUB_DRAIN_SEC` (so the load balancer notices) → stop accepting
   connections and end every long-poll with `shutdown` (agents re-poll another replica) → stop the scheduler → release this
   replica's claims. Set the pod's `terminationGracePeriodSeconds` above `HUB_DRAIN_SEC` + 20.
-- **Load balancer.** The backend/idle timeout must exceed the longest long-poll (50 s); 65 s or more.
+- **Load balancer.** Its response timeout must exceed the longest long-poll (50 s), and the hub's own keep-alive
+  (`HUB_IDLE_TIMEOUT_SEC`, default 65 s) must be longer than the load balancer's idle timeout toward the hub (an AWS ALB: default 60 s,
+  so the default fits), or it will send a request into a connection the hub has just closed and answer 502. Google's external
+  Application Load Balancer keeps backend connections for 600 s and recommends a backend keep-alive of 620 s: set
+  `HUB_IDLE_TIMEOUT_SEC=620` there. Both figures are from the providers' documentation, not yet measured here.
+- **Sign-up.** With `HUB_REQUIRE_REGISTER_TOKEN=1` the hub refuses to start when sign-up is open and `HUB_REGISTER_TOKEN` is empty (the
+  chart sets it, so a Secret key that exists but holds nothing cannot silently leave sign-up open).
 - **Metrics.** `HUB_METRICS_ADDR=:9090` serves Prometheus text on a separate port (never route it through the public load balancer):
   request counts and latency by route, open long-polls, pending asks and the oldest one's age, push results, scheduler step time,
   listener state, pool usage.
+
+## Container image
+
+`Dockerfile` (build context: this directory) puts the one static binary on a pinned distroless base and runs it as uid 65532; the
+test tools (`cmd/unstick-testdb`, tests, fixtures) are left out. It is cross-compiled, so amd64 and arm64 need no emulation.
+
+```
+docker build --tag unstick-hub hub
+docker run --rm -e HUB_DATABASE_URL=… unstick-hub migrate      # the other commands: serve (default), admin …
+```
+
+`scripts/check-image.sh IMAGE` states what has to stay true of it (user, entrypoint, no test tools, no shell, CA certificates); CI
+runs it. The Kubernetes side is the chart in `../deploy/helm/unstick`. On Kubernetes the pods start with `HUB_AUTO_MIGRATE=0` and the
+chart's migration job runs `migrate` first.
 
 ## Layout
 
@@ -122,6 +142,8 @@ Everything comes from the environment; defaults are safe on localhost.
 | `HUB_LANG` | `zh` | Language of the few lines the hub writes itself (`en`, `zh`) |
 | `HUB_PUSH_CONTENT` | `minimal` | `minimal` sends Apple only an ask id and a generic line (the app fetches the text from the hub); `full` puts the text in the push |
 | `HUB_REGISTRATION`, `HUB_REGISTER_TOKEN` | open | Who may create accounts |
+| `HUB_REQUIRE_REGISTER_TOKEN` | unset | `1`: refuse to start when sign-up is open and `HUB_REGISTER_TOKEN` is empty |
+| `HUB_IDLE_TIMEOUT_SEC` | 65 | How long the hub keeps an idle client connection open (5..3600); longer than the load balancer's idle timeout toward the hub |
 | `HUB_DEFAULT_TTL`, `HUB_MAX_TTL`, `HUB_GRACE_SEC`, `HUB_LEASE_SEC`, `HUB_POLL_INTERVAL`, `HUB_REMIND_SEC` | 300, 86400, 30, 60, 5, 45 | Ask timing (seconds) |
 | `HUB_RATE_PER_MIN`, `HUB_DAILY_QUOTA`, `HUB_MAX_PENDING_PER_KEY`, `HUB_MAX_PENDING_PER_USER`, `HUB_MAX_KEYS`, `HUB_MAX_WAITERS` | 60, 2000, 50, 200, 20, 20 | Per-account limits |
 | `HUB_AUTH_FAIL_PER_MIN`, `HUB_AUTH_FAIL_PER_HUB`, `HUB_REGISTER_PER_HOUR`, `HUB_TEST_REQUESTS_PER_HOUR` | 60, 30, 20, 30 | Abuse limits |

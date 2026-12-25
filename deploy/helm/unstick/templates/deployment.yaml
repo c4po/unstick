@@ -1,0 +1,195 @@
+{{- include "unstick.validate" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "unstick.fullname" . }}
+  labels:
+    {{- include "unstick.labels" . | nindent 4 }}
+    app.kubernetes.io/component: hub
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  # A new pod has to stay ready for a few seconds before the next old one is taken away.
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "unstick.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: hub
+  template:
+    metadata:
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+        app.kubernetes.io/component: hub
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- if or .Values.podAnnotations (and .Values.metrics.enabled .Values.metrics.podAnnotations) }}
+      annotations:
+        {{- if and .Values.metrics.enabled .Values.metrics.podAnnotations }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.metrics.port | quote }}
+        prometheus.io/path: /metrics
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "unstick.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      # SIGTERM -> /readyz fails -> keep serving for drainSec -> end the long-polls and stop (up to 20 s) -> done. The grace period has to
+      # cover all of that, or the kubelet kills the pod in the middle of the hand-over.
+      terminationGracePeriodSeconds: {{ add .Values.hub.drainSec 40 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      securityContext:
+        {{- include "unstick.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: hub
+          image: {{ include "unstick.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "unstick.containerSecurityContext" . | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.hub.port }}
+              protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
+          env:
+            - name: PORT
+              value: {{ .Values.hub.port | quote }}
+            # The migration job does this before the pods are rolled; a pod never migrates on its own.
+            - name: HUB_AUTO_MIGRATE
+              value: "0"
+            {{- include "unstick.secretEnv" (dict "name" "HUB_DATABASE_URL" "secret" .Values.database.existingSecret "key" .Values.database.key) | nindent 12 }}
+            - name: HUB_DB_MAX_CONNS
+              value: {{ .Values.hub.dbMaxConns | quote }}
+            - name: HUB_LANG
+              value: {{ .Values.hub.lang | quote }}
+            - name: HUB_PUSH_CONTENT
+              value: {{ .Values.hub.pushContent | quote }}
+            - name: HUB_REGISTRATION
+              value: {{ .Values.hub.registration | quote }}
+            {{- if and (eq .Values.hub.registration "open") (not .Values.hub.allowOpenSignup) }}
+            # The hub refuses to start if the invitation code turns out empty (a Secret key that exists but holds nothing),
+            # instead of silently leaving sign-up open to anyone.
+            - name: HUB_REQUIRE_REGISTER_TOKEN
+              value: "1"
+            {{- end }}
+            - name: HUB_IDLE_TIMEOUT_SEC
+              value: {{ .Values.hub.idleTimeoutSec | quote }}
+            - name: HUB_TRUSTED_PROXY_HOPS
+              value: {{ .Values.hub.trustedProxyHops | quote }}
+            - name: HUB_DRAIN_SEC
+              value: {{ .Values.hub.drainSec | quote }}
+            {{- with .Values.hub.publicUrl }}
+            - name: HUB_PUBLIC_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.metrics.enabled }}
+            - name: HUB_METRICS_ADDR
+              value: {{ printf ":%d" (int .Values.metrics.port) | quote }}
+            {{- end }}
+            {{- if .Values.registerToken.existingSecret }}
+            {{- include "unstick.secretEnv" (dict "name" "HUB_REGISTER_TOKEN" "secret" .Values.registerToken.existingSecret "key" .Values.registerToken.key) | nindent 12 }}
+            {{- end }}
+            {{- if .Values.apns.enabled }}
+            - name: APNS_KEY_PATH
+              value: {{ printf "/var/run/secrets/unstick/apns/%s" .Values.apns.key | quote }}
+            - name: APNS_KEY_ID
+              value: {{ .Values.apns.keyId | quote }}
+            - name: APNS_TEAM_ID
+              value: {{ .Values.apns.teamId | quote }}
+            - name: APNS_TOPIC
+              value: {{ .Values.apns.topic | quote }}
+            {{- end }}
+            {{- range $name, $value := .Values.hub.env }}
+            - name: {{ $name }}
+              {{- /* a number read from a values file is a float64: 1000000 would print as 1e+06, which the hub cannot parse */}}
+              value: {{ if kindIs "float64" $value }}{{ int64 $value | quote }}{{ else }}{{ $value | quote }}{{ end }}
+            {{- end }}
+          # Started: the process is up (it waits for the database at most a few seconds). Live: it still answers. Ready: it should get
+          # traffic, which is also the signal the load balancer uses and the one the hub turns off first when it shuts down.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.apns.enabled }}
+          volumeMounts:
+            - name: apns
+              mountPath: /var/run/secrets/unstick/apns
+              readOnly: true
+          {{- end }}
+      {{- if .Values.apns.enabled }}
+      volumes:
+        - name: apns
+          secret:
+            secretName: {{ .Values.apns.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.apns.key }}
+                path: {{ .Values.apns.key }}
+      {{- end }}
+      {{- if .Values.spread.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "unstick.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: hub
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "unstick.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: hub
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

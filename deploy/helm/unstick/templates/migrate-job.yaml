@@ -1,0 +1,72 @@
+{{- /*
+Runs `unstick-hub migrate` before the new pods are rolled out (and before the first install). The migrations are forward-only and
+every one of them has to work for the PREVIOUS version's pods too, because old and new pods run side by side during a rollout.
+Several migrators at once are safe (an advisory lock in the database serialises them). Roll back with `helm rollback`: the schema is
+only ever extended, so the old pods run on the newer schema.
+
+A pre-install hook runs before any other object of the release exists, so this job uses the namespace's default service account
+(it needs no Kubernetes permissions and no token) and the Secret named by database.existingSecret has to exist already.
+*/ -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate-%d" (include "unstick.fullname" .) .Release.Revision | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "unstick.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.migrate.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrate.activeDeadlineSeconds }}
+  # a failed job stays for a while so its log can be read
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.migrate.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "unstick.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "unstick.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["migrate"]
+          securityContext:
+            {{- include "unstick.containerSecurityContext" . | nindent 12 }}
+          env:
+            {{- include "unstick.secretEnv" (dict "name" "HUB_DATABASE_URL" "secret" .Values.database.existingSecret "key" .Values.database.key) | nindent 12 }}
+          resources:
+            {{- toYaml .Values.migrate.resources | nindent 12 }}

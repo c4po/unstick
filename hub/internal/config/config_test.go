@@ -56,3 +56,25 @@ func TestRequireRegisterToken(t *testing.T) {
 		}
 	}
 }
+
+func TestRetentionDefaultsAndBounds(t *testing.T) {
+	c, err := load(t, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.RetentionAskDays != 30 || c.RetentionAuditDays != 90 || c.RetentionRevokedDays != 30 || c.RetentionIntervalSec != 3600 {
+		t.Fatalf("defaults changed (they are what the privacy policy promises): %+v", c)
+	}
+	c, err = load(t, map[string]string{"HUB_RETENTION_ASK_DAYS": "0", "HUB_RETENTION_AUDIT_DAYS": "3650", "HUB_RETENTION_INTERVAL_SEC": "60"})
+	if err != nil || c.RetentionAskDays != 0 || c.RetentionAuditDays != 3650 || c.RetentionIntervalSec != 60 {
+		t.Fatalf("0 (keep forever) and the limits should be accepted: %v %v", c, err)
+	}
+	for _, env := range []map[string]string{
+		{"HUB_RETENTION_ASK_DAYS": "-1"}, {"HUB_RETENTION_ASK_DAYS": "3651"}, {"HUB_RETENTION_AUDIT_DAYS": "soon"},
+		{"HUB_RETENTION_REVOKED_DAYS": "-5"}, {"HUB_RETENTION_INTERVAL_SEC": "59"}, {"HUB_RETENTION_INTERVAL_SEC": "86401"},
+	} {
+		if _, err := load(t, env); err == nil {
+			t.Errorf("%v should be refused", env)
+		}
+	}
+}

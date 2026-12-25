@@ -43,6 +43,10 @@ type Hub struct {
 	tickSeconds *metrics.HistogramVec
 	tickErrors  *metrics.CounterVec
 	pushTotal   *metrics.CounterVec
+
+	retentionDeleted *metrics.CounterVec
+	retentionRuns    *metrics.CounterVec
+	retentionOKAt    atomic.Int64 // unix seconds of the last pass that ended without an error (0 = none yet)
 }
 
 // New wires a hub. waiters nil = the Postgres-backed registry (the only production implementation); extra are additional channels
@@ -77,6 +81,13 @@ func (h *Hub) registerMetrics() {
 		h.pushTotal.Add(float64(r.Sent), channel, kind, "sent")
 		h.pushTotal.Add(float64(r.Failed), channel, kind, "failed")
 	}
+	h.retentionDeleted = m.Counter("unstick_retention_deleted_total", "Rows the retention job deleted, by kind.", "kind")
+	h.retentionRuns = m.Counter("unstick_retention_runs_total", "Retention passes, by outcome (ok, busy = another instance was deleting, error).", "result")
+	m.Gauge("unstick_retention_last_success_timestamp_seconds", "When a retention pass last finished without an error (absent until the first one).", func(emit func(float64, ...string)) {
+		if at := h.retentionOKAt.Load(); at > 0 {
+			emit(float64(at))
+		}
+	})
 	m.Gauge("unstick_longpolls_open", "Long-polls held by this instance.", func(emit func(float64, ...string)) {
 		emit(float64(h.Store.Waiters().Open()))
 	})
@@ -107,6 +118,59 @@ func (h *Hub) registerMetrics() {
 		emit(float64(st.IdleConns()), "idle")
 		emit(float64(st.MaxConns()), "max")
 	}, "state")
+}
+
+// RetentionPolicy is the retention the configuration asks for.
+func (h *Hub) RetentionPolicy() core.RetentionPolicy {
+	c := h.Cfg
+	return core.RetentionPolicy{AskDays: c.RetentionAskDays, AuditDays: c.RetentionAuditDays, RevokedDays: c.RetentionRevokedDays}
+}
+
+// RunRetention deletes what the retention policy says is old enough, once. It is separate from Tick on purpose: deleting must never
+// delay a push or an expiry, so a failure here is only logged and counted. Several instances may call it; one deletes at a time.
+func (h *Hub) RunRetention(ctx context.Context) (core.RetentionResult, error) {
+	p := h.RetentionPolicy()
+	if !p.Enabled() {
+		return core.RetentionResult{}, nil
+	}
+	res, err := h.Store.Retain(ctx, p)
+	h.retentionDeleted.Add(float64(res.Asks), "asks")
+	h.retentionDeleted.Add(float64(res.Audit), "audit")
+	h.retentionDeleted.Add(float64(res.Keys), "keys")
+	h.retentionDeleted.Add(float64(res.Devices), "devices")
+	switch {
+	case err != nil:
+		if ctx.Err() == nil {
+			h.retentionRuns.Inc("error")
+			h.Log.Warn("retention failed", "error", err.Error(), "deleted", res.Total())
+		}
+	case res.Busy:
+		h.retentionRuns.Inc("busy")
+	default:
+		h.retentionRuns.Inc("ok")
+		h.retentionOKAt.Store(h.Clock.NowMS() / 1000)
+		if res.Total() > 0 {
+			h.Log.Info("retention deleted old data", "asks", res.Asks, "audit", res.Audit, "keys", res.Keys, "devices", res.Devices)
+		}
+	}
+	return res, err
+}
+
+// retentionLoop runs a pass soon after start (a new release catches up at once) and then every RetentionIntervalSec.
+func (h *Hub) retentionLoop(ctx context.Context) {
+	interval := time.Duration(h.Cfg.RetentionIntervalSec) * time.Second
+	wait := min(30*time.Second, interval)
+	for {
+		t := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return
+		case <-t.C:
+		}
+		_, _ = h.RunRetention(ctx)
+		wait = interval
+	}
 }
 
 // pendingStats counts the asks waiting for an answer and the creation time of the oldest (ok=false when the database does not answer).
@@ -294,6 +358,13 @@ func (h *Hub) Start(ctx context.Context) error {
 	}
 	loopCtx, cancel := context.WithCancel(context.Background())
 	h.cancel, h.done = cancel, make(chan struct{})
+	if h.RetentionPolicy().Enabled() {
+		h.bg.Add(1)
+		go func() {
+			defer h.bg.Done()
+			h.retentionLoop(loopCtx)
+		}()
+	}
 	go func() {
 		defer close(h.done)
 		t := time.NewTicker(time.Duration(h.Cfg.SweepMS) * time.Millisecond)

@@ -67,6 +67,12 @@ type Config struct {
 	// 60 s by default on some load balancers and fixed at 600 s on others: the deployment sets the value (see the chart's overlays).
 	IdleTimeoutSec int
 
+	// Retention: how long data is kept after it stopped being useful (0 = keep that kind forever). Defaults are what the hosted
+	// service promises in its privacy policy; a self-hosted hub may choose otherwise. See core.RetentionPolicy for what each covers.
+	RetentionAskDays     int // resolved asks with their content and answers
+	RetentionAuditDays   int // the activity log (no request content)
+	RetentionRevokedDays int // revoked agent keys and devices
+	RetentionIntervalSec int // how often a pass runs
 	// MetricsAddr is where /metrics is served, on its own listener so it is never reachable through the public load balancer
 	// (e.g. ":9090"; empty = no metrics endpoint).
 	MetricsAddr string
@@ -115,6 +121,11 @@ func Load(getenv func(string) string) (*Config, error) {
 
 		RequireRegisterToken: getenv("HUB_REQUIRE_REGISTER_TOKEN") == "1",
 		IdleTimeoutSec:       e.int("HUB_IDLE_TIMEOUT_SEC", 65),
+
+		RetentionAskDays:     e.int("HUB_RETENTION_ASK_DAYS", 30),
+		RetentionAuditDays:   e.int("HUB_RETENTION_AUDIT_DAYS", 90),
+		RetentionRevokedDays: e.int("HUB_RETENTION_REVOKED_DAYS", 30),
+		RetentionIntervalSec: e.int("HUB_RETENTION_INTERVAL_SEC", 3600),
 	}
 	if getenv("HUB_LANG") == "en" {
 		c.Lang = "en"
@@ -136,6 +147,15 @@ func Load(getenv func(string) string) (*Config, error) {
 	}
 	if c.IdleTimeoutSec < 5 || c.IdleTimeoutSec > 3600 {
 		return nil, errors.New("HUB_IDLE_TIMEOUT_SEC must be 5..3600")
+	}
+	for name, v := range map[string]int{"HUB_RETENTION_ASK_DAYS": c.RetentionAskDays, "HUB_RETENTION_AUDIT_DAYS": c.RetentionAuditDays,
+		"HUB_RETENTION_REVOKED_DAYS": c.RetentionRevokedDays} {
+		if v < 0 || v > 3650 {
+			return nil, fmt.Errorf("%s must be 0 (keep forever) or 1..3650 days", name)
+		}
+	}
+	if c.RetentionIntervalSec < 60 || c.RetentionIntervalSec > 86_400 {
+		return nil, errors.New("HUB_RETENTION_INTERVAL_SEC must be 60..86400")
 	}
 	if c.RequireRegisterToken && c.Registration == "open" && c.RegisterToken == "" {
 		return nil, errors.New("HUB_REQUIRE_REGISTER_TOKEN is set and sign-up is open, but HUB_REGISTER_TOKEN is empty: refusing to start with sign-up open to anyone")

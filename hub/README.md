@@ -28,6 +28,20 @@ Replicas are peers: no sticky sessions, no leader. Everything they share is in P
   request counts and latency by route, open long-polls, pending asks and the oldest one's age, push results, scheduler step time,
   listener state, pool usage.
 
+## Container image
+
+`Dockerfile` (build context: this directory) puts the one static binary on a pinned distroless base and runs it as uid 65532; the
+test tools (`cmd/unstick-testdb`, tests, fixtures) are left out. It is cross-compiled, so amd64 and arm64 need no emulation.
+
+```
+docker build --tag unstick-hub hub
+docker run --rm -e HUB_DATABASE_URL=… unstick-hub migrate      # the other commands: serve (default), admin …
+```
+
+`scripts/check-image.sh IMAGE` states what has to stay true of it (user, entrypoint, no test tools, no shell, CA certificates); CI
+runs it. The Kubernetes side is the chart in `../deploy/helm/unstick`. On Kubernetes the pods start with `HUB_AUTO_MIGRATE=0` and the
+chart's migration job runs `migrate` first.
+
 ## Layout
 
 | Path | What is in it |

@@ -14,6 +14,7 @@ It is an optional **assist, not a gate** (a core design principle): it only mirr
 | `hub/` | The hub (Go): multi-tenant HTTP API, ask state machine, scheduler, Apple push. All state in PostgreSQL 17; runs as several replicas behind a load balancer. See [hub/README.md](hub/README.md). |
 | `cli/approve.mjs` | `approve` — CLI plus the Claude Code / Codex hook adapters. One file, zero dependencies, Node ≥ 18. |
 | `ios/` | The iPhone app, notification service extension and Watch app (XcodeGen project; run `xcodegen generate` in `ios/`). |
+| `deploy/helm/` | The Helm chart for the hub (`unstick`), its GCP and AWS overlays, and the Kubernetes tests that run on a kind cluster in CI. |
 | `.github/workflows/` | CI, TestFlight upload. |
 | `scripts/` | `check-public.sh` (the public-repository scan CI runs) and `hub-harness/` (starts the compiled hub for the CLI and iOS tests). |
 | `integrations/` | Hook configuration snippets and an example CLI config. |

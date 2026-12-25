@@ -1,0 +1,71 @@
+{{- /*
+What the hub may talk to, and who may talk to it. It applies to the hub pods and to the migration job's pod (same selector labels).
+Everything else is denied once a policy selects the pod, so a compromised hub cannot reach other workloads or the internet.
+The cluster has to enforce NetworkPolicy (GKE Autopilot does; on EKS the VPC CNI's network policy support has to be switched on).
+*/ -}}
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "unstick.fullname" . }}
+  labels:
+    {{- include "unstick.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "unstick.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: {{ .Values.hub.port }}
+          protocol: TCP
+      {{- with .Values.networkPolicy.ingressFrom }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsFrom }}
+    - ports:
+        - port: {{ .Values.metrics.port }}
+          protocol: TCP
+      from:
+        {{- toYaml .Values.networkPolicy.metricsFrom | nindent 8 }}
+    {{- end }}
+  egress:
+    # DNS
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        {{- with .Values.networkPolicy.dns.extraTo }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    # the database
+    - ports:
+        - port: {{ .Values.networkPolicy.postgres.port }}
+          protocol: TCP
+      {{- with .Values.networkPolicy.postgres.to }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- if and .Values.apns.enabled .Values.networkPolicy.apnsCidrs }}
+    # Apple's push servers
+    - ports:
+        - port: 443
+          protocol: TCP
+      to:
+        {{- range .Values.networkPolicy.apnsCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+    {{- end }}
+{{- end }}

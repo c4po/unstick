@@ -1,0 +1,11 @@
+# The build context is hub/. Only what `go build ./cmd/unstick-hub` needs goes in; tests, fixtures and tools stay out,
+# so a change to them does not bust the build cache and nothing test-only can end up in the image.
+.git
+Dockerfile
+.dockerignore
+*.md
+scripts
+test
+cmd/unstick-testdb
+**/*_test.go
+**/testdata

@@ -1,0 +1,24 @@
+# Chart values for the Kubernetes tests (image.repository and image.tag are passed on the command line by kind-test.sh).
+# Everything the production chart would do is on: two replicas, the disruption budget, the network policy, the hardening.
+database:
+  existingSecret: unstick-db
+hub:
+  # no invitation code in a throw-away test cluster
+  allowOpenSignup: true
+  publicUrl: http://127.0.0.1:30080
+  # short, so that the rolling upgrade test does not take minutes; the pod's grace period follows (drain + 40 s)
+  drainSec: 8
+apns:
+  enabled: false # no Apple here: asks are logged, which is all these tests need
+service:
+  type: NodePort
+  nodePort: 30080
+networkPolicy:
+  postgres:
+    to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: unstick-db
+        podSelector:
+          matchLabels:
+            app: postgres

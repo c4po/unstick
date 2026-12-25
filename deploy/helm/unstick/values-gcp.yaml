@@ -1,0 +1,76 @@
+# Overlay for GKE (Autopilot): helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f <your values> ...
+#
+# STATUS: CI renders this overlay and validates the standard Kubernetes kinds in it against the Kubernetes schemas. The GKE-specific
+# objects below (Gateway class, GCPBackendPolicy, HealthCheckPolicy) are written from Google's documentation and are NOT validated
+# against a real cluster yet: that happens in phase G5/G6, on the real cloud, and only then is this overlay known to work.
+#
+# Placeholders to replace for a real deployment (hub.example.com, unstick-cert, unstick-ip) come from the Terraform for GCP.
+
+hub:
+  # Google's external Application Load Balancer appends two entries to X-Forwarded-For: the client's address and its own forwarding
+  # rule's address. So the client is two places from the right. To be checked on the real load balancer in G6.
+  trustedProxyHops: 2
+
+httpRoute:
+  enabled: true
+  hostnames:
+    - hub.example.com
+  parentRefs:
+    - name: unstick
+
+extraObjects:
+  # The global external Application Load Balancer, with a static address and an SSL certificate that already exist.
+  - |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      gatewayClassName: gke-l7-global-external-managed
+      listeners:
+        - name: https
+          protocol: HTTPS
+          port: 443
+          tls:
+            mode: Terminate
+            options:
+              networking.gke.io/pre-shared-certs: unstick-cert
+      addresses:
+        - type: NamedAddress
+          value: unstick-ip
+  # The long-poll lasts up to 50 s: the backend timeout has to be longer (the default, 30 s, would cut every poll).
+  - |
+    apiVersion: networking.gke.io/v1
+    kind: GCPBackendPolicy
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      default:
+        timeoutSec: 65
+      targetRef:
+        group: ""
+        kind: Service
+        name: {{ include "unstick.fullname" . }}
+  # Health checks use the same signal as the pod's readiness: a draining pod leaves the load balancer first.
+  - |
+    apiVersion: networking.gke.io/v1
+    kind: HealthCheckPolicy
+    metadata:
+      name: {{ include "unstick.fullname" . }}
+      labels:
+        {{- include "unstick.labels" . | nindent 8 }}
+    spec:
+      default:
+        config:
+          type: HTTP
+          httpHealthCheck:
+            portSpecification: USE_SERVING_PORT
+            requestPath: /readyz
+      targetRef:
+        group: ""
+        kind: Service
+        name: {{ include "unstick.fullname" . }}

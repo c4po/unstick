@@ -1,0 +1,25 @@
+# Overlay for EKS with the AWS Load Balancer Controller: helm upgrade --install unstick deploy/helm/unstick \
+#   -f deploy/helm/unstick/values-aws.yaml -f <your values> ...
+#
+# STATUS: CI renders this overlay and validates it against the Kubernetes schemas, so the AWS route stays buildable. There is no
+# AWS Terraform yet and nothing here has run on a real cluster (the plan is GCP first; AWS is written when a move is decided).
+#
+# Placeholders to replace for a real deployment: hub.example.com and the certificate ARN.
+
+hub:
+  # An Application Load Balancer appends the client's address to X-Forwarded-For (one entry). To be checked on a real one.
+  trustedProxyHops: 1
+
+ingress:
+  enabled: true
+  className: alb
+  host: hub.example.com
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    # pods are registered by IP, so the load balancer sees every replica and a draining pod leaves it as soon as it is not ready
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000
+    # The long-poll lasts up to 50 s: the idle timeout has to be longer (the default, 60 s, is too close; use 65..120).
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=65
+    alb.ingress.kubernetes.io/healthcheck-path: /readyz

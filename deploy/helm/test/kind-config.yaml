@@ -1,0 +1,14 @@
+# A throw-away cluster for the Kubernetes tests: one control plane and two workers (so the replicas really land on different nodes).
+# Port 30080 of the control-plane container is published on the host's loopback: the chart's NodePort service, balanced by kube-proxy
+# over the ready replicas, which is how traffic reaches the hub behind a load balancer.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        listenAddress: 127.0.0.1
+        protocol: TCP
+  - role: worker
+  - role: worker

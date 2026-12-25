@@ -1,0 +1,15 @@
+{{- /* A budget of "keep one pod" on a single replica would block every node drain forever, so it needs two replicas to exist. */ -}}
+{{- if and .Values.podDisruptionBudget.enabled (or .Values.autoscaling.enabled (ge (int .Values.replicaCount) 2)) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "unstick.fullname" . }}
+  labels:
+    {{- include "unstick.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "unstick.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: hub
+{{- end }}

@@ -1,0 +1,14 @@
+Unstick hub {{ .Release.Name }} installed in namespace {{ .Release.Namespace }}.
+
+  replicas:   {{ if .Values.autoscaling.enabled }}{{ .Values.autoscaling.minReplicas }}..{{ .Values.autoscaling.maxReplicas }} (autoscaled){{ else }}{{ .Values.replicaCount }}{{ end }}
+  image:      {{ include "unstick.image" . }}
+  sign-up:    {{ .Values.hub.registration }}{{ if and (eq .Values.hub.registration "open") .Values.registerToken.existingSecret }} (invitation code from Secret {{ .Values.registerToken.existingSecret }}){{ end }}
+  push:       {{ if .Values.apns.enabled }}Apple push, key from Secret {{ .Values.apns.existingSecret }}{{ else }}none - requests are only logged{{ end }}
+
+Check it:
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ include "unstick.fullname" . }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "unstick.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -s localhost:8080/readyz
+
+The pods read their Secrets when they start: after changing one, run
+  kubectl --namespace {{ .Release.Namespace }} rollout restart deployment/{{ include "unstick.fullname" . }}

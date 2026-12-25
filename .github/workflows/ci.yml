@@ -141,10 +141,56 @@ jobs:
         run: |
           set -euo pipefail
           # only the scripts that ship with the product
-          mapfile -t files < <(git ls-files -- 'scripts/*.sh' 'hub/scripts/*.sh')
+          mapfile -t files < <(git ls-files -- 'scripts/*.sh' 'hub/scripts/*.sh' 'deploy/*.sh')
           shellcheck "${files[@]}"
       - name: App string catalogs (English and Chinese) and untranslated Chinese literals
         run: node ios/scripts/check-l10n.mjs
+
+  helm:
+    name: Helm chart (lint, both cloud overlays, Kubernetes schemas)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache: false # only here to run kubeconform (go run), nothing of this repository is built
+      - name: Lint, render for every overlay, validate against the Kubernetes schemas, check the guard rails
+        run: |
+          helm version --short
+          deploy/helm/test/render-test.sh
+
+  kubernetes:
+    name: Container image and Kubernetes (kind - two replicas, rolling upgrade, pod loss)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Tool versions
+        run: |
+          docker version --format 'docker {{.Client.Version}}'
+          docker buildx version
+          kind version
+          kubectl version --client
+          helm version --short
+          node --version
+      - name: Build the hub image
+        run: docker build --tag unstick-hub:ci --build-arg REVISION="$GITHUB_SHA" hub
+      - name: The arm64 image builds too (cross-compiled; nothing is run)
+        run: docker buildx build --platform linux/arm64 --build-arg REVISION="$GITHUB_SHA" hub
+      - name: What must be true of the image
+        run: hub/scripts/check-image.sh unstick-hub:ci
+      - name: Two replicas on kind - cross-replica wake-up, rolling upgrade, pod loss, disruption budget
+        run: deploy/helm/test/kind-test.sh
 
   ios:
     name: iOS app (build, unit, contract, UI)
@@ -233,7 +279,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [go-hub, go-acceptance, public-check, lint, ios]
+    needs: [go-hub, go-acceptance, public-check, lint, helm, kubernetes, ios]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job must have succeeded
@@ -242,6 +288,8 @@ jobs:
           GO_ACCEPTANCE: ${{ needs.go-acceptance.result }}
           PUBLIC_CHECK: ${{ needs.public-check.result }}
           LINT: ${{ needs.lint.result }}
+          HELM: ${{ needs.helm.result }}
+          KUBERNETES: ${{ needs.kubernetes.result }}
           IOS: ${{ needs.ios.result }}
         run: |
           fail=0
@@ -250,6 +298,8 @@ jobs:
           require go-acceptance "$GO_ACCEPTANCE"
           require public-check "$PUBLIC_CHECK"
           require lint "$LINT"
+          require helm "$HELM"
+          require kubernetes "$KUBERNETES"
           # GitHub's macOS arm64 runners are sometimes unavailable and the job is cancelled after ~15 minutes without running a
           # single step. That is not a test failure, so it must not block a merge forever, but it must not pass silently either.
           case "$IOS" in

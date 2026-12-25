@@ -1,4 +1,4 @@
-# Weekly pull requests that bump the pinned GitHub Actions and the Go dependencies.
+# Weekly pull requests that bump the pinned GitHub Actions, the Go dependencies and the digests of the hub image's base images.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -6,6 +6,10 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: gomod
+    directory: /hub
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
     directory: /hub
     schedule:
       interval: weekly

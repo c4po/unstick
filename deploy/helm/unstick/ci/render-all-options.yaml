@@ -1,0 +1,73 @@
+# Turns on every optional part of the chart, so that CI renders (and validates) all of its templates at least once.
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+imagePullSecrets:
+  - name: registry
+database:
+  existingSecret: unstick-db
+registerToken:
+  existingSecret: unstick-register
+apns:
+  existingSecret: unstick-apns
+  keyId: ABCDE12345
+  teamId: FGHIJ67890
+hub:
+  publicUrl: https://hub.example.com
+  registration: open
+  env:
+    HUB_RATE_PER_MIN: "120"
+autoscaling:
+  enabled: true
+metrics:
+  podAnnotations: true
+podAnnotations:
+  example.com/annotation: "yes"
+podLabels:
+  example.com/label: "yes"
+priorityClassName: system-cluster-critical
+service:
+  type: NodePort
+  nodePort: 30080
+ingress:
+  enabled: true
+  className: nginx
+  host: hub.example.com
+  tls:
+    - hosts: [hub.example.com]
+      secretName: hub-tls
+httpRoute:
+  enabled: true
+  hostnames: [hub.example.com]
+  parentRefs:
+    - name: gateway
+networkPolicy:
+  dns:
+    extraTo:
+      - ipBlock:
+          cidr: 169.254.20.10/32
+  postgres:
+    to:
+      - ipBlock:
+          cidr: 10.0.0.0/24
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+extraObjects:
+  - |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: {{ include "unstick.fullname" . }}-extra
+    data:
+      note: a templated string object
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: extra-as-a-map
+    data:
+      release: "{{ .Release.Name }}"

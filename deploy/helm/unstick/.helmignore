@@ -1,0 +1,9 @@
+.git
+.gitignore
+*.swp
+*.bak
+# overlays and CI inputs are used from the source directory (helm install -f values-gcp.yaml), not shipped in a packaged chart
+values-gcp.yaml
+values-aws.yaml
+ci/
+README.md

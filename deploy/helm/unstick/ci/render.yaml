@@ -1,0 +1,11 @@
+# The minimum a render needs, used by CI together with each overlay. Names only; no secret value is in any of these files.
+image:
+  tag: ci
+database:
+  existingSecret: unstick-db
+registerToken:
+  existingSecret: unstick-register
+apns:
+  existingSecret: unstick-apns
+  keyId: ABCDE12345
+  teamId: FGHIJ67890

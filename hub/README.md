@@ -19,6 +19,14 @@ Replicas are peers: no sticky sessions, no leader. Everything they share is in P
   `LISTEN` connection and ends the polls it holds. That connection must go straight to Postgres, not through a transaction-pooling
   proxy (PgBouncer, RDS Proxy). When it is lost the replica reconnects and makes every poll it holds re-read.
 - **Scheduler.** Every replica runs it. Each due row is claimed by a conditional `UPDATE`, so exactly one replica handles it.
+- **Retention.** Every replica runs a cleanup pass 30 s after start and then every `HUB_RETENTION_INTERVAL_SEC` (1 h); one pass deletes in
+  batches of 1000, each in its own short transaction behind a Postgres advisory lock, so replicas never delete at the same time and
+  the scheduler never waits for it. It deletes asks that are no longer pending 30 days after they were resolved (title, body,
+  action and answer, with their audit rows), the activity log after 90 days (it holds no request text), and revoked keys (with the
+  address they were last used from) and revoked devices after 30 days. It never touches a pending ask, a live key or device, or
+  an account (deleting the account removes everything at once). A failed pass only logs and counts; it cannot delay a push.
+  `unstick_retention_*` metrics show the work and when the last pass succeeded (alert if that gets old). The defaults are what the
+  hosted service's privacy policy says; `0` keeps that kind forever. Backups are separate (the database's own).
 - **Probes.** `/healthz` is liveness. `/readyz` is readiness: database reachable, schema new enough, listener connected, not draining.
 - **Shutdown (SIGTERM).** `/readyz` turns 503 → keep serving for `HUB_DRAIN_SEC` (so the load balancer notices) → stop accepting
   connections and end every long-poll with `shutdown` (agents re-poll another replica) → stop the scheduler → release this
@@ -144,6 +152,8 @@ Everything comes from the environment; defaults are safe on localhost.
 | `HUB_REGISTRATION`, `HUB_REGISTER_TOKEN` | open | Who may create accounts |
 | `HUB_REQUIRE_REGISTER_TOKEN` | unset | `1`: refuse to start when sign-up is open and `HUB_REGISTER_TOKEN` is empty |
 | `HUB_IDLE_TIMEOUT_SEC` | 65 | How long the hub keeps an idle client connection open (5..3600); longer than the load balancer's idle timeout toward the hub |
+| `HUB_RETENTION_ASK_DAYS`, `HUB_RETENTION_AUDIT_DAYS`, `HUB_RETENTION_REVOKED_DAYS` | 30, 90, 30 | Days to keep finished asks (with their content), the activity log, and revoked keys and devices; `0` = keep forever (1..3650) |
+| `HUB_RETENTION_INTERVAL_SEC` | 3600 | How often the cleanup runs (60..86400) |
 | `HUB_DEFAULT_TTL`, `HUB_MAX_TTL`, `HUB_GRACE_SEC`, `HUB_LEASE_SEC`, `HUB_POLL_INTERVAL`, `HUB_REMIND_SEC` | 300, 86400, 30, 60, 5, 45 | Ask timing (seconds) |
 | `HUB_RATE_PER_MIN`, `HUB_DAILY_QUOTA`, `HUB_MAX_PENDING_PER_KEY`, `HUB_MAX_PENDING_PER_USER`, `HUB_MAX_KEYS`, `HUB_MAX_WAITERS` | 60, 2000, 50, 200, 20, 20 | Per-account limits |
 | `HUB_AUTH_FAIL_PER_MIN`, `HUB_AUTH_FAIL_PER_HUB`, `HUB_REGISTER_PER_HOUR`, `HUB_TEST_REQUESTS_PER_HOUR` | 60, 30, 20, 30 | Abuse limits |

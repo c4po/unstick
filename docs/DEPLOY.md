@@ -32,6 +32,7 @@
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | 由负载均衡/Ingress 终结 TLS。你需要加 DNS 记录（**我不会动 bonesoul.com 的 DNS**）。请求体上限由 hub 自己执行（64 KiB）。 |
 | **机密** | APNs 私钥、数据库密码、部署凭据、ASC 密钥放哪 | 见下表。**不进仓库、不进镜像、不进日志。** |
 | **数据与备份** | 手机 token、请求文本都在 Postgres 里 | 交给托管 Postgres 的自动备份与时间点恢复；上线前配置，并用真实环境做一次恢复演练。账号删除后备份里的数据最长保留多久，要在隐私政策里如实写。 |
+| **数据保留** | 隐私政策要写"保留多久" | hub 自带清理任务，默认已处理请求 30 天、活动日志 90 天、已吊销的 key/设备 30 天后删除（`HUB_RETENTION_*`，`0` = 永久保留）。多副本用 Postgres 咨询锁保证同一时刻只有一个在删，分批小事务，不拖慢推送。`unstick_retention_last_success_timestamp_seconds` 太旧时应告警（G5 的监控里加）。 |
 | **推送（APNs）** | 开发构建用沙盒，TestFlight/App Store 用生产 | hub 按设备记录环境，App 的 Debug 构建上报 `sandbox`、Release 构建上报 `production`，所以不用改代码。APNs key 要允许 **Production**：沙盒 key `4B8BLCVA24` 只用于本机开发；上线用生产 key（`AuthKey_9SB5ZP3QLH.p8`，Key ID `9SB5ZP3QLH`）。hub 用 `APNS_KEY_P8`（PEM 或其 base64）或 `APNS_KEY_PATH`，加 `APNS_KEY_ID`、`APNS_TEAM_ID`、`APNS_TOPIC`；**要么全配要么都不配**，配一半会拒绝启动。**这把 key 不进仓库、不贴到聊天里。** Go 版的推送目前只对着一个替身 Apple 服务器测过，还没连过真正的 Apple。 |
 | **hub 的语言** | hub 自己写的几行文字（推送内容拿不到时的通用句等）的语言 | `HUB_LANG` 默认是 `zh`；面向 App Store 审核和英文用户的官方服务要设成 `en`。 |
 | **谁能注册** | 目前注册只靠限速 | 上线初期**邀请制**：`HUB_REGISTER_TOKEN`（App 引导页已有"邀请码"输入），或 `HUB_REGISTRATION=closed`。App Store 审核时把邀请码写进审核备注。App Attest 之后再做。 |

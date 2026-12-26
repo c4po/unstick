@@ -1,6 +1,6 @@
 # 运维部署设计：CI/CD、后端托管、App Store
 
-> 状态（2026-12-24）：**CI 和 TestFlight 流水线已实现；后端的容器镜像和 Helm chart 已写好，并在 CI 里用 kind 集群测试（G4）。Terraform、把镜像发布到 GHCR 的流水线、真实云上的验证还没有做**；**没有部署任何东西、没有创建任何云资源**。App Store Connect 里已建好 Unstick 的 App 记录（你建的），其余 Apple 侧和 GitHub 侧的设置（API key、`testflight` environment、secrets）还没有。
+> 状态（2026-12-26）：**CI 和 TestFlight 流水线已实现；后端的容器镜像和 Helm chart 已写好，并在 CI 里用 kind 集群测试（G4）；把镜像发布并签名到 GHCR 的流水线 `publish-hub.yml` 已写好，默认关闭（仓库变量 `PUBLISH_ENABLED`）。Terraform、部署流水线、真实云上的验证还没有做**；**没有部署任何东西、没有创建任何云资源**。App Store Connect 里已建好 Unstick 的 App 记录（你建的），其余 Apple 侧和 GitHub 侧的设置（API key、`testflight` environment、secrets）还没有。
 > 会碰到你的账号、云、域名的步骤都是"关着的"，由你打开（第 5 节）。App Store 见 [APPSTORE.md](APPSTORE.md)。
 >
 > 早先的方案是"一台 VPS + Docker Compose（Caddy + Node hub + Litestream 备份 SQLite）"。后端改成 Go + Postgres、部署到 Kubernetes 之后，
@@ -25,8 +25,8 @@
 | **分支与审阅** | 代码要合进 `main`；之后不能直接推 main | `main` 是默认分支，所有改动走 PR。分支保护（必须走 PR + 必须通过 `CI passed`，禁止强推/删除；**不要求他人审批**，管理员可绕过）等你同意再开。 |
 | **仓库是公开的** | 密钥、`.p8`、本机路径、设备 ID、雇主信息一旦推上去就删不掉 | `scripts/check-public.sh` 在每个 PR 里扫描；个人专属的关键字放在仓库变量 `PUBLIC_CHECK_EXTRA`，不写进公开文件。GitHub 的 secret scanning + push protection 已开。 |
 | **仓库对象格式** | 仓库最初是 SHA-256 格式，`actions/checkout`、Dependabot 等不能用 | **已转换为 SHA-1**（2026-12-23）。旧仓库改名为 `c4po/unstick-sha256-archive` 留作存档，没有删除。 |
-| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action，且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action、Go 依赖和 Docker 基础镜像（摘要）提 PR，合并前仍要看 CI。 |
-| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。计划推到 GitHub 容器仓库（公开），标签 `sha-<提交>`；回滚 = `helm rollback` 或部署旧标签（约定：迁移只加不删，旧版本的 Pod 能在新库上运行——**这一点还没有测试覆盖**，第一次真的需要回滚前先在预发环境演练一次）。**发布到 GHCR 的流水线还没写**：它会让 CI 对外发布东西，默认关闭、由你打开。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
+| **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action（GitHub 自己的，加上 Sigstore 自己维护的 `sigstore/cosign-installer`），且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action、Go 依赖和 Docker 基础镜像（摘要）提 PR，合并前仍要看 CI。 |
+| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。由 `publish-hub.yml` 推到 GitHub 容器仓库（`ghcr.io/c4po/unstick/hub`，公开），标签 `sha-<提交>`，并用 cosign 无密钥签名（签名写明"本仓库的这个工作流在 main 上构建了它"）；部署只认**摘要**，不认标签。回滚 = `helm rollback` 或部署旧摘要（约定：迁移只加不删，旧版本的 Pod 能在新库上运行——**这一点还没有测试覆盖**，第一次真的需要回滚前先在预发环境演练一次）。发布流水线会让 CI 对外发布东西，所以默认关闭（仓库变量 `PUBLISH_ENABLED`），由你打开；只在 `main` 上运行（改了 `hub/` 自动运行，或手动触发）。第一次推完后检查包的可见性，是 private 就在 GitHub 里改成 public，否则集群无凭据拉不到。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
 | **多副本** | 长轮询、调度器在多个 pod 上怎么协调 | 都在 Postgres 里：等待者登记在 `ask_waiters` 表，状态变化用 `LISTEN/NOTIFY` 叫醒别的 pod，调度器每个 pod 都跑、靠条件 `UPDATE` 认领。**LISTEN 连接必须直连 Postgres**，不能经过事务池代理（PgBouncer、RDS Proxy）。详见 [hub/README.md](../hub/README.md)。 |
 | **负载均衡** | 长轮询最长 50 秒 | 负载均衡的后端/空闲超时必须大于 50 秒。两家的规则不同：**AWS ALB** 的空闲超时（默认 60 秒）要**小于** hub 的 keep-alive（`HUB_IDLE_TIMEOUT_SEC`，默认 65 秒），否则 ALB 会往 hub 刚关掉的连接上发请求而得到 502，所以覆盖文件取 60；**GCP 外部应用负载均衡**对后端的连接保持 600 秒（固定），Google 建议后端 keep-alive 取 620 秒，所以 GCP 覆盖文件设 `hub.idleTimeoutSec: 620`，后端响应超时（`GCPBackendPolicy`）取 65 秒（大于 50 秒的长轮询）。这些数字来自两家的文档，**还没有在真实负载均衡上验证**（G6）。 |
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | 由负载均衡/Ingress 终结 TLS。你需要加 DNS 记录（**我不会动 bonesoul.com 的 DNS**）。请求体上限由 hub 自己执行（64 KiB）。 |
@@ -65,7 +65,8 @@
                   版本号 = 标签，构建号 = workflow 运行序号（单调递增）
 
  后端 ─▶ 每个 PR：构建镜像 → 检查镜像 → kind 里装 Helm chart 做 Kubernetes 级测试（已有）
-          还没有：发布镜像到 GHCR（默认关闭）→ Terraform（每个云一份，由你来 apply）→ 部署流水线（GitHub OIDC，`helm upgrade --atomic`）
+          已有、默认关闭：publish-hub.yml（`main` 上改了 `hub/` → 构建 → 检查镜像 → 推到 GHCR → cosign 签名并验签）
+          还没有：Terraform（每个云一份，由你来 apply）→ 部署流水线（GitHub OIDC，`helm upgrade --atomic`）
 ```
 
 ## 4. 现状
@@ -74,7 +75,7 @@
 - Go hub（G1）、多副本模式（`ask_waiters`、`LISTEN/NOTIFY`、`/readyz`、`/metrics`、优雅退出）、苹果推送通道，以及对着编译好的 hub 跑的验收测试。
 - CLI 的 65 个测试、iOS 契约测试 4 个、UI 测试 6 个，都对着 Go hub 通过。
 - Go hub 的容器镜像（`hub/Dockerfile`）、Helm chart（`deploy/helm/unstick`，含 GCP / AWS 覆盖文件）和 kind 上的 Kubernetes 测试（G4）：两副本、跨副本唤醒、滚动升级、删除或强杀 Pod、中断预算。
-- 三个 workflow（`ci.yml`、`ios-testflight.yml`、`rerun-unacquired.yml`）、`scripts/check-public.sh`、`scripts/rerun-unacquired-jobs.sh`、`ios/ExportOptions.plist`、`ios/scripts/pick-simulator.mjs`。
+- 四个 workflow（`ci.yml`、`ios-testflight.yml`、`rerun-unacquired.yml`，以及默认关闭的 `publish-hub.yml`）、`scripts/check-public.sh`、`scripts/rerun-unacquired-jobs.sh`、`ios/ExportOptions.plist`、`ios/scripts/pick-simulator.mjs`。
 - iOS 在**无 Apple 账号的环境**里的构建方式：模拟器单元测试用 ad-hoc 签名（`CODE_SIGN_IDENTITY=-`）；完全不签名会让钥匙串/App Group 测试失败，所以没有用。
 
 macOS runner 有时拿不到机器（GitHub 的 macOS arm64 容量不足）：iOS 任务排队约 15 分钟后被放弃，一步也没跑。这不是测试结果，所以：

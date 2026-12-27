@@ -103,9 +103,10 @@ the branch is the real lock, protect `main` (require pull requests) and consider
 ### 7. Publish the image
 
 Actions > **Publish hub image** > Run workflow (on `main`). It builds, checks, pushes `ghcr.io/<owner>/<repo>/hub:sha-<commit>` and
-signs it; the run summary shows the **digest**. The first time, the package is created private: open it (your profile or organization >
-Packages > hub > Package settings) and **change its visibility to Public**, or the cluster cannot pull it. The deploy workflow checks
-that and tells you.
+signs it; the run summary shows the **digest**. (`PUBLISH_ENABLED=true` is already set and the workflow has run once on `main`: the package
+`ghcr.io/c4po/unstick/hub` is public and holds a signed image. Running it again is only needed after a change to `hub/`.) If a package is
+ever created private, open it (your profile or organization > Packages > hub > Package settings) and **change its visibility to Public**,
+or the cluster cannot pull it. The deploy workflow checks that and tells you.
 
 ### 8. Deploy
 

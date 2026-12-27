@@ -1,14 +1,14 @@
 name: Publish hub image
 
 # Builds the hub image, checks it, pushes it to the GitHub container registry as  ghcr.io/<owner>/<repo>/hub:sha-<commit>  and signs it
-# (cosign, keyless: the signature says "this exact workflow of this repository built it"). The digest it prints is what the Deploy
-# workflow takes. Nothing here touches the cloud.
+# (cosign, keyless: the signature says "this exact workflow of this repository built it"). The digest it prints is what a deployment
+# should pin: a tag can be moved, a digest cannot. Nothing here touches any cloud.
 #
 # It stays OFF until the repository variable PUBLISH_ENABLED is "true" (Settings > Secrets and variables > Actions > Variables).
 # It then runs by itself after a change to hub/ lands on main, or by hand with "Run workflow".
 #
-# One manual step after the FIRST push: the package is created private. Make it public (GitHub: your profile or organization >
-# Packages > hub > Package settings > Change visibility), or the cluster cannot pull it. The Deploy workflow checks this first.
+# One manual step after the FIRST push: check the package's visibility. If it is private, make it public (GitHub: your profile or
+# organization > Packages > hub > Package settings > Change visibility), or a cluster cannot pull it without credentials.
 on:
   push:
     branches: [main]
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   publish:
     name: Build, check, push, sign
-    # Only from main: the Deploy workflow accepts signatures made by this workflow on main and nothing else.
+    # Only from main: a deployment should accept signatures made by this workflow on main and nothing else.
     if: vars.PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -76,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           cosign sign --yes "$IMAGE@$DIGEST"
-          # The identity is this workflow, on main. deploy-hub.yml asks for exactly this.
+          # The identity is this workflow, on main. Whatever deploys the image should ask for exactly this.
           cosign verify \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-hub.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -92,6 +92,6 @@ jobs:
             echo
             echo "- Image: \`$IMAGE@$DIGEST\`"
             echo "- Tag: \`sha-$GITHUB_SHA\`"
-            echo "- To deploy it: run the **Deploy hub** workflow with the digest \`$DIGEST\`."
-            echo "- First push? Make the package public, or the cluster cannot pull it."
+            echo "- Deploy it by digest (\`$DIGEST\`), not by tag."
+            echo "- First push? Check the package is public, or a cluster cannot pull it without credentials."
           } >> "$GITHUB_STEP_SUMMARY"

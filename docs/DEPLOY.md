@@ -1,6 +1,6 @@
 # 运维部署设计：CI/CD、后端托管、App Store
 
-> 状态（2026-12-25）：**CI 和 TestFlight 流水线已实现；后端的容器镜像、Helm chart 和 kind 测试已实现（G4）；GCP 上的 Terraform、镜像发布流水线、部署流水线已写好（G5）**，但 **Terraform 从未 plan/apply 过，两条流水线从未运行过，GKE 专有的 chart 对象也没在真实集群上用过**：没有部署任何东西、没有创建任何云资源，只做过静态检查（`terraform validate`、tflint、actionlint、chart 渲染测试和一组「名字必须一致」的检查）。真实云上的验证是 G6。App Store Connect 里已建好 Unstick 的 App 记录（你建的），TestFlight 已传过一个构建（0.1.0，build 4）。
+> 状态（2026-12-26）：**CI 和 TestFlight 流水线已实现；后端的容器镜像、Helm chart 和 kind 测试已实现（G4）；镜像发布流水线 `publish-hub.yml` 已合并，并在 2026-12-26 实际跑通一次（构建、检查、推送到 GHCR、签名、验签）；GCP 上的 Terraform 和部署流水线已写好（G5，在单独的 PR 里等你按实际情况调整）**，但 **Terraform 从未 plan/apply 过，部署流水线从未运行过，GKE 专有的 chart 对象也没在真实集群上用过**：没有部署任何东西、没有创建任何云资源，只做过静态检查（`terraform validate`、tflint、actionlint、chart 渲染测试和一组「名字必须一致」的检查）。真实云上的验证是 G6。App Store Connect 里已建好 Unstick 的 App 记录（你建的），TestFlight 已传过一个构建（0.1.0，build 4）。
 > 会碰到你的账号、云、域名的步骤都是"关着的"，由你打开（第 5 节）。App Store 见 [APPSTORE.md](APPSTORE.md)。
 >
 > 早先的方案是"一台 VPS + Docker Compose（Caddy + Node hub + Litestream 备份 SQLite）"。后端改成 Go + Postgres、部署到 Kubernetes 之后，
@@ -27,7 +27,7 @@
 | **仓库是公开的** | 密钥、`.p8`、本机路径、设备 ID、雇主信息一旦推上去就删不掉 | `scripts/check-public.sh` 在每个 PR 里扫描；个人专属的关键字放在仓库变量 `PUBLIC_CHECK_EXTRA`，不写进公开文件。GitHub 的 secret scanning + push protection 已开。 |
 | **仓库对象格式** | 仓库最初是 SHA-256 格式，`actions/checkout`、Dependabot 等不能用 | **已转换为 SHA-1**（2026-12-23）。旧仓库改名为 `c4po/unstick-sha256-archive` 留作存档，没有删除。 |
 | **供应链** | CI 里的第三方 action 可被篡改 | 只用官方 action（GitHub 自己的，加上 HashiCorp、Google、Sigstore 等产品方自己维护的：`hashicorp/setup-terraform`、`terraform-linters/setup-tflint`、`sigstore/cosign-installer`、`google-github-actions/auth`、`google-github-actions/get-gke-credentials`），且**固定到提交 SHA**；其余用系统自带命令。`GITHUB_TOKEN` 默认只读。不使用 `pull_request_target`。唯一带写权限的是 `rerun-unacquired.yml`（`workflow_run` 触发，只有 `actions: write` 用来重跑任务）：它只用默认分支上的脚本，不检出、不运行 PR 的代码，不用 secrets，并忽略来自 fork 的运行。Dependabot 每周为 action、Go 依赖、Docker 基础镜像（摘要）和 Terraform provider 提 PR，合并前仍要看 CI。 |
-| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。由 `publish-hub.yml` 推到 GitHub 容器仓库（公开），标签 `sha-<提交>`，用 cosign 无密钥签名；部署只认**摘要**，部署前先验签（`deploy-hub.yml`）；回滚 = `helm rollback` 或部署旧标签（约定：迁移只加不删，旧版本的 Pod 能在新库上运行——**这一点还没有测试覆盖**，第一次真的需要回滚前先在预发环境演练一次）。发布流水线会让 CI 对外发布东西，所以默认关闭（仓库变量 `PUBLISH_ENABLED`），由你打开；第一次推完后要在 GitHub 里把包改成 public，否则集群拉不到（部署流水线会先检查并说明）。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
+| **构建产物** | 部署的是什么、怎么回滚 | 一个 Go 静态二进制的容器镜像（`hub/Dockerfile`：distroless、非 root、基础镜像固定到摘要、amd64/arm64 都能构建，已写好并在 CI 里检查）。由 `publish-hub.yml` 推到 GitHub 容器仓库（公开），标签 `sha-<提交>`，用 cosign 无密钥签名；部署只认**摘要**，部署前先验签（`deploy-hub.yml`）；回滚 = `helm rollback` 或部署旧摘要（约定：迁移只加不删，旧版本的 Pod 能在新库上运行——**这一点还没有测试覆盖**，第一次真的需要回滚前先在预发环境演练一次）。发布流水线会让 CI 对外发布东西，所以默认关闭（仓库变量 `PUBLISH_ENABLED`），由你打开；第一次推完后要检查包的可见性：不是 public 的话集群无凭据拉不到（部署流水线会先检查并说明）。`ghcr.io/c4po/unstick/hub` 已经是 public；包里还有 2026-12-24 的 7 个早先 Node 版 hub 的旧镜像（标签 `main` 和 `sha-<12 位>`，`main` 仍指向旧镜像）：部署只认摘要，不受影响，要不要删由你定。Helm chart 在 `deploy/helm/unstick`，用法和约定见它的 README。 |
 | **多副本** | 长轮询、调度器在多个 pod 上怎么协调 | 都在 Postgres 里：等待者登记在 `ask_waiters` 表，状态变化用 `LISTEN/NOTIFY` 叫醒别的 pod，调度器每个 pod 都跑、靠条件 `UPDATE` 认领。**LISTEN 连接必须直连 Postgres**，不能经过事务池代理（PgBouncer、RDS Proxy）。详见 [hub/README.md](../hub/README.md)。 |
 | **负载均衡** | 长轮询最长 50 秒 | 负载均衡的后端/空闲超时必须大于 50 秒。两家的规则不同：**AWS ALB** 的空闲超时（默认 60 秒）要**小于** hub 的 keep-alive（`HUB_IDLE_TIMEOUT_SEC`，默认 65 秒），否则 ALB 会往 hub 刚关掉的连接上发请求而得到 502，所以覆盖文件取 60；**GCP 外部应用负载均衡**对后端的连接保持 600 秒（固定），Google 建议后端 keep-alive 取 620 秒，所以 GCP 覆盖文件设 `hub.idleTimeoutSec: 620`，后端响应超时（`GCPBackendPolicy`）取 65 秒（大于 50 秒的长轮询）。这些数字来自两家的文档，**还没有在真实负载均衡上验证**（G6）。 |
 | **域名与 TLS** | 官方域名 `unstick.bonesoul.com` | 由负载均衡/Ingress 终结 TLS。你需要加 DNS 记录（**我不会动 bonesoul.com 的 DNS**）。请求体上限由 hub 自己执行（64 KiB）。 |
@@ -67,7 +67,8 @@
                   版本号 = 标签，构建号 = workflow 运行序号（单调递增）
 
  后端 ─▶ 每个 PR：构建镜像 → 检查镜像 → kind 里装 Helm chart 做 Kubernetes 级测试（已有）
-          已写好、从未运行：publish-hub.yml（发布并签名镜像，默认关闭）→ Terraform（`deploy/terraform/gcp`，只由你在本机 apply）→ deploy-hub.yml（手动触发、默认关闭，GitHub OIDC，`helm upgrade --atomic`）
+          已有、默认关闭，2026-12-26 跑通过一次：publish-hub.yml（`main` 上改了 `hub/` → 构建 → 检查镜像 → 推到 GHCR → cosign 签名并验签）
+          已写好、从未运行：Terraform（`deploy/terraform/gcp`，只由你在本机 apply）→ deploy-hub.yml（手动触发、默认关闭，GitHub OIDC，`helm upgrade --atomic`）
 ```
 
 ## 4. 现状
@@ -106,7 +107,7 @@ macOS runner 有时拿不到机器（GitHub 的 macOS arm64 容量不足）：iO
 ## 6. 上线顺序
 
 1. 镜像、Helm、Terraform、发布和部署流水线都已写好（G4、G5）；**创建任何云资源之前问你**。GCP 覆盖文件里 GKE 专有的对象（Gateway、`GCPBackendPolicy`、`HealthCheckPolicy`、`PodMonitoring`）和两个覆盖文件里的代理跳数（`HUB_TRUSTED_PROXY_HOPS`）只是按文档写的，要在真实集群和真实负载均衡上验证一次。
-2. 你照 `deploy/terraform/gcp/README.md` 一步步做：建 GCP 项目并绑定结算 → 引导状态桶 → `terraform plan`（把计划给我看）→ `apply` → 在 DNS 里加证书验证记录 → 用 `gcloud` 把 APNs 生产 key 和邀请码放进 Secret Manager → 设 GitHub 仓库变量 → 运行发布流水线（把包改成 public）→ 运行部署流水线 → （G6）把 DNS 的 A 记录指向负载均衡。
+2. 你照 `deploy/terraform/gcp/README.md` 一步步做：建 GCP 项目并绑定结算 → 引导状态桶 → `terraform plan`（把计划给我看）→ `apply` → 在 DNS 里加证书验证记录 → 用 `gcloud` 把 APNs 生产 key 和邀请码放进 Secret Manager → 设 GitHub 仓库变量 → 运行发布流水线（已跑通；包已是 public）→ 运行部署流水线 → （G6）把 DNS 的 A 记录指向负载均衡。
 3. 真机验收：对着 Go hub 做一遍完整流程，包括一次真正的苹果推送（目前只在替身 Apple 服务器上验证过）。
 4. 用 `approve` CLI 对真实域名做一次端到端：注册 → 提问 → 手机/手表回答。
 5. 配 `testflight` → 打 `v0.1.0` 标签 → TestFlight 内测 → 提交审核。界面已有中英文两套，提交审核前还需要英文的商店文案和截图。

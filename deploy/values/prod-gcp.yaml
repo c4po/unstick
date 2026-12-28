@@ -4,6 +4,8 @@
 # Nothing secret is in this file: it only NAMES the Kubernetes Secrets the deploy workflow fills from Secret Manager (see
 # deploy/terraform/gcp/README.md). The image is not here on purpose: a deployment must name what it runs, and the workflow passes the digest.
 #
+# The project of the public load balancer (gcp.edgeProject) is not here: it is yours, and this file is public. The workflow passes it.
+#
 # Self-hosting on GKE: copy this file, change the host name, the Apple identifiers and the database range.
 
 hub:
@@ -11,10 +13,6 @@ hub:
   lang: en
   # Invitation-only sign-up: the code is in the Secret registerToken names, and goes into the App Review notes.
   registration: open
-
-httpRoute:
-  hostnames:
-    - unstick.bonesoul.com
 
 database:
   existingSecret: unstick-db

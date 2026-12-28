@@ -45,11 +45,6 @@ resource "google_container_cluster" "main" {
     }
   }
 
-  # The Gateway API controller: it turns the chart's Gateway into the global external Application Load Balancer.
-  gateway_api_config {
-    channel = "CHANNEL_STANDARD"
-  }
-
   release_channel {
     channel = "REGULAR"
   }

@@ -165,7 +165,7 @@ jobs:
           deploy/helm/test/render-test.sh
 
   terraform:
-    name: Terraform for GCP (format, validate, lint, names the chart and workflows rely on)
+    name: Terraform for GCP, both projects (format, validate, lint, names the chart and workflows rely on)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -181,7 +181,7 @@ jobs:
           tflint_version: v0.60.0
       # No credentials and no state: init without a backend, validate against the providers' schemas. Nothing is planned or applied.
       - name: Check
-        run: deploy/terraform/gcp/check.sh
+        run: deploy/terraform/check.sh
 
   kubernetes:
     name: Container image and Kubernetes (kind - two replicas, rolling upgrade, pod loss)

@@ -21,10 +21,10 @@ fail() { echo "::error::$*"; exit 1; }
 # --- 1. lint and render
 declare -A sets=(
   [base]="-f $chart/ci/render.yaml"
-  [gcp]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml"
-  [gcp-user]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml -f $chart/ci/user-extra.yaml"
-  # the official service: exactly what the deploy workflow renders (the image digest is the only thing it adds)
-  [prod-gcp]="-f $chart/values-gcp.yaml -f ../values/prod-gcp.yaml --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  [gcp]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml --set gcp.edgeProject=edge-example"
+  [gcp-user]="-f $chart/values-gcp.yaml -f $chart/ci/render.yaml -f $chart/ci/user-extra.yaml --set gcp.edgeProject=edge-example"
+  # the official service: exactly what the deploy workflow renders (it adds the image digest and the edge project)
+  [prod-gcp]="-f $chart/values-gcp.yaml -f ../values/prod-gcp.yaml --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 --set gcp.edgeProject=edge-example"
   [aws]="-f $chart/values-aws.yaml -f $chart/ci/render.yaml"
   [all-options]="-f $chart/ci/render-all-options.yaml"
 )
@@ -41,7 +41,7 @@ done
 "${kubeconform[@]}" -strict -summary -kubernetes-version 1.32.0 \
   -schema-location default \
   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-  -skip GCPBackendPolicy,HealthCheckPolicy,PodMonitoring \
+  -skip ServiceAttachment,PodMonitoring \
   "$out"/*.yaml || fail "a rendered manifest does not match the Kubernetes schemas"
 echo "ok - schemas"
 
@@ -63,7 +63,8 @@ expect_fail "ingress.host" "${base[@]}" --set ingress.enabled=true
 expect_fail "httpRoute.parentRefs" "${base[@]}" --set httpRoute.enabled=true
 expect_fail "registration" "${base[@]}" --set hub.registration=maybe # the values schema
 expect_fail "digest" "${base[@]}" --set image.digest=latest # the values schema
-expect_fail "certificateMap" -f "$chart/values-gcp.yaml" "${base[@]}" --set gcp.certificateMap= # the values schema
+expect_fail "gcp.edgeProject" -f "$chart/values-gcp.yaml" "${base[@]}" # the overlay does not say whose load balancer may connect
+expect_fail "pscNatSubnet" -f "$chart/values-gcp.yaml" "${base[@]}" --set gcp.edgeProject=edge-example --set gcp.pscNatSubnet= # the values schema
 expect_fail "latest" "${base[@]}" --set image.tag=latest
 expect_fail "not both" "${base[@]}" --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000
 # these must NOT be refused
@@ -93,30 +94,31 @@ has base 'kind: PodDisruptionBudget'
 has base 'kind: NetworkPolicy'
 has base 'replicas: 2'
 has base 'maxUnavailable: 0'
-has gcp 'kind: HTTPRoute'
-has gcp 'timeoutSec: 65' # longer than the 50 s long-poll
+# The way in: an internal load balancer (the Service) published through Private Service Connect to the edge project, and only to it.
+# No Gateway, route or certificate here any more: the public load balancer, its certificate and its timeout are in Terraform.
+has gcp 'type: LoadBalancer'
+has gcp 'networking.gke.io/load-balancer-type: Internal'
+has gcp 'kind: ServiceAttachment'
+has gcp 'connectionPreference: ACCEPT_MANUAL'
+has gcp '- "unstick-psc-nat"'
+has_after gcp 'consumerAllowList:' 'project: "edge-example"'
+lacks gcp 'kind: Gateway'
+lacks gcp 'kind: HTTPRoute'
+lacks gcp 'kind: GCPBackendPolicy'
+lacks base 'kind: ServiceAttachment'
+has base 'type: ClusterIP'
 has_after gcp 'name: HUB_TRUSTED_PROXY_HOPS' 'value: "2"'
 has_after gcp 'name: HUB_IDLE_TIMEOUT_SEC' 'value: "620"' # the load balancer reuses its backend connections for 600 s
 has gcp 'terminationGracePeriodSeconds: 65' # HUB_DRAIN_SEC 25 + 40
 has gcp 'memory: 192Mi'
-# TLS comes from a Certificate Manager certificate map named by an annotation, and the listener has no tls section (Google: using both
-# the annotation and tls.certificateRefs is an error). The old pre-shared certificate is gone.
-has gcp 'networking.gke.io/certmap: "unstick-certs"'
-has gcp 'value: "unstick-ip"'
-lacks gcp 'pre-shared-certs'
-lacks gcp '^ *tls:'
-# Cloud Armor is off unless a policy is named; naming one attaches it to the backend
-lacks gcp 'securityPolicy'
-"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set gcp.securityPolicy=unstick-armor >"$out/gcp-armor.yaml"
-has gcp-armor 'securityPolicy: "unstick-armor"'
 # Managed Prometheus scrapes the metrics port (the alerts in Terraform depend on it), and not when metrics are off
 has gcp 'kind: PodMonitoring'
 has_after gcp 'endpoints:' '- port: metrics'
-"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set metrics.enabled=false >"$out/gcp-nometrics.yaml"
+"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set gcp.edgeProject=edge-example --set metrics.enabled=false >"$out/gcp-nometrics.yaml"
 lacks gcp-nometrics 'kind: PodMonitoring'
-has gcp-nometrics 'kind: Gateway'
+has gcp-nometrics 'kind: ServiceAttachment'
 # the deploy workflow puts the secrets' version numbers on the pods, so that a new secret version rolls them (they read it at start)
-"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set-string podAnnotations.secretVersions=unstick-db-3_unstick-apns-1 >"$out/gcp-annotated.yaml"
+"${helm[@]}" template unstick "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set gcp.edgeProject=edge-example --set-string podAnnotations.secretVersions=unstick-db-3_unstick-apns-1 >"$out/gcp-annotated.yaml"
 has gcp-annotated 'secretVersions: unstick-db-3_unstick-apns-1'
 # the official service: its own host name, Apple identifiers, the database range and the metrics collector's namespace
 has prod-gcp 'unstick.bonesoul.com'
@@ -133,8 +135,8 @@ has aws 'kind: Ingress'
 has aws 'idle_timeout.timeout_seconds=60' # below the hub's keep-alive (65 s), above its 50 s long-poll
 has_after aws 'name: HUB_IDLE_TIMEOUT_SEC' 'value: "65"'
 # the cloud overlay's objects survive a values file of the user's that sets extraObjects
-has gcp-user 'kind: Gateway'
-has gcp-user 'kind: GCPBackendPolicy'
+has gcp-user 'kind: ServiceAttachment'
+has gcp-user 'type: LoadBalancer'
 has gcp-user 'name: site-extra'
 lacks gcp 'name: site-extra'
 # a numeric value in hub.env must not turn into 1e+06
@@ -150,11 +152,11 @@ has all-options 'kind: HTTPRoute'
 has all-options 'kind: Ingress'
 has all-options 'extra-as-a-map'
 lacks all-options 'replicas:' # the autoscaler owns the replica count
-# the Gateway the HTTPRoute points at is named after the release, whatever the release is called
-"${helm[@]}" template prod "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" >"$out/gcp-prod.yaml"
+# the service attachment publishes the release's own Service, whatever the release is called
+"${helm[@]}" template prod "$chart" "${kv[@]}" --namespace unstick -f "$chart/values-gcp.yaml" -f "$chart/ci/render.yaml" --set gcp.edgeProject=edge-example >"$out/gcp-prod.yaml"
 has gcp-prod 'name: prod-unstick'
-awk '/^kind: HTTPRoute/{r=1} r&&/parentRefs:/{p=1} p&&/name:/{print $NF; exit}' "$out/gcp-prod.yaml" | tr -d "'" | grep -qx 'prod-unstick' || fail "gcp-prod: the HTTPRoute does not point at the release's Gateway"
-awk '/^kind: Gateway/{g=1} g&&/^metadata:/{m=1} m&&/name:/{print $NF; exit}' "$out/gcp-prod.yaml" | grep -qx 'prod-unstick' || fail "gcp-prod: the Gateway is not named after the release"
+awk '/^kind: ServiceAttachment/{a=1} a&&/resourceRef:/{r=1} r&&/name:/{print $NF; exit}' "$out/gcp-prod.yaml" | tr -d "'\"" | grep -qx 'prod-unstick' || fail "gcp-prod: the ServiceAttachment does not publish the release's Service"
+awk '/^kind: Service$/{s=1} s&&/^  name:/{print $NF; exit}' "$out/gcp-prod.yaml" | grep -qx 'prod-unstick' || fail "gcp-prod: the Service is not named after the release"
 # the invitation code must not be empty when sign-up is open; a closed or explicitly open hub does not need the switch
 has_after base 'name: HUB_REQUIRE_REGISTER_TOKEN' 'value: "1"'
 "${helm[@]}" template unstick "$chart" "${kv[@]}" "${base[@]}" --set hub.registration=closed >"$out/closed.yaml"

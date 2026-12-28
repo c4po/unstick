@@ -3,7 +3,10 @@
 # once by you with your own gcloud login:
 #
 #   gcloud auth login && gcloud auth application-default login
-#   deploy/terraform/gcp/bootstrap-state.sh <project-id> [region]
+#   deploy/terraform/bootstrap-state.sh <project-id> [region]
+#
+# Run it once for EACH of the two projects (the workload project and the edge project): each Terraform root keeps its state in a bucket
+# of its own project.
 #
 # It is safe to run again: an existing bucket is left as it is. It asks before it creates anything.
 set -euo pipefail
@@ -39,7 +42,7 @@ fi
 
 cat <<NEXT
 
-Next, in deploy/terraform/gcp:
+Next, in the Terraform root of this project (deploy/terraform/gcp for the workload project, deploy/terraform/gcp-edge for the edge):
 
   terraform init -backend-config="bucket=$bucket"
   terraform plan -out=tfplan      # read it, and show it to whoever reviews your infrastructure

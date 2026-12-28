@@ -1,5 +1,6 @@
-# Alerts by email. The hub's own metrics come from Google Managed Prometheus (the chart's PodMonitoring scrapes the metrics port);
-# the load balancer's and the database's come from Google's own metrics, so a hub that is down or silent is still noticed.
+# Alerts by email, for what runs in this project. The hub's own metrics come from Google Managed Prometheus (the chart's PodMonitoring
+# scrapes the metrics port); the database's come from Google's own metrics. The public side (the load balancer, the outside probe) is
+# watched from the edge project: deploy/terraform/gcp-edge.
 #
 # After the first apply Google emails a verification link to var.alert_email: the channel sends nothing until it is clicked.
 
@@ -14,81 +15,10 @@ resource "google_monitoring_notification_channel" "email" {
   depends_on = [google_project_service.apis]
 }
 
-# --- the hub seen from outside (var.enable_uptime_check: turn it on once DNS points at the load balancer)
-
-resource "google_monitoring_uptime_check_config" "hub" {
-  count = var.enable_uptime_check ? 1 : 0
-
-  display_name = "unstick /healthz"
-  period       = "60s"
-  timeout      = "10s"
-
-  http_check {
-    path           = "/healthz"
-    port           = 443
-    use_ssl        = true
-    validate_ssl   = true
-    request_method = "GET"
-  }
-
-  monitored_resource {
-    type = "uptime_url"
-    labels = {
-      project_id = var.project_id
-      host       = var.domain
-    }
-  }
-
-  depends_on = [google_project_service.apis]
-}
-
-resource "google_monitoring_alert_policy" "uptime" {
-  count = var.enable_uptime_check ? 1 : 0
-
-  display_name = "Unstick: /healthz does not answer"
-  combiner     = "OR"
-
-  conditions {
-    display_name = "The check fails from two or more locations for 5 minutes"
-
-    condition_threshold {
-      filter = "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"${google_monitoring_uptime_check_config.hub[0].uptime_check_id}\" AND resource.type=\"uptime_url\""
-
-      comparison      = "COMPARISON_GT"
-      threshold_value = 1
-      duration        = "300s"
-
-      aggregations {
-        alignment_period     = "300s"
-        per_series_aligner   = "ALIGN_NEXT_OLDER"
-        cross_series_reducer = "REDUCE_COUNT_FALSE"
-        group_by_fields      = ["resource.label.*"]
-      }
-
-      trigger {
-        count = 1
-      }
-    }
-  }
-
-  notification_channels = [google_monitoring_notification_channel.email.id]
-
-  documentation {
-    mime_type = "text/markdown"
-    content   = "The hub does not answer on https://${var.domain}/healthz. Check `kubectl -n unstick get pods`, `kubectl -n unstick describe gateway unstick`, and the certificate state in Certificate Manager."
-  }
-}
-
-# --- everything else: PromQL conditions (metric names: a Google metric `a.googleapis.com/b/c` is `a_googleapis_com:b_c`)
+# --- the hub and the database: PromQL conditions (metric names: a Google metric `a.googleapis.com/b/c` is `a_googleapis_com:b_c`)
 
 locals {
   promql_alerts = {
-    load-balancer-5xx = {
-      title    = "More than 5% of the load balancer's responses are 5xx"
-      duration = "600s"
-      query    = "sum(rate(loadbalancing_googleapis_com:https_request_count{response_code_class=\"500\"}[5m])) / sum(rate(loadbalancing_googleapis_com:https_request_count[5m])) > 0.05"
-      help     = "The hub (or nothing behind the load balancer) is failing requests. Check the pods' logs and `kubectl -n unstick get pods`. With very little traffic a few failures are a big share: look at the absolute numbers before acting."
-    }
     retention-stale = {
       title    = "The retention job has not succeeded for a day"
       duration = "3600s"
@@ -155,7 +85,7 @@ resource "google_monitoring_alert_policy" "promql" {
       duration            = each.value.duration
       evaluation_interval = "60s"
 
-      # The metrics do not exist yet when this is created (the hub is not deployed, the load balancer is not there): do not ask Google
+      # The metrics do not exist yet when this is created (the hub is not deployed): do not ask Google
       # to find them first.
       disable_metric_validation = true
     }

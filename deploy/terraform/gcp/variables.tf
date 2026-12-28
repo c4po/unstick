@@ -1,10 +1,20 @@
 variable "project_id" {
-  description = "The GCP project everything is created in. You create it (and link billing) yourself; Terraform only builds inside it."
+  description = "The WORKLOAD project (\"project B\"): the cluster, the database, the secrets and the deploy identity live here, and so does the bill for them. It must already exist and be linked to billing; Terraform only builds inside it. The public load balancer is in another project (deploy/terraform/gcp-edge)."
   type        = string
 }
 
+variable "edge_project_id" {
+  description = "The EDGE project (\"project A\") that holds the public load balancer (deploy/terraform/gcp-edge). It is the only project allowed to connect to the hub through Private Service Connect: the deploy workflow puts it on the service attachment's accept list."
+  type        = string
+
+  validation {
+    condition     = var.edge_project_id != var.project_id
+    error_message = "edge_project_id is a different project from project_id (the point of the split is that the public load balancer is billed elsewhere). To run everything in one project, use the earlier single-project design."
+  }
+}
+
 variable "region" {
-  description = "Region of the cluster, the database and the network. The price estimate in the design is for us-central1."
+  description = "Region of the cluster, the database and the network. The edge project's load balancer must be in the SAME region (a Private Service Connect service attachment is regional). The price estimate in the design is for us-central1."
   type        = string
   default     = "us-central1"
 }
@@ -18,11 +28,6 @@ variable "zone" {
     condition     = startswith(var.zone, "${var.region}-")
     error_message = "zone must be a zone of the region, for example us-central1-a for us-central1."
   }
-}
-
-variable "domain" {
-  description = "The host name the hub is served at, for example hub.example.com. Its certificate is issued by Google after you add the DNS record in the output dns_authorization_record."
-  type        = string
 }
 
 variable "alert_email" {
@@ -136,28 +141,14 @@ variable "services_cidr" {
   default     = "10.30.0.0/22"
 }
 
+variable "psc_nat_cidr" {
+  description = "The range of the Private Service Connect NAT subnet: the edge project's connections reach the hub from addresses in it (the hub sees them as the sender of the TCP connection; the client's own address is in X-Forwarded-For). Needs room for the consumer's connections: a /24 is far more than one load balancer needs."
+  type        = string
+  default     = "10.200.0.0/24"
+}
+
 variable "private_services_cidr" {
   description = "The range Cloud SQL's private IP is allocated from. deploy/values/prod-gcp.yaml names the same range in the hub's network policy (CI checks that the two agree), so change both."
   type        = string
   default     = "10.40.0.0/20"
-}
-
-# --- options
-
-variable "enable_cloud_armor" {
-  description = "Make a Cloud Armor policy that rate-limits per client IP, to be attached to the backend (chart value gcp.securityPolicy). Off by default: sign-up needs an invitation code and the hub limits per IP itself. About $6 a month and more."
-  type        = bool
-  default     = false
-}
-
-variable "cloud_armor_requests_per_minute" {
-  description = "Per client IP, when enable_cloud_armor is on. A long-poll is one request per 50 s, so a normal agent makes about 1."
-  type        = number
-  default     = 600
-}
-
-variable "enable_uptime_check" {
-  description = "Probe https://<domain>/healthz from outside and alert when it fails. Turn it on AFTER the DNS record points at the load balancer, or it alerts from the first minute."
-  type        = bool
-  default     = false
 }

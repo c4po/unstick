@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (which git ignores) and fill in. Nothing here is secret, but it is YOURS: the project, the domain, the mailbox.
+
+project_id  = "unstick-edge" # project A: it pays for the public load balancer. Created and linked to its billing account beforehand
+domain      = "hub.example.com"
+alert_email = "alerts@example.com"
+
+# Empty for the first apply (it makes the address and the certificate only). After the chart is deployed, read the service attachment:
+#   kubectl -n unstick get serviceattachment unstick -o jsonpath='{.status.serviceAttachmentURL}'
+# put it here and apply again (it makes the load balancer).
+psc_service_attachment = ""
+
+# Everything below has a default (see variables.tf); uncomment to change.
+# region               = "us-central1" # must be the region of the cluster in deploy/terraform/gcp
+# endpoint_subnet_cidr = "10.0.0.0/27"
+# proxy_only_cidr      = "10.250.0.0/23"
+# enable_uptime_check  = false # turn on after the DNS record points at the load balancer

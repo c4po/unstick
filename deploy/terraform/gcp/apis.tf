@@ -2,7 +2,6 @@
 # that something else in the project may use.
 locals {
   apis = [
-    "certificatemanager",
     "cloudresourcemanager",
     "compute",
     "container",

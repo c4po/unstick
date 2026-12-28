@@ -25,7 +25,7 @@ provider "google" {
   project = var.project_id
   region  = var.region
 
-  # You run this with your own login (application-default credentials). Several Google APIs (Monitoring, Certificate Manager, ...) then
+  # You run this with your own login (application-default credentials). Several Google APIs (Monitoring, Cloud SQL Admin, ...) then
   # bill and rate-limit the request to the gcloud client's own project and refuse it unless a quota project is named: this names ours.
   user_project_override = true
   billing_project       = var.project_id

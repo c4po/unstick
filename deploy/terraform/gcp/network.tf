@@ -1,5 +1,6 @@
 # A VPC of its own (not the default network), private nodes, and one Cloud NAT for what the pods reach on the internet (Apple's push
-# servers, the image registry). The nodes have no external address.
+# servers, the image registry). The nodes have no external address, and nothing in this project has a public one: the way in is a
+# Private Service Connect service attachment (below), published to the edge project's load balancer.
 
 resource "google_compute_network" "main" {
   name                    = "unstick"
@@ -46,17 +47,15 @@ resource "google_compute_router_nat" "main" {
   }
 }
 
-# The load balancer and its health checks reach the pods from Google's ranges. The GKE controller may add a rule of its own;
-# this one makes the path explicit, and only for the hub's port.
-resource "google_compute_firewall" "load_balancer_to_pods" {
-  name      = "unstick-allow-load-balancer"
-  network   = google_compute_network.main.id
-  direction = "INGRESS"
-
-  source_ranges = local.google_front_end_ranges
-
-  allow {
-    protocol = "tcp"
-    ports    = [tostring(local.hub_port)]
-  }
+# The subnet a Private Service Connect service attachment takes its source addresses from: every connection from the edge project's
+# load balancer reaches the hub from an address in this range (the TCP peer the hub sees; the client's own address is in
+# X-Forwarded-For). It is not for VMs or pods. The service attachment itself is created by GKE, from the chart's ServiceAttachment
+# object (deploy/helm/unstick/values-gcp.yaml), which names this subnet (gcp.pscNatSubnet); Terraform cannot create it because GKE
+# generates the name of the internal load balancer's forwarding rule that it points at.
+resource "google_compute_subnetwork" "psc_nat" {
+  name          = local.psc_nat_subnet_name
+  region        = var.region
+  network       = google_compute_network.main.id
+  ip_cidr_range = var.psc_nat_cidr
+  purpose       = "PRIVATE_SERVICE_CONNECT"
 }

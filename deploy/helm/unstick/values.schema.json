@@ -52,9 +52,8 @@
     "gcp": {
       "type": "object",
       "properties": {
-        "addressName": { "type": "string", "minLength": 1 },
-        "certificateMap": { "type": "string", "minLength": 1 },
-        "securityPolicy": { "type": "string" }
+        "pscNatSubnet": { "type": "string", "minLength": 1 },
+        "edgeProject": { "type": "string" }
       }
     }
   }

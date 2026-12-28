@@ -1,5 +1,5 @@
 # A values file of the kind a user keeps for their own site: it sets extraObjects. The cloud overlay's objects (cloudObjects) must
-# survive it; CI renders this together with values-gcp.yaml and checks that the Gateway is still there.
+# survive it; CI renders this together with values-gcp.yaml and checks that the ServiceAttachment is still there.
 extraObjects:
   - apiVersion: v1
     kind: ConfigMap

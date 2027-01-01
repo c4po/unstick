@@ -1,0 +1,138 @@
+name: Terraform (proof of concept)
+
+# Runs deploy/terraform/gcp-poc (one VM: the hub, Postgres and Caddy) in YOUR Google Cloud project, as the service account
+# unstick-terraform, which GitHub's short-lived OIDC token is exchanged for through workload identity federation: no key is stored
+# anywhere. The one-time setup of that identity (pool github-terraform, the service account and its Owner role on the project) is in
+# deploy/terraform/gcp-poc/README.md, "Before the first run"; the Google side only admits a token that says: this repository (by its
+# numeric ID), the `terraform` environment, the main branch, and THIS workflow file (terraform.yml).
+#
+# Only by hand ("Run workflow" on main), never by a push or a pull request, and only after you approve the run in the `terraform`
+# environment (Settings > Environments). Everything private comes from that environment, never from the repository:
+#   secrets   GCP_PROJECT_ID, GCP_PROJECT_NUMBER     (secrets, so that GitHub hides them in the log: this repository is PUBLIC, and so are
+#                                                      its Actions logs, and a plan prints project names)
+#   variables APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC  (optional; not secrets, Apple push is off without them)
+#
+# Run "plan" first and read it; then run "apply". The Terraform state is in the bucket <project>-tfstate of that project (made by this
+# workflow the first time).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "plan shows what would change and changes nothing; apply makes the change"
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+        default: plan
+      image_digest:
+        description: "The hub image to run: sha256:<64 hex digits>, from a Publish hub image run (the digest, not a tag)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: terraform-poc
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    name: terraform ${{ inputs.action }}
+    # On any other branch the run is skipped visibly instead of failing in the login (the Google side would refuse it anyway).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: terraform
+    permissions:
+      contents: read
+      id-token: write # the token Google Cloud exchanges for the service account's
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+      TF_VAR_hub_image_digest: ${{ inputs.image_digest }}
+      TF_VAR_apns_key_id: ${{ vars.APNS_KEY_ID }}
+      TF_VAR_apns_team_id: ${{ vars.APNS_TEAM_ID }}
+      TF_VAR_apns_topic: ${{ vars.APNS_TOPIC }}
+    defaults:
+      run:
+        working-directory: deploy/terraform/gcp-poc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the input and the settings
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          PROJECT_NUMBER: ${{ secrets.GCP_PROJECT_NUMBER }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::the input must be an image digest (sha256:...), not a tag: a tag can move"; exit 1; }
+          [ -n "$PROJECT_ID" ] && [ -n "$PROJECT_NUMBER" ] ||
+            { echo "::error::the terraform environment needs the secrets GCP_PROJECT_ID and GCP_PROJECT_NUMBER"; exit 1; }
+          [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || { echo "::error::GCP_PROJECT_ID is not a Google Cloud project ID"; exit 1; }
+          [[ "$PROJECT_NUMBER" =~ ^[0-9]+$ ]] ||
+            { echo "::error::GCP_PROJECT_NUMBER is the project NUMBER (digits only; gcloud projects describe <id> --format='value(projectNumber)'), not its ID and not the organization's"; exit 1; }
+          # The repository variables and the secrets are the environment's, so a name in the log would be a leak: say nothing of the values.
+          echo "settings ok"
+
+      # The VM pulls anonymously, which only a PUBLIC package allows.
+      - name: The package is public (the VM pulls anonymously)
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}/hub"
+          token=$(curl -fsS "https://ghcr.io/token?service=ghcr.io&scope=repository:$repo:pull" | jq -r .token)
+          accept='application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json'
+          curl -fsS -o /dev/null -H "Authorization: Bearer $token" -H "Accept: $accept" "https://ghcr.io/v2/$repo/manifests/$DIGEST" ||
+            { echo "::error::ghcr.io/$repo@$DIGEST cannot be read anonymously: wrong digest, or the package is private"; exit 1; }
+          # the image Terraform puts on the VM is the one checked here, of this repository
+          echo "TF_VAR_hub_image_repository=ghcr.io/$repo" >> "$GITHUB_ENV"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: The image was built and signed by this repository's publish workflow, on main
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}"
+          cosign verify \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-hub.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "ghcr.io/$repo/hub@$DIGEST" >/dev/null
+          echo "signature ok"
+
+      - name: Log in to Google Cloud (workload identity federation, no key)
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-terraform/providers/github
+          service_account: unstick-terraform@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.x
+          terraform_wrapper: false # the wrapper would capture the output of every terraform command
+
+      # Terraform cannot make the bucket its own state is in. The script makes it when it is missing and leaves it alone when it is not.
+      - name: The bucket for the state
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: ../bootstrap-state.sh --yes "$PROJECT_ID"
+
+      - name: terraform init
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: terraform init -input=false -no-color -backend-config="bucket=${PROJECT_ID}-tfstate"
+
+      - name: terraform plan
+        run: terraform plan -input=false -no-color -lock-timeout=5m -out=tfplan
+
+      # Applies exactly the plan made in the step above (nothing is planned twice). To READ a plan before anything changes, run the
+      # workflow with "plan" first: that run stops after the step above.
+      - name: terraform apply
+        if: inputs.action == 'apply'
+        run: terraform apply -input=false -no-color -lock-timeout=5m tfplan

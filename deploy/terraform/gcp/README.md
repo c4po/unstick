@@ -1,5 +1,8 @@
 # Unstick on Google Cloud - Terraform
 
+> **Only want to try it, cheaply?** [`../gcp-poc`](../gcp-poc/README.md) runs the whole hub on one free-tier VM in one project
+> (about $0-4 a month), applied from GitHub Actions. What follows is the production design.
+
 The hub runs in **two** Google Cloud projects, each with its own Terraform root and its own state:
 
 | Root | Project | Holds |

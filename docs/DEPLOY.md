@@ -82,6 +82,8 @@
 
 已写好但**只做过静态检查、从未运行**（G5）：`deploy/terraform/gcp`（工作负载项目：网络和 PSC NAT 子网、Autopilot 集群、Cloud SQL、Secret Manager、Workload Identity、监控；运行手册在它的 README）、`deploy/terraform/gcp-edge`（边缘项目：公网入口——区域外部应用负载均衡、地址、证书、告警）、`deploy/values/prod-gcp.yaml`、两条流水线，以及 GCP 覆盖文件里的内部负载均衡 Service、`ServiceAttachment` 和 `PodMonitoring`。**服务附件不在 Terraform 里**：由 GKE 按 chart 里的 `ServiceAttachment` 创建（它生成内部负载均衡转发规则的名字，Terraform 引用不了）。两个项目要分两次 apply 边缘根（先地址和证书，部署之后再接负载均衡）。
 
+**只想试一试的最便宜做法**：`deploy/terraform/gcp-poc`——一个项目里一台免费额度内的 `e2-micro` 虚拟机，Docker 里跑 Postgres 17、hub 和 Caddy（自动申请证书），没有负载均衡、Kubernetes 和 Cloud SQL，约每月 0–4 美元（只有保留的外部地址收费）。没有高可用，也没有备份（README 写了怎么自己备份）。它由手动触发的 `terraform.yml` 运行：GitHub OIDC → Workload Identity Federation → 服务账号 `unstick-terraform`（项目 Owner，**只放在你愿意交给这条工作流的项目里**）；Google 一侧只认本仓库（数字 ID）、`terraform` 环境、`main` 分支和 `terraform.yml` 这个文件；每次运行都要你在 `terraform` 环境里批准。项目 ID 和项目编号放在这个环境的 **secrets** 里（仓库和它的 Actions 日志是公开的，GitHub 会在日志里遮掉 secret 的值）。流水线只接受本仓库发布流水线签过名的镜像摘要。**同样只做过静态检查（`terraform validate`、tflint、shellcheck、离线 `plan`），从未 plan/apply、从未在真实虚拟机上启动过。**
+
 macOS runner 有时拿不到机器（GitHub 的 macOS arm64 容量不足）：iOS 任务排队约 15 分钟后被放弃，一步也没跑。这不是测试结果，所以：
 - `CI passed` 此时给出警告而不是失败，不挡合并；
 - `rerun-unacquired.yml` 会在这样的 CI 运行结束后自动重跑失败的任务，**最多 3 次**。只有"任务 0 步 + GitHub 注释写明没分到 runner"才重跑，真正的失败、被新提交取消的运行都不会；而且只重跑该分支上最新的一次运行。判断规则在 `scripts/rerun-unacquired-jobs.sh`；

@@ -22,3 +22,7 @@ updates:
     directory: /deploy/terraform/gcp-edge
     schedule:
       interval: weekly
+  - package-ecosystem: terraform
+    directory: /deploy/terraform/gcp-poc
+    schedule:
+      interval: weekly

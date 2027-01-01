@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Static checks of the two Terraform roots: gcp (the workload project: cluster, database, secrets, deploy identity) and gcp-edge (the
-# project of the public load balancer). No cloud credentials and no state are needed (this is what CI runs, and you can run it too):
+# Static checks of the three Terraform roots: gcp (the workload project: cluster, database, secrets, deploy identity), gcp-edge (the
+# project of the public load balancer) and gcp-poc (the one-VM proof of concept). No cloud credentials and no state are needed (this is
+# what CI runs, and you can run it too):
 #   1. for each root: formatting, validation against the providers' schemas, lint;
 #   2. the names that the chart, the values file and the workflows rely on are the ones Terraform creates. A mismatch is invisible to every
-#      other test (they all pass) and shows up as a failed first deployment, so it is checked here.
+#      other test (they all pass) and shows up as a failed first deployment, so it is checked here;
+#   3. the proof of concept: the script on the VM reads exactly the settings vm.tf gives it, and the workflow sets only variables the
+#      root has.
 # Needs terraform and tflint.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,7 +14,7 @@ cd "$(dirname "$0")"
 fail() { echo "::error::$*"; exit 1; }
 
 # --- 1. Terraform itself
-for root in gcp gcp-edge; do
+for root in gcp gcp-edge gcp-poc; do
   (
     cd "$root"
     terraform fmt -check -recursive -diff || fail "terraform fmt needed (run: terraform fmt in deploy/terraform/$root)"
@@ -75,4 +78,31 @@ while IFS= read -r var; do
   grep -qE "^ *$var *=" <<<"$outputs" || fail "a workflow reads the variable $var, which no output github_variables (gcp, gcp-edge) provides"
 done < <(grep -ho 'vars\.[A-Z_]*' "$root"/.github/workflows/publish-hub.yml "$deploy_wf" | sort -u | sed 's/^vars\.//')
 echo "ok - every repository variable the workflows read comes from the github_variables output"
+
+# --- 3. the proof of concept (gcp-poc)
+# The VM script reads its settings from the instance's metadata: each key it reads must be one vm.tf sets, and each key vm.tf sets must
+# be read (a typo on either side is a VM that boots without its image or its host name, found only on the first boot).
+script_keys=$(grep -ohE 'attr(_opt)? unstick-[a-z0-9-]+' gcp-poc/startup.sh | awk '{print $2}' | sort -u)
+tf_keys=$(sed -n '/vm_metadata = merge(/,/^  )/p' gcp-poc/vm.tf | grep -oE '^ *unstick-[a-z0-9-]+' | tr -d ' ' | sort -u)
+[ -n "$script_keys" ] && [ -n "$tf_keys" ] || fail "gcp-poc: could not read the metadata keys of startup.sh and vm.tf"
+only_script=$(comm -23 <(printf '%s\n' "$script_keys") <(printf '%s\n' "$tf_keys"))
+only_tf=$(comm -13 <(printf '%s\n' "$script_keys") <(printf '%s\n' "$tf_keys"))
+[ -z "$only_script" ] || fail "gcp-poc/startup.sh reads metadata that vm.tf does not set: $(echo "$only_script" | tr '\n' ' ')"
+[ -z "$only_tf" ] || fail "gcp-poc/vm.tf sets metadata that startup.sh never reads: $(echo "$only_tf" | tr '\n' ' ')"
+echo "ok - gcp-poc: the VM script and vm.tf agree on the $(echo "$tf_keys" | wc -l | tr -d ' ') metadata keys"
+
+# Every TF_VAR_<name> the Terraform workflow sets is a variable of the root (a mismatch would be silently ignored by Terraform).
+tf_wf=$root/.github/workflows/terraform.yml
+while IFS= read -r name; do
+  grep -qE "^variable \"$name\"" gcp-poc/variables.tf || fail "$tf_wf sets TF_VAR_$name, which gcp-poc/variables.tf does not declare"
+done < <(grep -oE 'TF_VAR_[a-z_]+' "$tf_wf" | sed 's/^TF_VAR_//' | sort -u)
+# ... and every variable without a default is set by it (a root that asks for a value nobody gives fails at its first run).
+while IFS= read -r name; do
+  grep -qE "TF_VAR_$name:|TF_VAR_$name=" "$tf_wf" || fail "gcp-poc/variables.tf requires $name (no default), which $tf_wf does not set as TF_VAR_$name"
+done < <(awk '/^variable "/{gsub(/"/,"",$2); name=$2; hasdef=0} /^  default/{hasdef=1} /^}/{if(name!="" && !hasdef) print name; name=""}' gcp-poc/variables.tf)
+echo "ok - gcp-poc: the workflow sets the variables the root needs, and only those it has"
+
+# The Google side admits a token only from this workflow file and this environment (README, "Before the first run").
+grep -qE '^    environment: terraform$' "$tf_wf" || fail "$tf_wf does not run its job in the environment 'terraform', which the workload identity provider's condition requires"
+echo "ok - the Terraform workflow runs in the environment the Google side expects"
 echo "all Terraform checks passed"

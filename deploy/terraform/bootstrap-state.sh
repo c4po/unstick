@@ -3,15 +3,21 @@
 # once by you with your own gcloud login:
 #
 #   gcloud auth login && gcloud auth application-default login
-#   deploy/terraform/bootstrap-state.sh <project-id> [region]
+#   deploy/terraform/bootstrap-state.sh [--yes] <project-id> [region]
 #
-# Run it once for EACH of the two projects (the workload project and the edge project): each Terraform root keeps its state in a bucket
-# of its own project.
+# Run it once for EACH project a Terraform root is applied in (the workload project and the edge project, or the one project of the
+# proof of concept): each root keeps its state in a bucket of its own project.
 #
-# It is safe to run again: an existing bucket is left as it is. It asks before it creates anything.
+# It is safe to run again: an existing bucket is left as it is. It asks before it creates anything; --yes does not ask (the Terraform
+# workflow, .github/workflows/terraform.yml, runs it that way).
 set -euo pipefail
 
-project=${1:?usage: bootstrap-state.sh <project-id> [region]}
+assume_yes=0
+if [ "${1:-}" = "--yes" ] || [ "${1:-}" = "-y" ]; then
+  assume_yes=1
+  shift
+fi
+project=${1:?usage: bootstrap-state.sh [--yes] <project-id> [region]}
 region=${2:-us-central1}
 bucket="${project}-tfstate"
 
@@ -20,8 +26,10 @@ command -v gcloud >/dev/null || { echo "gcloud is not installed (https://cloud.g
 echo "Project:  $project"
 echo "Bucket:   gs://$bucket  ($region, uniform access, public access prevented, versioned, old versions pruned)"
 echo "Also:     enables the Storage, Service Usage and Resource Manager APIs in the project (Terraform needs them before it can do anything)"
-read -r -p "Go ahead? [y/N] " answer
-[ "$answer" = y ] || [ "$answer" = Y ] || { echo "nothing done"; exit 1; }
+if [ "$assume_yes" != 1 ]; then
+  read -r -p "Go ahead? [y/N] " answer
+  [ "$answer" = y ] || [ "$answer" = Y ] || { echo "nothing done"; exit 1; }
+fi
 
 gcloud services enable storage.googleapis.com serviceusage.googleapis.com cloudresourcemanager.googleapis.com --project="$project"
 

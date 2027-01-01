@@ -84,7 +84,9 @@ echo "ok - every repository variable the workflows read comes from the github_va
 # be read (a typo on either side is a VM that boots without its image or its host name, found only on the first boot).
 script_keys=$(grep -ohE 'attr(_opt)? unstick-[a-z0-9-]+' gcp-poc/startup.sh | awk '{print $2}' | sort -u)
 tf_keys=$(sed -n '/vm_metadata = merge(/,/^  )/p' gcp-poc/vm.tf | grep -oE '^ *unstick-[a-z0-9-]+' | tr -d ' ' | sort -u)
-[ -n "$script_keys" ] && [ -n "$tf_keys" ] || fail "gcp-poc: could not read the metadata keys of startup.sh and vm.tf"
+if [ -z "$script_keys" ] || [ -z "$tf_keys" ]; then
+  fail "gcp-poc: could not read the metadata keys of startup.sh and vm.tf"
+fi
 only_script=$(comm -23 <(printf '%s\n' "$script_keys") <(printf '%s\n' "$tf_keys"))
 only_tf=$(comm -13 <(printf '%s\n' "$script_keys") <(printf '%s\n' "$tf_keys"))
 [ -z "$only_script" ] || fail "gcp-poc/startup.sh reads metadata that vm.tf does not set: $(echo "$only_script" | tr '\n' ' ')"

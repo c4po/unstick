@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars for a run on your own machine (the file is not tracked by git). In GitHub Actions these values come from the
+# environment `terraform` instead (.github/workflows/terraform.yml).
+
+# Your project. Never written anywhere in this repository.
+project_id = "your-project-id"
+
+# The hub image to run: the digest a "Publish hub image" run prints (the digest, not a tag).
+hub_image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+
+# A host name of your own, with an A record pointing at the address (the static_ip output). Empty: <a-b-c-d>.sslip.io, free.
+# domain = "hub.example.com"
+
+# Apple push. All three, or none (none: the hub only logs what it would push). The key itself goes into Secret Manager, README "Push".
+# apns_key_id  = "XXXXXXXXXX"
+# apns_team_id = "XXXXXXXXXX"
+# apns_topic   = "com.example.unstick"

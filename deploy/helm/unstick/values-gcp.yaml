@@ -1,20 +1,43 @@
-# Overlay for GKE (Autopilot): helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f <your values> ...
+# Overlay for GKE (Autopilot) behind Private Service Connect: helm upgrade --install unstick deploy/helm/unstick -f deploy/helm/unstick/values-gcp.yaml -f <your values> --set gcp.edgeProject=<project> ...
+#
+# How a request gets in (two Google Cloud projects: deploy/terraform/gcp-edge/README.md):
+#   client -> regional external Application Load Balancer (the EDGE project) -> Private Service Connect
+#          -> the ServiceAttachment below -> the internal passthrough Network Load Balancer GKE builds for the Service -> the pods
+# Nothing in the workload project has a public address: the cluster's nodes are private and the Service is an internal load balancer.
 #
 # STATUS: CI renders this overlay and validates the standard Kubernetes kinds in it against the Kubernetes schemas. The GKE-specific
-# objects below (Gateway class, GCPBackendPolicy, HealthCheckPolicy) are written from Google's documentation and are NOT validated
-# against a real cluster yet: that happens in phase G5/G6, on the real cloud, and only then is this overlay known to work.
+# objects below (ServiceAttachment, PodMonitoring) are written from Google's documentation and are NOT validated against a real
+# cluster yet: that happens in phase G6, on the real cloud, and only then is this overlay known to work.
 #
-# Placeholders to replace for a real deployment (hub.example.com, unstick-cert, unstick-ip) come from the Terraform for GCP.
+# The names under `gcp:` below are the ones the Terraform in deploy/terraform/gcp creates (see its outputs).
+
+gcp:
+  # The subnet (purpose PRIVATE_SERVICE_CONNECT, made by deploy/terraform/gcp: output psc_nat_subnet) the service attachment takes its
+  # source addresses from. GKE allows one service attachment per such subnet.
+  pscNatSubnet: unstick-psc-nat
+  # The Google Cloud project whose load balancer may connect to the hub: the ONLY entry of the service attachment's accept list.
+  # No default, on purpose: it is yours and does not belong in a public repository. The deploy workflow passes it
+  # (--set gcp.edgeProject=...) from the repository variable EDGE_PROJECT_ID.
+  edgeProject: ""
+
+service:
+  # An internal passthrough Network Load Balancer (an address in the cluster's own network) for the ServiceAttachment to publish. A
+  # Private Service Connect backend reaches the port of this Service (service.port), not the container's.
+  type: LoadBalancer
+  annotations:
+    networking.gke.io/load-balancer-type: "Internal"
 
 hub:
-  # Google's external Application Load Balancer appends two entries to X-Forwarded-For: the client's address and its own forwarding
-  # rule's address. So the client is two places from the right. To be checked on the real load balancer in G6.
+  # Google's regional external Application Load Balancer appends two entries to X-Forwarded-For (documented, the same as the global
+  # one): the client's address and its own forwarding rule's address. Private Service Connect and the passthrough load balancer
+  # add nothing, so the client is two places from the right. To be checked on the real load balancer in G6.
   trustedProxyHops: 2
   # The load balancer keeps its connections to the backend for 600 s (fixed) and reuses them; the hub must not close an idle one
-  # first. Google's documentation recommends a backend keep-alive of 620 s.
+  # first. Google's documentation recommends a backend keep-alive of 620 s. (The load balancer's own backend timeout, 65 s, is set
+  # in Terraform: it has to be longer than the 50 s long-poll.)
   idleTimeoutSec: 620
-  # Health checks every few seconds, two failures to mark a pod unhealthy, then the endpoint is detached: more than the 10 s default.
-  # A first guess; to be measured on the real load balancer in G6. The pod's grace period follows (drain + 40 s).
+  # A pod that is shutting down leaves the Service's endpoints within a few seconds; the long-polls already in flight finish (or the
+  # client asks again). A first guess, to be measured on the real load balancer in G6. The pod's grace period follows (drain + 40 s).
   drainSec: 25
 
 # GKE Autopilot sets a pod's resource limits equal to its requests (per its documentation), so the memory request is also the limit.
@@ -25,68 +48,49 @@ resources:
   limits:
     memory: 192Mi
 
-httpRoute:
-  enabled: true
-  hostnames:
-    - hub.example.com
-  parentRefs:
-    - name: '{{ include "unstick.fullname" . }}' # the Gateway below, whatever the release is called
-
 # The overlay's objects are in cloudObjects, not extraObjects: a values file of yours that sets extraObjects would otherwise replace
-# this list and silently remove the Gateway and the 65 s backend timeout.
+# this list and silently remove the ServiceAttachment.
 cloudObjects:
-  # The global external Application Load Balancer, with a static address and an SSL certificate that already exist.
-  - |
-    apiVersion: gateway.networking.k8s.io/v1
-    kind: Gateway
-    metadata:
-      name: {{ include "unstick.fullname" . }}
-      labels:
-        {{- include "unstick.labels" . | nindent 8 }}
-    spec:
-      gatewayClassName: gke-l7-global-external-managed
-      listeners:
-        - name: https
-          protocol: HTTPS
-          port: 443
-          tls:
-            mode: Terminate
-            options:
-              networking.gke.io/pre-shared-certs: unstick-cert
-      addresses:
-        - type: NamedAddress
-          value: unstick-ip
-  # The long-poll lasts up to 50 s: the backend timeout has to be longer (the default, 30 s, would cut every poll).
+  # Publishes the Service's internal load balancer to the edge project through Private Service Connect. GKE makes the service
+  # attachment (in Google Cloud) from this object; its URL is in `kubectl get serviceattachment -o jsonpath='{.status.serviceAttachmentURL}'`
+  # and goes into deploy/terraform/gcp-edge (variable psc_service_attachment). ACCEPT_MANUAL: only the projects in consumerAllowList
+  # may connect (an unknown project's connection stays pending). Per Google's documentation, once the attachment exists the load
+  # balancer cannot be changed: to change it, delete and recreate this object. The consumer limit is the number of connections
+  # (one per load balancer's backend), not requests.
   - |
     apiVersion: networking.gke.io/v1
-    kind: GCPBackendPolicy
+    kind: ServiceAttachment
     metadata:
       name: {{ include "unstick.fullname" . }}
       labels:
         {{- include "unstick.labels" . | nindent 8 }}
     spec:
-      default:
-        timeoutSec: 65
-      targetRef:
-        group: ""
+      connectionPreference: ACCEPT_MANUAL
+      natSubnets:
+        - {{ .Values.gcp.pscNatSubnet | quote }}
+      proxyProtocol: false
+      consumerAllowList:
+        - project: {{ required "gcp.edgeProject: the Google Cloud project of the load balancer that may connect (the deploy workflow passes the variable EDGE_PROJECT_ID)" .Values.gcp.edgeProject | quote }}
+          connectionLimit: 5
+      resourceRef:
         kind: Service
         name: {{ include "unstick.fullname" . }}
-  # Health checks use the same signal as the pod's readiness: a draining pod leaves the load balancer first.
+  # Google Managed Prometheus (on by default in Autopilot) scrapes the hub's metrics port: the alerts in Terraform are written
+  # against these metrics. Needs networkPolicy.metricsFrom to let the collector (namespace gmp-system) reach the port: prod-gcp.yaml does.
+  # (The condition is inside the string: a values file is not a template, only the strings in cloudObjects are.)
   - |
-    apiVersion: networking.gke.io/v1
-    kind: HealthCheckPolicy
+    {{- if .Values.metrics.enabled }}
+    apiVersion: monitoring.googleapis.com/v1
+    kind: PodMonitoring
     metadata:
       name: {{ include "unstick.fullname" . }}
       labels:
         {{- include "unstick.labels" . | nindent 8 }}
     spec:
-      default:
-        config:
-          type: HTTP
-          httpHealthCheck:
-            portSpecification: USE_SERVING_PORT
-            requestPath: /readyz
-      targetRef:
-        group: ""
-        kind: Service
-        name: {{ include "unstick.fullname" . }}
+      selector:
+        matchLabels:
+          {{- include "unstick.selectorLabels" . | nindent 10 }}
+      endpoints:
+        - port: metrics
+          interval: 30s
+    {{- end }}

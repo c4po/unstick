@@ -1,0 +1,227 @@
+name: Deploy hub
+
+# Puts one published image (named by its DIGEST) on the GKE cluster that deploy/terraform/gcp made, with the Helm chart of THIS commit.
+# The hub is published to the public load balancer (deploy/terraform/gcp-edge, another project) through a Private Service Connect service
+# attachment that the chart creates; this workflow does not touch the edge project.
+# Only by hand ("Run workflow" on main), never by a push. It stays OFF until the repository variable DEPLOY_ENABLED is "true".
+#
+# What it does, in order: refuses anything but a digest; checks that the image is signed by this repository's publish workflow and that
+# the package is public; logs in to Google Cloud with GitHub's short-lived token (no key anywhere; see deploy/terraform/gcp/iam.tf for
+# who may do this); copies the three secrets from Secret Manager into Kubernetes Secrets; runs  helm upgrade --install --atomic  (a
+# failed upgrade rolls itself back); waits until GKE has published the service attachment; then calls the hub (inside the cluster,
+# and through the public load balancer once that exists).
+#
+# Setup, in order: deploy/terraform/gcp/README.md. The repository variables it reads are the outputs github_variables of the two
+# Terraform roots:
+#   GCP_PROJECT_ID, GCP_REGION, GKE_CLUSTER, GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT, EDGE_PROJECT_ID (deploy/terraform/gcp)
+#   HUB_DOMAIN, HUB_EDGE_IP (deploy/terraform/gcp-edge)
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: "Image digest from a Publish hub image run: sha256:<64 hex digits>"
+        required: true
+        type: string
+      smoke:
+        description: "Call the hub from inside the cluster after the deploy (readyz and the capabilities)."
+        required: false
+        type: boolean
+        default: true
+      edge:
+        description: "Also call https://<domain>/readyz through the public load balancer. Only once the edge's second apply is done (README step 8): before it there is no load balancer to call."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to GKE
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # the token Google Cloud exchanges for the deploy service account's (iam.tf)
+    env:
+      DIGEST: ${{ inputs.digest }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      CLUSTER: ${{ vars.GKE_CLUSTER }}
+      EDGE_PROJECT: ${{ vars.EDGE_PROJECT_ID }}
+      HUB_DOMAIN: ${{ vars.HUB_DOMAIN }}
+      HUB_EDGE_IP: ${{ vars.HUB_EDGE_IP }}
+      NAMESPACE: unstick
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the input and the settings
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::the input must be an image digest (sha256:...), not a tag: a tag can move"; exit 1; }
+          for name in PROJECT REGION CLUSTER EDGE_PROJECT HUB_DOMAIN WIF_PROVIDER DEPLOY_SA; do
+            [ -n "${!name}" ] || { echo "::error::repository variable for $name is not set (set them from the Terraform outputs github_variables: deploy/terraform/gcp/README.md, step 6)"; exit 1; }
+          done
+          # A project ID: it is put on the service attachment's accept list, so it must look like one and nothing else.
+          [[ "$EDGE_PROJECT" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || { echo "::error::EDGE_PROJECT_ID is not a Google Cloud project ID"; exit 1; }
+          # The certificate is issued for HUB_DOMAIN (the edge's Terraform) and the hub tells the world its address is hub.publicUrl in the
+          # values file (links in notifications, the setup QR code): they must be the same host.
+          grep -qE "^[[:space:]]+publicUrl: https://${HUB_DOMAIN//./\\.}\$" deploy/values/prod-gcp.yaml ||
+            { echo "::error::HUB_DOMAIN ($HUB_DOMAIN) is not the host of hub.publicUrl in deploy/values/prod-gcp.yaml: the certificate and the address the hub announces would not match"; exit 1; }
+
+      # The registry answers anonymously only for a PUBLIC package. Without this the pods sit in ImagePullBackOff and the upgrade rolls
+      # back after ten minutes with no clear reason.
+      - name: The package is public (the cluster pulls anonymously)
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}/hub"
+          token=$(curl -fsS "https://ghcr.io/token?service=ghcr.io&scope=repository:$repo:pull" | jq -r .token)
+          accept='application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json'
+          curl -fsS -o /dev/null -H "Authorization: Bearer $token" -H "Accept: $accept" "https://ghcr.io/v2/$repo/manifests/$DIGEST" ||
+            { echo "::error::ghcr.io/$repo@$DIGEST cannot be read anonymously: wrong digest, or the package is still private (Packages > hub > Package settings > Change visibility > Public)"; exit 1; }
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: The image was built and signed by this repository's publish workflow, on main
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}"
+          cosign verify \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-hub.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "ghcr.io/$repo/hub@$DIGEST" >/dev/null
+          echo "signature ok"
+
+      - name: Log in to Google Cloud (workload identity federation, no key)
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Credentials for the cluster
+        uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395 # v3.0.0
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GCP_REGION }}
+
+      # The pods have no Google identity at all: this job, and only this job, reads the secrets and puts them in the cluster.
+      # The pods read them as environment variables, once, when they start. So the VERSION NUMBERS of the secrets (not their content)
+      # go onto the pods as an annotation: a new version of any secret changes the pod template and rolls the pods, and an unchanged
+      # secret leaves them alone.
+      - name: Namespace and secrets (Secret Manager -> Kubernetes Secrets)
+        run: |
+          set -euo pipefail
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          versions=
+          copy() { # copy <Secret Manager secret> <Kubernetes Secret> <key in it>
+            local source=$1 name=$2 key=$3 line version
+            version=$(gcloud secrets versions describe latest --secret="$source" --project="$PROJECT" --format='value(name)' | awk -F/ '{print $NF}') ||
+              { echo "::error::cannot find a version of the Secret Manager secret $source: has it been given a value? (deploy/terraform/gcp/README.md, step 4)"; exit 1; }
+            [[ "$version" =~ ^[0-9]+$ ]] || { echo "::error::secret $source has no enabled version (deploy/terraform/gcp/README.md, step 4)"; exit 1; }
+            gcloud secrets versions access "$version" --secret="$source" --project="$PROJECT" --out-file="$dir/value"
+            # Nothing prints these, but if something ever did, the log would show *** instead.
+            # (|| [ -n ... ]: the last line of a value without a trailing newline is read too; most of ours are one such line)
+            while IFS= read -r line || [ -n "$line" ]; do
+              if [ -n "$line" ]; then echo "::add-mask::$line"; fi
+            done <"$dir/value"
+            # Server-side apply: the client-side kind would copy the secret into an annotation of the Secret itself.
+            kubectl --namespace "$NAMESPACE" create secret generic "$name" --from-file="$key=$dir/value" --dry-run=client -o yaml |
+              kubectl apply --server-side --force-conflicts -f -
+            rm -f "$dir/value"
+            versions="${versions}${name}-${version}_"
+          }
+          copy unstick-database-url unstick-db url
+          copy unstick-apns-key unstick-apns AuthKey.p8
+          copy unstick-register-token unstick-register token
+          # no commas or equals signs: helm's --set would read them as separators
+          echo "SECRET_VERSIONS=${versions%_}" >> "$GITHUB_ENV"
+
+      - name: Helm upgrade (a failed upgrade rolls back by itself)
+        run: |
+          set -euo pipefail
+          helm upgrade --install unstick deploy/helm/unstick \
+            --namespace "$NAMESPACE" \
+            --values deploy/helm/unstick/values-gcp.yaml \
+            --values deploy/values/prod-gcp.yaml \
+            --set "image.repository=ghcr.io/${GITHUB_REPOSITORY,,}/hub" \
+            --set "image.digest=$DIGEST" \
+            --set-string "gcp.edgeProject=$EDGE_PROJECT" \
+            --set-string "podAnnotations.secretVersions=$SECRET_VERSIONS" \
+            --atomic --timeout 20m --history-max 10
+          kubectl --namespace "$NAMESPACE" get pods,service,serviceattachment
+
+      # GKE makes the Google Cloud service attachment from the chart's ServiceAttachment object; its URL is what the edge's second apply
+      # needs (variable psc_service_attachment). The URL contains the workload project's ID, and this repository's logs are public:
+      # so it is masked here and NOT printed. Read it yourself (README step 7).
+      - name: The service attachment is published
+        run: |
+          set -euo pipefail
+          url=
+          for attempt in $(seq 1 40); do
+            url=$(kubectl --namespace "$NAMESPACE" get serviceattachment unstick -o jsonpath='{.status.serviceAttachmentURL}' 2>/dev/null || true)
+            [ -n "$url" ] && break
+            echo "not yet (attempt $attempt of 40)"
+            sleep 15
+          done
+          if [ -z "$url" ]; then
+            kubectl --namespace "$NAMESPACE" describe serviceattachment unstick || true
+            echo "::error::GKE did not publish the service attachment in 10 minutes (see the events above; is the subnet gcp.pscNatSubnet there and of purpose PRIVATE_SERVICE_CONNECT?). The deploy itself succeeded."
+            exit 1
+          fi
+          echo "::add-mask::$url"
+          echo "published; read it with: kubectl --namespace $NAMESPACE get serviceattachment unstick -o jsonpath='{.status.serviceAttachmentURL}'"
+
+      # Inside the cluster (a port-forward to the Service), so that it works before the edge exists.
+      - name: Call the hub inside the cluster
+        if: inputs.smoke
+        run: |
+          set -euo pipefail
+          kubectl --namespace "$NAMESPACE" port-forward service/unstick 18080:80 >/dev/null 2>&1 &
+          forward=$!
+          trap 'kill "$forward" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:18080/readyz; then
+              echo "readyz ok (attempt $attempt)"
+              curl -fsS --max-time 5 http://127.0.0.1:18080/v1/capabilities
+              echo
+              exit 0
+            fi
+            echo "not yet (attempt $attempt of 20)"
+            sleep 3
+          done
+          echo "::error::the hub does not answer inside the cluster. The deploy itself succeeded."
+          exit 1
+
+      # Through the load balancer's own address, so that it works before the DNS record exists. The certificate has to be ACTIVE.
+      - name: Call the public address
+        if: inputs.edge
+        run: |
+          set -euo pipefail
+          [ -n "$HUB_EDGE_IP" ] || { echo "::error::repository variable HUB_EDGE_IP is not set (output github_variables of deploy/terraform/gcp-edge)"; exit 1; }
+          for attempt in $(seq 1 40); do
+            if curl -fsS --max-time 10 --resolve "$HUB_DOMAIN:443:$HUB_EDGE_IP" -o /dev/null "https://$HUB_DOMAIN/readyz"; then
+              echo "readyz ok through the public load balancer (attempt $attempt)"
+              curl -fsS --max-time 10 --resolve "$HUB_DOMAIN:443:$HUB_EDGE_IP" "https://$HUB_DOMAIN/v1/capabilities"
+              echo
+              exit 0
+            fi
+            echo "not yet (attempt $attempt of 40)"
+            sleep 15
+          done
+          echo "::error::https://$HUB_DOMAIN did not answer through the load balancer in 10 minutes: is the certificate ACTIVE, is the connection of the load balancer's endpoint ACCEPTED (terraform output psc_connection_status in deploy/terraform/gcp-edge)? The deploy itself succeeded."
+          exit 1

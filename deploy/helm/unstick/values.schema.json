@@ -48,6 +48,13 @@
       }
     },
     "extraObjects": { "type": "array" },
-    "cloudObjects": { "type": "array" }
+    "cloudObjects": { "type": "array" },
+    "gcp": {
+      "type": "object",
+      "properties": {
+        "pscNatSubnet": { "type": "string", "minLength": 1 },
+        "edgeProject": { "type": "string" }
+      }
+    }
   }
 }

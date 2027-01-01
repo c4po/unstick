@@ -70,8 +70,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::the input must be an image digest (sha256:...), not a tag: a tag can move"; exit 1; }
-          [ -n "$PROJECT_ID" ] && [ -n "$PROJECT_NUMBER" ] ||
-            { echo "::error::the terraform environment needs the secrets GCP_PROJECT_ID and GCP_PROJECT_NUMBER"; exit 1; }
+          if [ -z "$PROJECT_ID" ] || [ -z "$PROJECT_NUMBER" ]; then
+            echo "::error::the terraform environment needs the secrets GCP_PROJECT_ID and GCP_PROJECT_NUMBER"
+            exit 1
+          fi
           [[ "$PROJECT_ID" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || { echo "::error::GCP_PROJECT_ID is not a Google Cloud project ID"; exit 1; }
           [[ "$PROJECT_NUMBER" =~ ^[0-9]+$ ]] ||
             { echo "::error::GCP_PROJECT_NUMBER is the project NUMBER (digits only; gcloud projects describe <id> --format='value(projectNumber)'), not its ID and not the organization's"; exit 1; }

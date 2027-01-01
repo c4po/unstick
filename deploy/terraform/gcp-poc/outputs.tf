@@ -27,6 +27,6 @@ output "register_token_command" {
 
 output "apns_key_command" {
   description = "Puts the Apple push key in place (then restart the stack, README \"Push\")."
-  value       = "gcloud secrets versions add ${local.secret_ids.apns_key} --data-file=<path to AuthKey_XXXXXXXXXX.p8> --project ${var.project_id}"
+  value       = "gcloud secrets versions add ${local.secret_ids.apns_key} --data-file=<path to the production .p8 key file> --project ${var.project_id}"
   sensitive   = true
 }
